@@ -204,11 +204,8 @@ impl Itemization {
         let open = |index| self.expanded.get(index).copied().unwrap_or(false);
         let rows: Vec<_> = (prompt.items.iter().enumerate())
             .map(|(index, item)| {
-                let estimate = match item.candidate.estimate.value {
-                    Some(1) => "1 token".to_owned(),
-                    Some(value) => format!("{} tokens", grouped(value.max(0))),
-                    None => "—".to_owned(),
-                };
+                let estimate =
+                    item.candidate.estimate.value.map_or_else(|| "—".to_owned(), |value| tokens(value.max(0)));
                 (format!("{} {}", if open(index) { "▼" } else { "▶" }, item.presentation.header), estimate)
             })
             .collect();
@@ -383,7 +380,7 @@ fn overview(prompt: &ItemizedPrompt, width: usize) -> Vec<Line<'static>> {
             _ => category.key.label().to_owned(),
         };
         let share = percent_of(category.total, overview.total);
-        lines.extend(row(&label, format!("{} tokens ({share:.0}%)", grouped(category.total))));
+        lines.extend(row(&label, format!("{} ({share:.0}%)", tokens(category.total))));
         for child in &category.children {
             lines.extend(row(&format!("  {}", child.kind.overview_label()), grouped(child.total)));
         }
@@ -439,10 +436,10 @@ fn overview(prompt: &ItemizedPrompt, width: usize) -> Vec<Line<'static>> {
             EvictionStrategy::BeforeAnyChatMessage | EvictionStrategy::OldestFirst => "Evicted messages",
         };
         let label = format!("{heading} ({})", grouped(run.count));
-        lines.extend(row(&label, format!("{} tokens", grouped(run.estimate_sum))));
+        lines.extend(row(&label, tokens(run.estimate_sum)));
         lines.extend(hanging(&format!("  {}", run.strategy.label()), usize::MAX, width));
         for entry in &run.entries {
-            lines.extend(row(&format!("  {}", entry.header), format!("{} tokens", grouped(entry.estimate))));
+            lines.extend(row(&format!("  {}", entry.header), tokens(entry.estimate)));
         }
     }
     let skipped = &snapshot.lore.skipped;
@@ -450,7 +447,7 @@ fn overview(prompt: &ItemizedPrompt, width: usize) -> Vec<Line<'static>> {
         lines.push(Line::styled(format!("Skipped lore entries ({})", grouped(skipped.len())), fg(P.muted)));
         for entry in skipped {
             let reason = match &entry.reason {
-                SkipReason::OverBudget { budget } => format!("Over the lore budget ({} tokens)", grouped(budget)),
+                SkipReason::OverBudget { budget } => format!("Over the lore budget ({})", tokens(budget)),
                 SkipReason::DelayedUntilRecursion { level: ..=1 } => "Delayed until recursion".to_owned(),
                 SkipReason::DelayedUntilRecursion { level } => format!("Delayed until recursion level {level}"),
                 SkipReason::FailedRoll(roll) => format!("Failed its roll: {}", roll.label()),
@@ -467,4 +464,11 @@ fn overview(prompt: &ItemizedPrompt, width: usize) -> Vec<Line<'static>> {
         }
     }
     lines
+}
+
+fn tokens(count: impl std::fmt::Display) -> String {
+    match grouped(count) {
+        count if count == "1" => "1 token".to_owned(),
+        count => format!("{count} tokens"),
+    }
 }

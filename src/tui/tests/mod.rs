@@ -857,10 +857,10 @@ fn synthetic_prompt() -> ItemizedPrompt {
     };
     let presentation = |header: &str, origin, eviction| Presentation { origin, eviction, header: header.to_owned() };
     let mut snapshot = synthetic_snapshot(Plan::new(Vec::new()));
-    let dragons = context::EvictedEntry { header: "Lore (early) · Dragons".to_owned(), estimate: 120 };
+    let dragons = context::EvictedEntry { header: "Lore (early) · Dragons".to_owned(), estimate: 1 };
     let lore = EvictionRun {
         count: 1,
-        estimate_sum: 120,
+        estimate_sum: 1,
         strategy: context::EvictionStrategy::LastListedFirst,
         entries: vec![dragons],
     };

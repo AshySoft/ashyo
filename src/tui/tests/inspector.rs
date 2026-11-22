@@ -132,7 +132,7 @@ fn a_recorded_itemizations_overview_lists_its_counts_and_evictions() {
         "  Evicted before any chat message to fit the context budget.",
         "Evicted messages (2): 1,500 tokens",
         "  Evicted oldest-first to fit the context budget.",
-        "Evicted lore entries (1): 120 tokens",
+        "Evicted lore entries (1): 1 token",
         "  Evicted last-listed first to fit the context budget.",
     ] {
         assert_shows(&mut app, text);
@@ -152,7 +152,7 @@ fn the_overviews_budget_rows_and_skipped_lore_rows_run_together() {
         "{screen:#?}"
     );
     let skipped = [
-        "  Lore (early) · Dragons: 120 tokens",
+        "  Lore (early) · Dragons: 1 token",
         "Skipped lore entries (8)",
         "  Lore (late) · Wyverns: Over the lore budget (1,920 tokens)",
         "  Lore (late) · Bells: Delayed until recursion",
