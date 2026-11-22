@@ -291,6 +291,11 @@ fn inline_html_across_two_lines_breaks_where_its_text_does() {
 }
 
 #[test]
+fn a_tight_list_of_html_items_sits_on_consecutive_lines() {
+    assert_eq!(lines_of("- <b>\n- <i>", false), ["<b>", "<i>"]);
+}
+
+#[test]
 fn an_unclosed_tag_line_hides_the_rest_while_streaming_and_nothing_once_finished() {
     let text = "Hi.\n<thinking>\nStill going";
     assert_eq!(lines_of(text, true), ["Hi."]);

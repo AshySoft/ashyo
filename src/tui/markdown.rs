@@ -1205,6 +1205,7 @@ impl Renderer<'_> {
 
     fn end(&mut self, end: TagEnd) {
         match end {
+            TagEnd::HtmlBlock if self.in_item() => self.flush_inline(),
             TagEnd::Paragraph | TagEnd::HtmlBlock => self.end_block(),
             TagEnd::Heading(_) => {
                 self.flush_inline();
