@@ -286,6 +286,11 @@ fn every_other_tag_renders_as_written() {
 }
 
 #[test]
+fn inline_html_across_two_lines_breaks_where_its_text_does() {
+    assert_eq!(lines_of("a <x\ny> b", false), ["a <x", "y> b"]);
+}
+
+#[test]
 fn an_unclosed_tag_line_hides_the_rest_while_streaming_and_nothing_once_finished() {
     let text = "Hi.\n<thinking>\nStill going";
     assert_eq!(lines_of(text, true), ["Hi."]);

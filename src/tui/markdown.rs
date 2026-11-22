@@ -1025,7 +1025,13 @@ impl Renderer<'_> {
                     *width = 4;
                 }
             }
-            Event::Html(text) => {
+            _ => self.inline_event(event),
+        }
+    }
+
+    fn inline_event(&mut self, event: &Event<'static>) {
+        match event {
+            Event::Html(text) | Event::InlineHtml(text) => {
                 let mut at = self.locate(text).into_iter();
                 for (n, line) in text.split('\n').enumerate() {
                     if n > 0 {
@@ -1036,13 +1042,7 @@ impl Renderer<'_> {
                     self.push(Inline::Text(line.to_owned(), map));
                 }
             }
-            _ => self.inline_event(event),
-        }
-    }
-
-    fn inline_event(&mut self, event: &Event<'static>) {
-        match event {
-            Event::Text(text) | Event::InlineHtml(text) | Event::FootnoteReference(text) => {
+            Event::Text(text) | Event::FootnoteReference(text) => {
                 let at = self.locate(text);
                 self.push(Inline::Text(text.to_string(), at));
             }
