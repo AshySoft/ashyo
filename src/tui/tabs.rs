@@ -1,4 +1,4 @@
-use crossterm::event::{KeyCode, KeyEvent};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Modifier;
@@ -58,6 +58,7 @@ pub fn step(tabs: &[(&str, bool)], current: usize, key: KeyEvent) -> Option<usiz
     let mut others = (1..tabs.len()).map(|n| (current + n) % tabs.len()).filter(|&at| tabs[at].1);
     match key.code {
         KeyCode::Tab if key.modifiers.is_empty() => others.next(),
+        KeyCode::BackTab if key.modifiers == KeyModifiers::SHIFT => others.next_back(),
         _ => None,
     }
 }

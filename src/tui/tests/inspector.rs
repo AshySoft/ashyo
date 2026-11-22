@@ -298,8 +298,17 @@ fn tab_reaches_the_prompt_as_sent_and_cycles_back() {
 }
 
 #[test]
-fn shift_and_ctrl_tab_keep_the_itemizations_view() {
-    assert_shift_and_ctrl_tab_keep_the_view(&mut recorded("the prompt"));
+fn ctrl_tab_and_ctrl_shift_tab_keep_the_itemizations_view() {
+    assert_ctrl_tab_and_ctrl_shift_tab_keep_the_view(&mut recorded("the prompt"));
+}
+
+#[test]
+fn shift_tab_steps_to_the_previous_view_skipping_a_muted_tab_and_wrapping() {
+    let mut app = recorded("");
+    chord(&mut app, KeyCode::BackTab, KeyModifiers::SHIFT);
+    assert_eq!(itemization(&mut app).view, ItemizationView::Breakdown, "Overview wraps past the muted Prompt as sent");
+    chord(&mut app, KeyCode::BackTab, KeyModifiers::SHIFT);
+    assert_eq!(itemization(&mut app).view, ItemizationView::Overview);
 }
 
 fn bar(band: &str) -> (String, String) {

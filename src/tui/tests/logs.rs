@@ -65,8 +65,17 @@ fn the_log_viewer_opens_on_the_tab_of_the_log_level() {
 }
 
 #[test]
-fn shift_and_ctrl_tab_keep_the_log_viewers_tab() {
-    assert_shift_and_ctrl_tab_keep_the_view(&mut viewer(LogLevel::Info, &[]).0);
+fn ctrl_tab_and_ctrl_shift_tab_keep_the_log_viewers_tab() {
+    assert_ctrl_tab_and_ctrl_shift_tab_keep_the_view(&mut viewer(LogLevel::Info, &[]).0);
+}
+
+#[test]
+fn shift_tab_steps_to_the_previous_level_wrapping_from_error_to_trace() {
+    let (mut app, _logger) = viewer(LogLevel::Warn, &[]);
+    for _ in 0..2 {
+        chord(&mut app, KeyCode::BackTab, KeyModifiers::SHIFT);
+    }
+    assert_eq!(tab_bar(&mut app, 120, 30).1, " Trace ", "Warn steps to Error, then wraps to Trace");
 }
 
 #[test]

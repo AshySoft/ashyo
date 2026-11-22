@@ -958,9 +958,11 @@ fn tab_bar(app: &mut App, width: u16, height: u16) -> (String, String) {
     (row, band.iter().map(|&x| buffer[(x, window.y)].symbol()).collect())
 }
 
-fn assert_shift_and_ctrl_tab_keep_the_view(app: &mut App) {
+fn assert_ctrl_tab_and_ctrl_shift_tab_keep_the_view(app: &mut App) {
     let shown = tab_bar(app, 120, 30).1;
-    for (code, modifiers) in [(KeyCode::BackTab, KeyModifiers::SHIFT), (KeyCode::Tab, KeyModifiers::CONTROL)] {
+    for (code, modifiers) in
+        [(KeyCode::Tab, KeyModifiers::CONTROL), (KeyCode::BackTab, KeyModifiers::SHIFT | KeyModifiers::CONTROL)]
+    {
         chord(app, code, modifiers);
         assert_eq!(tab_bar(app, 120, 30).1, shown, "{code:?} with {modifiers:?} keeps the view");
     }
