@@ -16,6 +16,13 @@ pub fn width(text: &str) -> usize {
         + text.chars().filter(|&char| matches!(char, '\u{FF9E}' | '\u{FF9F}')).count()
 }
 
+pub fn grouped(count: impl std::fmt::Display) -> String {
+    let text = count.to_string();
+    let (sign, digits) = text.split_at(text.len() - text.trim_start_matches('-').len());
+    let groups: Vec<_> = digits.as_bytes().rchunks(3).rev().map(String::from_utf8_lossy).collect();
+    format!("{sign}{}", groups.join(","))
+}
+
 #[cfg(test)]
 mod tests {
     use ratatui::buffer::Buffer;
@@ -29,5 +36,11 @@ mod tests {
             let (drawn, _) = buffer.set_stringn(0, 0, text, 40, Style::default());
             assert_eq!(super::width(text), usize::from(drawn), "{text}");
         }
+    }
+
+    #[test]
+    fn a_grouped_count_puts_a_comma_every_three_digits_after_its_sign() {
+        let counts = [0, 999, 1000, 12_345, 1_234_567, -1234, -999].map(super::grouped);
+        assert_eq!(counts, ["0", "999", "1,000", "12,345", "1,234,567", "-1,234", "-999"]);
     }
 }

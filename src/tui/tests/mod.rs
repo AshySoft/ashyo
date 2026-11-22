@@ -880,7 +880,7 @@ fn synthetic_prompt() -> ItemizedPrompt {
         skipped("Ships", context::SkipReason::DelayedUntilRecursion { level: 2 }),
         skipped("Fog", context::SkipReason::FailedRoll(context::Roll { roll: 71, probability: 30 })),
         skipped("Mist", context::SkipReason::LostGroup { group: "Weather".to_owned(), winner: "Rain".to_owned() }),
-        skipped("Ember", context::SkipReason::OnCooldown { remaining: 3 }),
+        skipped("Ember", context::SkipReason::OnCooldown { remaining: 1000 }),
         skipped("Gale", context::SkipReason::Delayed { messages: 10 }),
         context::SkippedEntry {
             kind: CandidateKind::LoreAfterExamples,
@@ -903,7 +903,7 @@ fn synthetic_prompt() -> ItemizedPrompt {
         overview: Overview {
             total: 1200,
             categories: vec![
-                category(OverviewKey::Category(context::Category::ChatHistory), 1000, 3, Vec::new()),
+                category(OverviewKey::Category(context::Category::ChatHistory), 1000, 1000, Vec::new()),
                 category(
                     OverviewKey::Category(context::Category::Injections),
                     200,

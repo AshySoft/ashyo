@@ -10,7 +10,7 @@ use ratatui::text::{Line, Span};
 
 use super::app::{Action, Command, Generate};
 use super::board::LOADING;
-use super::format::{self, wrap, wrap_ranges};
+use super::format::{self, grouped, wrap, wrap_ranges};
 use super::frame::Footer;
 use super::reader::{Built, Reader, Rows, scrolled};
 use super::scroll::{PAD, follow_row};
@@ -205,17 +205,22 @@ impl Itemization {
         let rows: Vec<_> = (prompt.items.iter().enumerate())
             .map(|(index, item)| {
                 let estimate = match item.candidate.estimate.value {
-                    Some(value) => format::count(value.max(0) as usize, "token"),
+                    Some(1) => "1 token".to_owned(),
+                    Some(value) => format!("{} tokens", grouped(value.max(0))),
                     None => "—".to_owned(),
                 };
                 (format!("{} {}", if open(index) { "▼" } else { "▶" }, item.presentation.header), estimate)
             })
             .collect();
+        let counts = rows.iter().map(|(_, estimate)| format::width(estimate)).max().unwrap_or(0);
+        let labels = rows.iter().map(|(title, _)| format::width(title)).max().unwrap_or(0);
+        let labels = labels.min(width / 2).min(width.saturating_sub(counts + 4));
+        let room = width.saturating_sub(labels + 4 + counts);
         let mut headers = Vec::new();
         for (index, (item, (title, estimate))) in prompt.items.iter().zip(rows).enumerate() {
             let (open, content) = (open(index), &item.candidate.content);
-            let title = format!("{} ", format::truncate(&title, width.saturating_sub(format::width(&estimate) + 1)));
-            let room = width.saturating_sub(format::width(&title) + 1 + format::width(&estimate));
+            let title = format::truncate(&title, labels);
+            let title = format!("{title}{}", " ".repeat(labels + 2 - format::width(&title)));
             let preview = if open { String::new() } else { format::truncate(&content.replace('\n', " "), room) };
             let used = format::width(&title) + format::width(&preview) + format::width(&estimate);
             let header = vec![
@@ -374,13 +379,13 @@ fn overview(prompt: &ItemizedPrompt, width: usize) -> Vec<Line<'static>> {
     lines.push(Line::default());
     for category in &overview.categories {
         let label = match category.count {
-            Some(count) if count > 0 => format!("{} ({count})", category.key.label()),
+            Some(count) if count > 0 => format!("{} ({})", category.key.label(), grouped(count)),
             _ => category.key.label().to_owned(),
         };
         let share = percent_of(category.total, overview.total);
-        lines.extend(row(&label, format!("{} tokens ({share:.0}%)", category.total)));
+        lines.extend(row(&label, format!("{} tokens ({share:.0}%)", grouped(category.total))));
         for child in &category.children {
-            lines.extend(row(&format!("  {}", child.kind.overview_label()), child.total.to_string()));
+            lines.extend(row(&format!("  {}", child.kind.overview_label()), grouped(child.total)));
         }
     }
     lines.push(Line::default());
@@ -413,13 +418,13 @@ fn overview(prompt: &ItemizedPrompt, width: usize) -> Vec<Line<'static>> {
         spans.push(Span::raw(label));
         lines.push(Line::from(spans));
     }
-    lines.extend(row(Overview::LABEL, overview.total.to_string()).into_iter().map(bolded));
+    lines.extend(row(Overview::LABEL, grouped(overview.total)).into_iter().map(bolded));
     if let Some(budget) = &prompt.budget {
         let rows = budget.rows();
         for (index, budget_row) in rows.iter().enumerate() {
             let value = match budget_row.of {
-                Some(of) => format!("{} of {of}", budget_row.value),
-                None => budget_row.value.to_string(),
+                Some(of) => format!("{} of {}", grouped(budget_row.value), grouped(of)),
+                None => grouped(budget_row.value),
             };
             let last = index + 1 == rows.len();
             lines.extend(row(budget_row.label, value).into_iter().map(|line| if last { bolded(line) } else { line }));
@@ -433,27 +438,29 @@ fn overview(prompt: &ItemizedPrompt, width: usize) -> Vec<Line<'static>> {
             EvictionStrategy::LastListedFirst => "Evicted lore entries",
             EvictionStrategy::BeforeAnyChatMessage | EvictionStrategy::OldestFirst => "Evicted messages",
         };
-        let label = format!("{heading} ({})", run.count);
-        lines.extend(row(&label, format!("{} tokens", run.estimate_sum)));
+        let label = format!("{heading} ({})", grouped(run.count));
+        lines.extend(row(&label, format!("{} tokens", grouped(run.estimate_sum))));
         lines.extend(hanging(&format!("  {}", run.strategy.label()), usize::MAX, width));
         for entry in &run.entries {
-            lines.extend(row(&format!("  {}", entry.header), format!("{} tokens", entry.estimate)));
+            lines.extend(row(&format!("  {}", entry.header), format!("{} tokens", grouped(entry.estimate))));
         }
     }
     let skipped = &snapshot.lore.skipped;
     if !skipped.is_empty() {
-        lines.push(Line::styled(format!("Skipped lore entries ({})", skipped.len()), fg(P.muted)));
+        lines.push(Line::styled(format!("Skipped lore entries ({})", grouped(skipped.len())), fg(P.muted)));
         for entry in skipped {
             let reason = match &entry.reason {
-                SkipReason::OverBudget { budget } => format!("Over the lore budget ({budget} tokens)"),
+                SkipReason::OverBudget { budget } => format!("Over the lore budget ({} tokens)", grouped(budget)),
                 SkipReason::DelayedUntilRecursion { level: ..=1 } => "Delayed until recursion".to_owned(),
                 SkipReason::DelayedUntilRecursion { level } => format!("Delayed until recursion level {level}"),
                 SkipReason::FailedRoll(roll) => format!("Failed its roll: {}", roll.label()),
                 SkipReason::LostGroup { group, winner } => format!("Lost group “{group}” to “{winner}”"),
                 SkipReason::OnCooldown { remaining: 1 } => "On cooldown, 1 more message".to_owned(),
-                SkipReason::OnCooldown { remaining } => format!("On cooldown, {remaining} more messages"),
+                SkipReason::OnCooldown { remaining } => format!("On cooldown, {} more messages", grouped(remaining)),
                 SkipReason::Delayed { messages: 1 } => "Delayed until the chat holds 1 message".to_owned(),
-                SkipReason::Delayed { messages } => format!("Delayed until the chat holds {messages} messages"),
+                SkipReason::Delayed { messages } => {
+                    format!("Delayed until the chat holds {} messages", grouped(messages))
+                }
                 SkipReason::ExamplesNotInPrompt => "The example messages are not in the prompt".to_owned(),
             };
             lines.extend(row(&format!("  {}", entry.header()), reason));

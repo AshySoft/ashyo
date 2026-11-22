@@ -2,7 +2,7 @@ use std::ops::Range;
 use std::sync::OnceLock;
 
 use ashyo::chat::Timestamp;
-pub use ashyo::text::width;
+pub use ashyo::text::{grouped, width};
 use jiff::tz::TimeZone;
 use ratatui::text::Span;
 use unicode_segmentation::UnicodeSegmentation;

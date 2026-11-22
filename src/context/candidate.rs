@@ -105,7 +105,7 @@ impl Trigger {
                 format!("Matched {} without “{secondary}”", found(key, found_in.as_ref()))
             }
             Trigger::Sticky { remaining: 1 } => "Sticky, 1 more message".to_owned(),
-            Trigger::Sticky { remaining } => format!("Sticky, {remaining} more messages"),
+            Trigger::Sticky { remaining } => format!("Sticky, {} more messages", crate::text::grouped(remaining)),
         }
     }
 }

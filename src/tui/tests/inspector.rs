@@ -124,13 +124,13 @@ fn a_recorded_itemizations_overview_lists_its_counts_and_evictions() {
     for text in [
         "Recorded",
         "Request: Send",
-        "Chat history (3): 1000 tokens (83%)",
+        "Chat history (1,000): 1,000 tokens (83%)",
         "  Persona description: 200",
-        "Total tokens in prompt: 1200",
-        "Remaining: 3200",
+        "Total tokens in prompt: 1,200",
+        "Remaining: 3,200",
         "Evicted messages (2): 60 tokens",
         "  Evicted before any chat message to fit the context budget.",
-        "Evicted messages (2): 1500 tokens",
+        "Evicted messages (2): 1,500 tokens",
         "  Evicted oldest-first to fit the context budget.",
         "Evicted lore entries (1): 120 tokens",
         "  Evicted last-listed first to fit the context budget.",
@@ -148,18 +148,18 @@ fn consecutive(screen: &[String], texts: &[&str]) -> bool {
 fn the_overviews_budget_rows_and_skipped_lore_rows_run_together() {
     let screen = rows(&draw(&mut recorded("the prompt"), 160, 60));
     assert!(
-        consecutive(&screen, &["Effective budget: 4000", "Lore budget: 340 of 1920", "Remaining: 3200"]),
+        consecutive(&screen, &["Effective budget: 4,000", "Lore budget: 340 of 1,920", "Remaining: 3,200"]),
         "{screen:#?}"
     );
     let skipped = [
         "  Lore (early) · Dragons: 120 tokens",
         "Skipped lore entries (8)",
-        "  Lore (late) · Wyverns: Over the lore budget (1920 tokens)",
+        "  Lore (late) · Wyverns: Over the lore budget (1,920 tokens)",
         "  Lore (late) · Bells: Delayed until recursion",
         "  Lore (late) · Ships: Delayed until recursion level 2",
         "  Lore (late) · Fog: Failed its roll: 71 of 30%",
         "  Lore (late) · Mist: Lost group “Weather” to “Rain”",
-        "  Lore (late) · Ember: On cooldown, 3 more messages",
+        "  Lore (late) · Ember: On cooldown, 1,000 more messages",
         "  Lore (late) · Gale: Delayed until the chat holds 10 messages",
         "  Lore after examples · Duel: The example messages are not in the prompt",
     ];
@@ -168,12 +168,10 @@ fn the_overviews_budget_rows_and_skipped_lore_rows_run_together() {
 
 #[test]
 fn an_overview_row_as_wide_as_the_box_stays_whole_and_a_wider_one_hangs_its_wrap() {
-    let mut app = recorded("the prompt");
-    let exact = draw(&mut app, 52, 50);
-    assert_eq!(row_of(&exact, "Chat history (3):"), row_of(&exact, "1000 tokens (83%)"));
-    let narrow = draw(&mut app, 59, 58);
+    let narrow = draw(&mut recorded("the prompt"), 59, 58);
+    assert_eq!(row_of(&narrow, "Chat history (1,000):"), row_of(&narrow, "1,000 tokens (83%)"));
     for (first, next) in [
-        ("  Lore (late) · Wyverns: Over the lore", "    budget (1920 tokens)"),
+        ("  Lore (late) · Wyverns: Over the lore", "    budget (1,920 tokens)"),
         ("  Evicted oldest-first to fit the", "    context budget."),
     ] {
         assert_eq!(row_of(&narrow, next), row_of(&narrow, first) + 1, "{first:?}");
@@ -208,10 +206,10 @@ fn the_breakdown_lists_folded_rows_the_highlight_filled_that_open_on_enter_over_
     let mut app = breakdown();
     let shown = (itemization(&mut app).view, footer(&mut app));
     assert_eq!(shown, (ItemizationView::Breakdown, "enter: open, esc: close".to_owned()));
-    assert_shows(&mut app, "▶ System prompt Be kind. ");
+    assert_shows(&mut app, "▶ System prompt");
     assert_shows(&mut app, "A long reply. A long r");
     let buffer = draw(&mut app, 160, 50);
-    let y = row_of(&buffer, "▶ Chat Message Hello there");
+    let y = row_of(&buffer, "Hello there");
     let cell = &buffer[(column_of(&row(&buffer, y), "Hello there"), y)];
     assert_eq!((cell.bg, cell.fg), (P.accent, P.on_accent), "the highlight filled over its muted preview");
     press(&mut app, &[KeyCode::Down, KeyCode::Enter]);
@@ -358,32 +356,40 @@ fn without_an_artifact_the_prompt_tab_is_muted_and_skipped() {
 }
 
 #[test]
-fn an_itemization_breakdown_row_right_aligns_its_count() {
+fn the_breakdowns_previews_start_2_past_the_widest_label_held_to_half_the_row_and_end_2_before_the_widest_count() {
     let mut app = breakdown();
-    let padded = |rows: &[String], lead: &str, count: &str| {
-        let row = rows.iter().find(|row| row.starts_with(lead)).unwrap_or_else(|| panic!("no row {lead:?}"));
-        let gap = row.strip_prefix(lead).and_then(|rest| rest.strip_suffix(count));
-        assert!(gap.is_some_and(|gap| !gap.is_empty() && gap.trim().is_empty()), "{row:?}: {lead:?} spaces {count:?}");
-        row.chars().count()
-    };
     let rows = box_at(&mut app, 120, 40).1;
-    let width = usize::from(app.box_areas().2.width) - 1;
-    assert_eq!(padded(&rows, "»▶ Chat Message Hello there", "4 tokens"), width, "a count ends a column inside the row");
-    let long = rows.iter().find(|row| row.starts_with(" ▶ Chat Message · Turn 3")).unwrap();
-    assert!(long.ends_with("… 40 tokens"), "the cut, one space, the count: {long:?}");
-    assert_eq!(long.chars().count(), width, "counts end in the same column");
+    let row = |text: &str| rows.iter().find(|row| row.contains(text)).unwrap_or_else(|| panic!("no row {text:?}"));
+    let at = |text: &str| (usize::from(column_of(row(text), text)), row(text).chars().count());
+    let (width, pad) = (usize::from(app.box_content().width), usize::from(PAD));
+    let lined = [(pad + (width - 2 * pad) / 2 + 2, width - pad); 4];
+    assert_eq!(
+        ["Hello there", "Be kind.", "A long reply.", "Rain falls."].map(at),
+        lined,
+        "counts end a column inside"
+    );
+    let long = row("A long reply.");
+    assert!(long.contains("…  A long reply.") && long.ends_with("…  40 tokens"), "both cut: {long:?}");
     press(&mut app, &[KeyCode::Down, KeyCode::Enter]);
-    let rows = box_at(&mut app, 120, 40).1;
-    assert_eq!(padded(&rows, "»▼ System prompt", "3 tokens"), width, "an open row: header and count, no preview");
+    let open = box_at(&mut app, 120, 40).1;
+    assert!(open.contains(&format!("{:<1$}3 tokens", "»▼ System prompt", width - pad - 8)), "an open row: no preview");
 }
 
 #[test]
-fn a_breakdown_row_too_wide_for_its_box_cuts_its_title_and_keeps_its_count_whole() {
+fn a_breakdown_too_narrow_for_its_previews_cuts_every_label_4_columns_before_its_whole_counts() {
     let mut app = breakdown();
-    let narrow = draw(&mut app, 36, 50);
-    let (window, y) = (app.box_content(), row_of(&narrow, "»▶ "));
-    assert_eq!(cells(&narrow, y, window.x, window.right()), "»▶ Chat Mess… 4 tokens ", "the cut, one space, the count");
-    assert_eq!(narrow[(window.right() - 1, y)].bg, P.accent, "the count stops at the fill's pad");
+    let narrow = draw(&mut app, 38, 50);
+    let window = app.box_content();
+    let rows = (window.y..window.bottom()).map(|y| cells(&narrow, y, window.x, window.right()));
+    let items: Vec<String> = rows.filter(|row| row.ends_with("tokens ")).collect();
+    let cut = [
+        "»▶ Chat M…     4 tokens ",
+        " ▶ System…     3 tokens ",
+        " ▶ Chat M…    40 tokens ",
+        " ▶ Lore (…     3 tokens ",
+    ];
+    assert_eq!(items, cut);
+    assert_eq!(narrow[(window.right() - 1, row_of(&narrow, "»▶"))].bg, P.accent, "the count stops at the fill's pad");
 }
 
 #[test]
