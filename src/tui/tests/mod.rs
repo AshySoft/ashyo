@@ -69,8 +69,7 @@ fn config() -> Value {
         "connection_presets": [
             {"name": "Local", "provider": "koboldcpp", "protocol": "text_completions"}
         ],
-        "personas": [{"name": "Ada", "description": "Me."}],
-        "characters": [{"name": "Aria", "description": "Her.", "greetings": ["Hi.", "Hello."]}]
+        "personas": [{"name": "Ada", "description": "Me."}]
     })
 }
 
@@ -474,12 +473,16 @@ fn library(app: &mut App) -> &mut Library {
     (&mut *board(app).content as &mut dyn Any).downcast_mut().expect("the library is open")
 }
 
-fn chat_with_greetings(app: &mut App) -> String {
-    new_chat(app);
-    open_settings(app, Category::Participants);
-    pick(app, "Preset", 1, "Aria");
-    press(app, &[KeyCode::Esc]);
-    shown_chat(app).id.clone()
+fn chat_with_swipes(app: &mut App) -> String {
+    let id = app.runtime.create_chat();
+    let turn = add_model_turn(app, &id, "Hi.", "").id;
+    staging::populate(&app.runtime, &id, |chat| {
+        let hello = model_message(chat, "Hello.");
+        chat.append_message(turn, hello).unwrap();
+        chat.cycle_turn(turn, ashyo::chat::Direction::Left).unwrap();
+    });
+    open_chat(app, &id);
+    id
 }
 
 fn settings_category(app: &mut App) -> Category {
@@ -839,7 +842,7 @@ fn synthetic_inputs() -> Inputs {
         squash_system_messages: false,
         prompt_post_processing: PromptPostProcessing::None,
         persona: String::new(),
-        character: String::new(),
+        narrator: String::new(),
     }
 }
 

@@ -755,33 +755,38 @@ fn up_and_down_step_the_edited_number() {
 
 fn participants() -> App {
     let (mut app, _events) = start();
-    chat_with_greetings(&mut app);
+    new_chat(&mut app);
     open_settings(&mut app, Category::Participants);
-    app
-}
-
-fn described() -> App {
-    let mut app = participants();
-    write_field(&mut app, "Description", 1, "Her, today.");
     app
 }
 
 #[test]
 fn a_participant_override_marks_its_row_and_notes_the_presets_value() {
-    let mut app = described();
-    assert_eq!(value_of(&mut app, "Preset", 1).0, "Aria");
-    assert_eq!(value_of(&mut app, "Description", 1), ("Her, today.".to_owned(), true));
-    assert_shows(&mut app, "Preset: Her.");
+    let mut app = participants();
+    write_field(&mut app, "Description", 0, "Curious, today.");
+    assert_eq!(value_of(&mut app, "Description", 0), ("Curious, today.".to_owned(), true));
+    assert_shows(&mut app, "Preset: A curious human.");
     assert_shows(&mut app, "1 unsaved change.");
 }
 
 #[test]
-fn a_changed_character_offers_saving_and_its_delete_names_what_its_chats_switch_to() {
-    let mut app = described();
-    select_row(&mut app, "Preset", 1);
-    assert_eq!(acts(&mut app), ["Save", "Save as", "Rename", "Delete"]);
-    run_act(&mut app, "Delete");
-    asks_delete(&mut app, "Delete Aria?", Some("Chats using this character will switch to Assistant."));
+fn a_chats_narrator_row_shows_the_name_fixed_when_the_chat_was_made() {
+    let mut app = participants();
+    let row = with_row(&mut app, "Narrator", 0, |row| (row.value.clone(), row.note.clone(), row.field.is_none()));
+    assert_eq!(row, (Some("Narrator".to_owned()), Some("Fixed when the chat was made.".to_owned()), true));
+}
+
+#[test]
+fn the_defaults_narrator_row_sets_the_name_new_chats_start_with() {
+    let (mut app, _events) = start();
+    open_settings(&mut app, Category::Participants);
+    set_field(&mut app, "Narrator", 0, "Nyx");
+    let note = with_row(&mut app, "Narrator", 0, |row| row.note.clone());
+    assert_eq!((failure(&mut app), note.as_deref()), (None, Some("New chats start with this name.")));
+    assert_eq!(
+        (value_of(&mut app, "Narrator", 0).0, app.runtime.config().defaults.narrator),
+        ("Nyx".into(), "Nyx".into())
+    );
 }
 
 #[test]
@@ -789,6 +794,16 @@ fn the_default_persona_unchanged_offers_only_save_as_and_rename() {
     let mut app = participants();
     select_row(&mut app, "Preset", 0);
     assert_eq!(acts(&mut app), ["Save as", "Rename"]);
+}
+
+#[test]
+fn another_personas_delete_names_the_default_its_chats_switch_to() {
+    let mut app = participants();
+    pick(&mut app, "Preset", 0, "Ada");
+    select_row(&mut app, "Preset", 0);
+    assert_eq!(acts(&mut app), ["Save as", "Rename", "Delete"]);
+    run_act(&mut app, "Delete");
+    asks_delete(&mut app, "Delete Ada?", Some("Chats using this persona will switch to User."));
 }
 
 fn prompt() -> App {
@@ -1759,7 +1774,7 @@ fn enter_toggles_a_context_rows_checkbox() {
     let mut app = context_rows();
     press(&mut app, &[KeyCode::Down, KeyCode::Enter]);
     assert_eq!(sections(&mut app)[0], ("[ ]".to_owned(), "System prompt".to_owned()));
-    assert_eq!(value_of(&mut app, "Rows", 0).0, "2 of 3 enabled");
+    assert_eq!(value_of(&mut app, "Rows", 0).0, "1 of 2 enabled");
 }
 
 #[test]

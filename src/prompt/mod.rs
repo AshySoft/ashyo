@@ -24,8 +24,6 @@ pub enum CandidateKind {
     SystemPrompt,
     #[strum(serialize = "Persona · Description", props(overview = "Persona description"))]
     Persona,
-    #[strum(serialize = "Character · Description", props(overview = "Character description"))]
-    CharacterDescription,
     #[strum(props(overview = "Lore"))]
     Lore,
     #[strum(serialize = "Turn", props(overview = "Chat Message"))]
@@ -82,6 +80,6 @@ impl Candidate {
     }
 
     pub fn is_context_row(&self) -> bool {
-        matches!(self.kind, CandidateKind::SystemPrompt | CandidateKind::Persona | CandidateKind::CharacterDescription)
+        matches!(self.kind, CandidateKind::SystemPrompt | CandidateKind::Persona)
     }
 }

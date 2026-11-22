@@ -23,8 +23,6 @@ pub enum EntryAction {
     CopyToBook,
     #[strum(serialize = "Edit prefix")]
     EditPrefix,
-    #[strum(serialize = "Edit text")]
-    EditText,
     Delete,
     Remove,
 }

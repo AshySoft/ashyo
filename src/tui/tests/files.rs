@@ -72,15 +72,15 @@ fn cwd(app: &mut App) -> PathBuf {
     files(app).explorer.as_ref().expect("a listing").cwd().clone()
 }
 
-fn import_character(app: &mut App) {
+fn import_persona(app: &mut App) {
     command(app, "/library");
-    highlight_kind(app, Kind::Character);
+    highlight_kind(app, Kind::Persona);
     run_act(app, "Import");
 }
 
 fn imports() -> (App, Written) {
     let (mut app, written) = at_home("imports");
-    import_character(&mut app);
+    import_persona(&mut app);
     settle(&mut app);
     (app, written)
 }
@@ -97,7 +97,7 @@ fn in_zed() -> (App, Written) {
 #[test]
 fn the_file_dialog_waits_on_its_worker_for_the_listing() {
     let (mut app, _) = at_home("imports");
-    import_character(&mut app);
+    import_persona(&mut app);
     assert_eq!(picker_box(&mut app).1[..2], ["", &format!(" {LOADING}")]);
 }
 
@@ -124,7 +124,7 @@ fn a_click_on_a_file_highlights_it_and_one_on_the_folders_path_does_nothing() {
 fn a_folder_that_cannot_be_listed_is_named_on_the_note_line_and_logged() {
     let (mut app, _) = at_home("absent");
     let mark = logfile::mark();
-    import_character(&mut app);
+    import_persona(&mut app);
     settle(&mut app);
     let note = format!("Cannot open {}: No such file or directory (os error 2).", dialog("absent").display());
     assert_eq!(files(&mut app).note.as_deref(), Some(note.as_str()));
@@ -135,7 +135,7 @@ fn a_folder_that_cannot_be_listed_is_named_on_the_note_line_and_logged() {
 #[test]
 fn the_next_key_clears_the_file_dialogs_note() {
     let (mut app, _) = at_home("absent");
-    import_character(&mut app);
+    import_persona(&mut app);
     settle(&mut app);
     press(&mut app, &[KeyCode::Down]);
     assert_eq!(files(&mut app).note, None);
@@ -268,7 +268,7 @@ fn a_picked_item_closes_the_dialog_onto_the_imported_item() {
 fn a_folder_that_cannot_be_remembered_is_reported_and_the_pick_still_lands() {
     let (mut app, _) = at_home("imports");
     refusing(&mut app, "file-dialog.json");
-    import_character(&mut app);
+    import_persona(&mut app);
     settle(&mut app);
     pick_at(&mut app, 5);
     assert!(failure(&mut app).is_some(), "reported");
@@ -279,7 +279,7 @@ fn a_folder_that_cannot_be_remembered_is_reported_and_the_pick_still_lands() {
 fn the_file_dialog_opens_at_home_when_its_remembered_folder_cannot_be_listed() {
     let (mut app, _) = at_home("imports");
     app.data = dialog("remembered");
-    import_character(&mut app);
+    import_persona(&mut app);
     assert_eq!(cwd(&mut app), dialog("imports"));
 }
 

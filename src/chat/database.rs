@@ -32,7 +32,7 @@ CREATE TABLE chat (
     turn_count INTEGER NOT NULL,
     excerpt TEXT NOT NULL,
     persona TEXT NOT NULL,
-    character TEXT NOT NULL,
+    narrator TEXT NOT NULL,
     state TEXT NOT NULL,
     text_size INTEGER NOT NULL,
     draft TEXT
@@ -74,8 +74,7 @@ CREATE TABLE message (
     reasoning_tokens INTEGER,
     generation_duration REAL,
     reply_received_time INTEGER,
-    record INTEGER,
-    greeting INTEGER NOT NULL
+    record INTEGER
 ) WITHOUT ROWID;
 CREATE INDEX message_turn ON message (turn);
 CREATE TABLE record (id INTEGER PRIMARY KEY, data TEXT NOT NULL);
@@ -85,14 +84,13 @@ CREATE TABLE input (seq INTEGER PRIMARY KEY, text INTEGER NOT NULL UNIQUE);
 ";
 
 const CHAT_COLUMNS: &str =
-    "id, name, time_created, time_modified, duration, turn_count, excerpt, persona, character, state";
+    "id, name, time_created, time_modified, duration, turn_count, excerpt, persona, narrator, state";
 
 const MESSAGE_COLUMNS: &str = "id, turn, position, generated, role, participant, time_created, time_modified, \
                                content, content_tokens, content_hash, moved, provider, model, reasoning, \
-                               completion_tokens, reasoning_tokens, generation_duration, reply_received_time, \
-                               greeting";
+                               completion_tokens, reasoning_tokens, generation_duration, reply_received_time";
 
-pub(crate) const VERSION: i64 = 13;
+pub(crate) const VERSION: i64 = 14;
 
 const LEVEL: i32 = 3;
 pub(crate) const FIRST_DICTIONARY: i64 = 2 * 1024 * 1024;
@@ -381,7 +379,7 @@ fn chat_values(meta: &Meta, state: &State) -> Done<Vec<Column>> {
         Column::Integer(int(meta.turn_count)?),
         Column::Text(meta.last_message_excerpt.clone()),
         Column::Text(meta.persona.clone()),
-        Column::Text(meta.character.clone()),
+        Column::Text(meta.narrator.clone()),
         Column::Text(state_to_string(state)),
     ])
 }
@@ -411,7 +409,7 @@ fn read_chat(connection: &Connection) -> Done<(Meta, State)> {
             turn_count: count(row.get(5)?)?,
             last_message_excerpt: row.get(6)?,
             persona: row.get(7)?,
-            character: row.get(8)?,
+            narrator: row.get(8)?,
         };
         Ok((meta, parse_state(&row.get::<_, String>(9)?)?))
     };
@@ -425,7 +423,7 @@ const UPDATE_TURN: &str =
     "UPDATE turn SET hidden = ?2, time_created = ?3, time_modified = ?4, active = ?5 WHERE id = ?1";
 
 static UPSERT_MESSAGE: LazyLock<String> = LazyLock::new(|| {
-    let numbered = (1..=20).map(|n| format!("?{n}")).collect::<Vec<_>>().join(", ");
+    let numbered = (1..=19).map(|n| format!("?{n}")).collect::<Vec<_>>().join(", ");
     let updates: Vec<String> =
         MESSAGE_COLUMNS.split(", ").skip(1).map(|column| format!("{column} = excluded.{column}")).collect();
     format!(
@@ -497,7 +495,6 @@ fn write_messages(connection: &Connection, texts: &mut Texts, turn: &Turn, exist
             model_tokens(|model| model.reasoning_tokens),
             model.map(|model| model.timing.generation_duration),
             model.and_then(|model| model.timing.reply_received_time).map(Timestamp::as_microsecond),
-            message.greeting,
         ])?;
     }
     Ok(orphaning)
@@ -862,7 +859,7 @@ impl Messages {
         if let Some(reasoning) = self.shared.get(&id) {
             return Ok(Arc::clone(reasoning));
         }
-        let reasoning = stored_text(&mut self.decoder, connection, row, 20)?;
+        let reasoning = stored_text(&mut self.decoder, connection, row, 19)?;
         self.shared.insert(id, Arc::clone(&reasoning));
         Ok(reasoning)
     }
@@ -879,7 +876,6 @@ impl Messages {
             content_tokens: row.get::<_, Option<i64>>(9)?.map(|count| tokens(Some(count))).transpose()?,
             content_hash: stored_hash(row.get(10)?)?,
             moved: row.get(11)?,
-            greeting: row.get(19)?,
             reply: if row.get(3)? {
                 Some(Box::new(ModelReply {
                     provider: self.optional_name(row, 12)?,
@@ -1103,7 +1099,7 @@ mod tests {
         let prompt = |chat: &Chat| {
             let inputs = Inputs::freeze(chat, &config).unwrap();
             let transcript = Transcript::new(chat, None, None);
-            let macros = Macros::new(&inputs.persona, &inputs.character);
+            let macros = Macros::new(&inputs.persona, &inputs.narrator);
             let framed = (chat, &transcript, &macros);
             let rolls = LoreRolls::default();
             let mut snapshot =

@@ -161,26 +161,10 @@ fn collect_context_row_candidates(
     inputs: &Inputs,
     (template, macros): (&ContextTemplate, &Macros),
 ) -> Result<()> {
-    let description = |kind: Kind| -> Result<String> {
-        let text = text_setting(chat, config, kind, "description")?;
-        Ok(apply_context_formatting(template, &macros.expand(&text), false))
-    };
-    let mut seen = Vec::new();
-    for row in inputs.rows.iter().filter(|row| row.enabled) {
-        if seen.contains(&row.section) {
-            continue;
-        }
-        seen.push(row.section);
-        match row.section {
-            ContextSection::Persona => {
-                push_system_candidate(candidates, CandidateKind::Persona, &inputs.persona, description(Kind::Persona)?);
-            }
-            ContextSection::Character => {
-                let text = description(Kind::Character)?;
-                push_system_candidate(candidates, CandidateKind::CharacterDescription, &inputs.character, text);
-            }
-            ContextSection::SystemPrompt => {}
-        }
+    if inputs.rows.iter().any(|row| row.enabled && row.section == ContextSection::Persona) {
+        let text = macros.expand(&text_setting(chat, config, Kind::Persona, "description")?);
+        let text = apply_context_formatting(template, &text, false);
+        push_system_candidate(candidates, CandidateKind::Persona, &inputs.persona, text);
     }
     Ok(())
 }

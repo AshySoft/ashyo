@@ -6,7 +6,6 @@ use serde::de::{self, Deserialize, DeserializeOwned, Deserializer, Error as _};
 use serde_json::{Map, Value};
 
 use super::refusal::{Number, Refusal, refuse};
-use crate::chat::SWIPE_LIMIT;
 use crate::text::is_blank;
 
 pub(crate) fn normalize(value: Value) -> Value {
@@ -30,15 +29,6 @@ pub(crate) fn decode<T: DeserializeOwned>(value: &Value) -> Option<T> {
 
 pub(crate) fn encode<T: Serialize>(value: &T) -> Value {
     serde_json::to_value(value).expect("a config value serializes")
-}
-
-pub(crate) fn swipe_list<'de, D: Deserializer<'de>, T: Deserialize<'de>>(deserializer: D) -> Result<Vec<T>, D::Error> {
-    let items = Vec::<T>::deserialize(deserializer)?;
-    if items.len() <= SWIPE_LIMIT {
-        return Ok(items);
-    }
-    refuse(Refusal::TooMany { max: SWIPE_LIMIT });
-    Err(D::Error::custom("more entries than a turn holds messages"))
 }
 
 pub(crate) fn optional_string<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<String>, D::Error> {

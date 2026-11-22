@@ -284,7 +284,7 @@ mod tests {
         chat.register_turn(Turn::new(Message::human(&chat, &config, "One.".to_owned())));
         let inputs = Inputs::freeze(&chat, &config).unwrap();
         let transcript = Transcript::new(&chat, None, None);
-        let macros = Macros::new(&inputs.persona, &inputs.character);
+        let macros = Macros::new(&inputs.persona, &inputs.narrator);
         let framed = (&chat, &transcript, &macros);
         let send = GenerationType::Send;
         let mut snapshot = Snapshot::frame(framed, &config, inputs, None, (send, None), LoreRolls::default()).unwrap();

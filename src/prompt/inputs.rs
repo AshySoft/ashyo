@@ -23,7 +23,7 @@ pub struct Inputs {
     pub squash_system_messages: bool,
     pub prompt_post_processing: PromptPostProcessing,
     pub persona: String,
-    pub character: String,
+    pub narrator: String,
 }
 
 fn samplers(chat: &Chat, config: &Config, provider: ProviderKey, protocol: Protocol) -> Result<Map<String, Value>> {
@@ -76,8 +76,8 @@ impl Inputs {
             chat_start: context.chat_start.clone(),
             squash_system_messages: context.squash_system_messages,
             prompt_post_processing: if text { PromptPostProcessing::None } else { context.prompt_post_processing },
-            persona: chat.state.speaker(config, Kind::Persona),
-            character: chat.state.speaker(config, Kind::Character),
+            persona: chat.state.persona_name(config),
+            narrator: chat.state.narrator.clone(),
         })
     }
 

@@ -67,7 +67,7 @@ pub struct Meta {
     pub turn_count: u64,
     pub last_message_excerpt: String,
     pub persona: String,
-    pub character: String,
+    pub narrator: String,
 }
 
 pub type Overrides = Map<String, Value>;
@@ -76,6 +76,7 @@ pub type Overrides = Map<String, Value>;
 pub struct State {
     #[serde(flatten, serialize_with = "write::selections")]
     pub selections: BTreeMap<Kind, Selection>,
+    pub narrator: String,
     pub lore: LoreSettings,
 }
 
@@ -125,7 +126,6 @@ pub struct Message {
     pub content_tokens: Option<u32>,
     pub content_hash: Option<Hash>,
     pub moved: bool,
-    pub greeting: bool,
     pub reply: Option<Box<ModelReply>>,
 }
 

@@ -1031,7 +1031,7 @@ pub struct Chat {
     pub name: String,
     pub turns: VecDeque<TurnView>,
     pub loading: Option<Loading>,
-    pub character: String,
+    pub narrator: String,
     pub mark: Option<usize>,
     pub anchor: Option<usize>,
     pub inspector: bool,
@@ -1061,7 +1061,7 @@ fn blank(text: &str) -> bool {
 }
 
 fn swipes(message: &Message) -> bool {
-    message.role == Role::Assistant && (message.reply.is_some() || message.greeting)
+    message.role == Role::Assistant && message.reply.is_some()
 }
 
 impl Chat {
@@ -1080,9 +1080,9 @@ impl Chat {
 
     pub fn refresh(&mut self, runtime: &Runtime) -> runtime::Result<()> {
         self.refresh_marker(runtime);
-        let ChatStatus { character, model, name } = runtime.chat_status(&self.id)?;
+        let ChatStatus { narrator, model, name } = runtime.chat_status(&self.id)?;
         self.status = Status { model, name, usage: runtime.context_usage(&self.id).ok() };
-        self.character = character;
+        self.narrator = narrator;
         Ok(())
     }
 
@@ -1305,15 +1305,6 @@ impl Chat {
     pub fn replace(&mut self, turn: TurnView) {
         if self.place(turn.id).is_some() {
             self.put(turn);
-        }
-    }
-
-    pub fn remove(&mut self, id: Uuid) {
-        let at = self.place(id).expect("a removed greeting is shown");
-        let removed = self.splice(at, 1, Vec::new());
-        self.forget(removed, 0..0);
-        if self.edit.as_ref().is_some_and(|edit| edit.turn == id) {
-            self.edit = None;
         }
     }
 
@@ -1938,7 +1929,7 @@ impl Chat {
             let card = Card { turn, number: block.number, swiping: Some(live), look };
             return self.card(rows, &card);
         }
-        rows.push(Line::from(Self::named(look.ui, &self.character, bold(P.assistant), block.number)));
+        rows.push(Line::from(Self::named(look.ui, &self.narrator, bold(P.assistant), block.number)));
         let text = live_text(live, look.now);
         let said = Said { which: (None, false), text: &text, streaming: live.received };
         self.body(rows, said, Shape::new(0, look));

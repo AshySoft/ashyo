@@ -594,7 +594,7 @@ fn a_recorded_itemization_lists_the_items_sent_under_their_headers() {
     let expected = ["You are a concise storyteller.", "Hello there.", "Well met, traveler.", "Tell me a story."];
     assert_eq!(contents(&prompt), expected);
     let headers: Vec<&str> = prompt.items.iter().map(|item| item.presentation.header.as_str()).collect();
-    assert_eq!(headers, ["System prompt", "Turn 1 · User", "Turn 2 · Assistant", "Turn 3 · User"]);
+    assert_eq!(headers, ["System prompt", "Turn 1 · User", "Turn 2 · Narrator", "Turn 3 · User"]);
 }
 
 #[test]

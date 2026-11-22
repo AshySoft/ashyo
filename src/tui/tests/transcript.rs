@@ -634,7 +634,7 @@ fn the_search_prompt_takes_the_terminals_paste_and_not_ctrl_v() {
 fn a_name_field_takes_the_terminals_paste_a_newline_a_space_and_not_ctrl_v() {
     let (mut app, _events) = start();
     command(&mut app, "/library");
-    highlight_kind(&mut app, Kind::Character);
+    highlight_kind(&mut app, Kind::Persona);
     run_act(&mut app, "New");
     app.handle_input(Event::Paste("my\nname".to_owned()));
     app.read_clipboard = Box::new(|| Ok(".txt".to_owned()));
@@ -694,7 +694,7 @@ fn the_scanners_head_and_trail_blend_the_accent_into_the_background_and_its_unli
 #[test]
 fn a_reply_not_yet_started_reads_waiting_longer_as_its_seconds_pass() {
     let (mut app, ..) = generating();
-    assert_shows(&mut app, "Assistant · #1");
+    assert_shows(&mut app, "Narrator · #1");
     assert_hides(&mut app, "Waiting");
     for (millis, label, time) in [
         (3000, "  Waiting for model… (3s)", "3s"),
@@ -804,7 +804,7 @@ fn a_sent_message_lands_from_its_event_and_a_turn_without_one_stays_unseen() {
 #[test]
 fn a_streaming_reply_is_drawn_after_the_sent_message_without_joining_the_transcript() {
     let (mut app, ..) = sent_hi();
-    assert_shows(&mut app, "Assistant · #2");
+    assert_shows(&mut app, "Narrator · #2");
     assert_shows(&mut app, "  Once upon a time.");
     assert_eq!(transcript(&app), ["Hi."]);
     assert!(under(&mut app));
@@ -900,11 +900,11 @@ fn a_reply_alerts_nothing_while_the_terminal_is_focused_from_startup() {
 fn an_unfocused_reply_an_empty_reply_and_a_failure_each_alert_naming_the_chat() {
     let mut alerting = unfocused();
     let events = finished(&alerting);
-    assert_eq!(ended(&mut alerting, events), [format!("Assistant replied {IN_TEA}")]);
+    assert_eq!(ended(&mut alerting, events), [format!("Narrator replied {IN_TEA}")]);
     let id = alerting.id.clone();
     let empty =
         vec![turn_event!(Start, &id, alerting.reply.clone()), turn_event!(Discarded, &id, None, stopped: false)];
-    assert_eq!(ended(&mut alerting, empty), [format!("Assistant sent an empty reply {IN_TEA}")]);
+    assert_eq!(ended(&mut alerting, empty), [format!("Narrator sent an empty reply {IN_TEA}")]);
     let failed = vec![StreamEvent::Failed { chat_id: id, error: Error::ApiKeyRequired }];
     assert_eq!(ended(&mut alerting, failed), [format!("Generation failed {IN_TEA}: API key is required.")]);
 }
@@ -957,22 +957,22 @@ fn a_failed_notification_rings_the_bell_instead() {
 struct Swiping {
     app: App,
     id: String,
-    greetings: TurnView,
+    swiped: TurnView,
     preview: TurnView,
 }
 
 fn swiping() -> Swiping {
     let (mut app, _events) = start();
-    let id = chat_with_greetings(&mut app);
-    let greetings = shown_chat(&app).turns[0].clone();
-    let mut preview = greetings.clone();
-    let swiped = said(&mut preview).clone();
-    Arc::make_mut(&mut preview.turn).append_item(swiped, queued());
+    let id = chat_with_swipes(&mut app);
+    let swiped = shown_chat(&app).turns[0].clone();
+    let mut preview = swiped.clone();
+    let alternate = said(&mut preview).clone();
+    Arc::make_mut(&mut preview.turn).append_item(alternate, queued());
     reword(&mut preview, "");
-    set_live(&mut app, Generate::Swipe(greetings.id));
+    set_live(&mut app, Generate::Swipe(swiped.id));
     app.handle_event(turn_event!(Start, &id, preview.clone()));
     app.handle_event(delta(&id, "Howdy."));
-    Swiping { app, id, greetings, preview }
+    Swiping { app, id, swiped, preview }
 }
 
 #[test]
@@ -985,8 +985,8 @@ fn a_swipe_previews_its_alternate_without_joining_the_transcript() {
 
 #[test]
 fn a_discarded_swipe_puts_the_turn_back() {
-    let Swiping { mut app, id, greetings, .. } = swiping();
-    app.handle_event(turn_event!(Discarded, &id, Some(greetings), stopped: false));
+    let Swiping { mut app, id, swiped, .. } = swiping();
+    app.handle_event(turn_event!(Discarded, &id, Some(swiped), stopped: false));
     assert!(app.live().is_none());
     assert_shows(&mut app, "‹ 1/2 ›");
     assert_hides(&mut app, "Howdy.");
@@ -1502,7 +1502,7 @@ fn hidden_range() -> (App, TurnView) {
 fn ctrl_c_copies_a_range_as_plain_text_the_hidden_message_too() {
     let (mut app, _) = hidden_range();
     ctrl(&mut app, 'c');
-    let range = "User: Run:\n~~~sh\nls\n~~~\n\nAssistant: Done.";
+    let range = "User: Run:\n~~~sh\nls\n~~~\n\nNarrator: Done.";
     assert_eq!(app.output.pop(), Some(clipboard::copy(range)));
 }
 
@@ -1521,9 +1521,9 @@ fn ctrl_c_copies_nothing_holding_the_message_being_written_and_every_other_messa
     assert_eq!(app.output.pop(), Some(clipboard::copy(RUN)));
 }
 
-fn deleting_greetings() -> App {
+fn deleting_swipes() -> App {
     let (mut app, _events) = start();
-    chat_with_greetings(&mut app);
+    chat_with_swipes(&mut app);
     to_transcript(&mut app);
     press(&mut app, &[KeyCode::Delete]);
     app
@@ -1531,7 +1531,7 @@ fn deleting_greetings() -> App {
 
 #[test]
 fn the_delete_key_asks_and_the_question_takes_no_paste_or_click_and_docks_nothing() {
-    let mut app = deleting_greetings();
+    let mut app = deleting_swipes();
     asks_delete(&mut app, "Delete?", None);
     draw(&mut app, 80, 30);
     let (top, composer_y) = (shown_transcript(&app).top, app.layout.text_top());
@@ -1543,14 +1543,14 @@ fn the_delete_key_asks_and_the_question_takes_no_paste_or_click_and_docks_nothin
 
 #[test]
 fn esc_closes_the_delete_question() {
-    let mut app = deleting_greetings();
+    let mut app = deleting_swipes();
     press(&mut app, &[KeyCode::Esc]);
     assert!(app.confirmation().is_none() && app.focus == Focus::Transcript);
 }
 
 #[test]
 fn the_delete_key_asks_nothing_while_a_reply_generates() {
-    let mut app = deleting_greetings();
+    let mut app = deleting_swipes();
     press(&mut app, &[KeyCode::Esc]);
     set_live(&mut app, Generate::Send(String::new()));
     press(&mut app, &[KeyCode::Delete]);
@@ -1559,7 +1559,7 @@ fn the_delete_key_asks_nothing_while_a_reply_generates() {
 
 #[test]
 fn a_deleted_turn_goes_with_every_swipe() {
-    let mut app = deleting_greetings();
+    let mut app = deleting_swipes();
     press(&mut app, &[KeyCode::Tab, KeyCode::Enter]);
     settle(&mut app);
     assert!(app.confirmation().is_none() && transcript(&app).is_empty());
@@ -1567,7 +1567,7 @@ fn a_deleted_turn_goes_with_every_swipe() {
 
 #[test]
 fn another_chat_closes_the_delete_question() {
-    let mut app = deleting_greetings();
+    let mut app = deleting_swipes();
     app.perform(Action::CreateChat);
     assert!(app.confirmation().is_none());
 }
@@ -1897,7 +1897,7 @@ fn esc_puts_the_edited_text_back() {
 #[test]
 fn the_arrows_swipe_the_tail_turn_with_no_text_typed() {
     let (mut app, _events) = start();
-    chat_with_greetings(&mut app);
+    chat_with_swipes(&mut app);
     assert_shows(&mut app, "  Hi.");
     assert_shows(&mut app, "‹ 1/2 ›");
     press(&mut app, &[KeyCode::Right]);
@@ -2823,7 +2823,7 @@ fn a_search_matches_message_content_never_its_card() {
     toggle_timing(&mut app, at);
     to_transcript(&mut app);
     let time = super::format::time(queued());
-    let card = ["Assistant", &time, "koboldcpp", "modelname", "hidden", "#12 ", "Generation queued", "Thought"];
+    let card = ["Narrator", &time, "koboldcpp", "modelname", "hidden", "#12 ", "Generation queued", "Thought"];
     let drawn = |app: &App| {
         let rows = all_rows(app);
         rows.iter().map(|row| super::format::spans_text(&row.line.spans)).collect::<Vec<_>>().join("\n")
@@ -3414,7 +3414,7 @@ fn a_delete_renumbers_the_window_and_keeps_the_mark_on_the_newest() {
     let (mut app, ..) = renumbered();
     let buffer = draw(&mut app, 80, 24);
     let y = row_of(&buffer, "Turn 199 opens");
-    assert!(row(&buffer, y - 4).contains("Assistant · #199"), "{}", row(&buffer, y - 4));
+    assert!(row(&buffer, y - 4).contains("Narrator · #199"), "{}", row(&buffer, y - 4));
     assert_eq!(buffer[(0, y)].symbol(), "┃");
 }
 
@@ -3435,7 +3435,7 @@ fn an_appended_turn_takes_the_next_number() {
     let added = add_model_turn(&app, &id, "Turn 200 opens.\n\nIt goes on.\n\nIt closes.", "");
     events.send(turn_event!(Append, &id, added)).unwrap();
     app.drain_events();
-    assert_shows(&mut app, "Assistant · #200");
+    assert_shows(&mut app, "Narrator · #200");
 }
 
 #[test]
@@ -3564,7 +3564,7 @@ fn held_window() -> App {
 
 fn window_top(app: &mut App, width: u16) -> (u16, bool) {
     let buffer = draw(app, width, 24);
-    (row_of(&buffer, "Assistant"), row(&buffer, row_of(&buffer, "opens")).contains("Turn 100 opens"))
+    (row_of(&buffer, "Narrator"), row(&buffer, row_of(&buffer, "opens")).contains("Turn 100 opens"))
 }
 
 #[test]
@@ -3611,7 +3611,7 @@ fn anchored() -> (App, mpsc::Sender<StreamEvent>, String) {
 fn anchor_top(app: &mut App) -> (u16, String) {
     let buffer = draw(app, 80, 24);
     let opens = row(&buffer, row_of(&buffer, "opens")).trim_start_matches(['┃', ' ']).to_owned();
-    (row_of(&buffer, "Assistant"), opens)
+    (row_of(&buffer, "Narrator"), opens)
 }
 
 #[test]
@@ -3632,11 +3632,11 @@ fn deleting_the_last_card_on_top_puts_the_previous_one_there() {
     let last = shown_chat(&app).turns.len() - 1;
     mark_at_top(&mut app, last);
     let buffer = draw(&mut app, 80, 24);
-    assert_eq!((row_of(&buffer, "Assistant"), row_of(&buffer, "Taller 0.")), (0, 1));
+    assert_eq!((row_of(&buffer, "Narrator"), row_of(&buffer, "Taller 0.")), (0, 1));
     app.perform(Action::DeleteTurns(vec![turn_id(&app, "Taller 0.")]));
     settle(&mut app);
     let buffer = draw(&mut app, 80, 24);
-    assert_eq!((row_of(&buffer, "Assistant"), row_of(&buffer, "Tall 0.")), (0, 1));
+    assert_eq!((row_of(&buffer, "Narrator"), row_of(&buffer, "Tall 0.")), (0, 1));
 }
 
 #[test]

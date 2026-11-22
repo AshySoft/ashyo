@@ -4,9 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use strum::{IntoStaticStr, VariantArray};
 
-use super::node::{
-    DISPLAY_NAME, Node, as_array, field_path, fields, invalid, is_known, load_node, load_vec, nodes, sparse_elements,
-};
+use super::node::{DISPLAY_NAME, Node, field_path, fields, invalid, is_known, load_vec, nodes, sparse_elements};
 use super::refusal::Refusal;
 use super::registry::{Lookup, fields};
 use super::value as v;
@@ -32,7 +30,6 @@ pub enum ContextSection {
     #[strum(serialize = "System prompt")]
     SystemPrompt,
     Persona,
-    Character,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -442,8 +439,8 @@ fields! {
             chat_start: String => Text,
             chat_start_as_stop_string: bool => Boolean "Chat start as a stop string",
             names_as_stop_strings: bool = true => Boolean,
-            strip_character_name: bool = true => Boolean "Strip the character's name from replies"
-                "Remove a leading “Name:” from the character's replies.",
+            strip_narrator_name: bool = true => Boolean "Strip the Narrator's name from replies"
+                "Remove a leading “Name:” from the Narrator's replies.",
             end_at_persona_line: bool = true => Boolean "End replies where the persona speaks"
                 "Cut a reply at a line that starts with the persona's name.",
             normalize_whitespace: bool => Boolean,
@@ -527,61 +524,12 @@ impl Node for Persona {
     const REQUIRED: &'static [&'static str] = &["name", "description"];
 
     fn load_field(key: &str, value: &Value, path: &str) -> super::Result<Value> {
-        load_display_name(key, value, path)
-    }
-}
-
-fn load_display_name(key: &str, value: &Value, path: &str) -> super::Result<Value> {
-    match value {
-        Value::String(text) if key == DISPLAY_NAME && is_blank(text) => {
-            Err(invalid(field_path(path, key), Refusal::Required))
+        match value {
+            Value::String(text) if key == DISPLAY_NAME && is_blank(text) => {
+                Err(invalid(field_path(path, key), Refusal::Required))
+            }
+            _ => Ok(value.clone()),
         }
-        _ => Ok(value.clone()),
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Greeting {
-    pub text: String,
-    pub enabled: bool,
-}
-
-impl Default for Greeting {
-    fn default() -> Self {
-        Greeting { text: String::new(), enabled: true }
-    }
-}
-
-fields! {
-    #[derive(Debug, Clone, PartialEq, Serialize)]
-    pub struct Character {
-        _ {
-            name: String => Text,
-        }
-        "Character" {
-            display_name: String => Text "Name",
-            description: String => TextArea,
-            #[serde(deserialize_with = "v::swipe_list")]
-            greetings: Vec<Greeting> => CheckboxList,
-        }
-    }
-}
-
-impl Node for Character {
-    const REQUIRED: &'static [&'static str] = &["name", "description"];
-
-    fn load_field(key: &str, value: &Value, path: &str) -> super::Result<Value> {
-        if key != "greetings" {
-            return load_display_name(key, value, path);
-        }
-        let path = field_path(path, key);
-        let greetings = (as_array(value, &path)?.iter().enumerate())
-            .map(|(index, greeting)| match greeting {
-                Value::String(text) => Ok(Greeting { text: text.clone(), enabled: true }),
-                other => load_node::<Greeting>(other, None, &format!("{path}[{index}]")),
-            })
-            .collect::<super::Result<Vec<_>>>()?;
-        Ok(Value::Array(greetings.iter().map(|greeting| Value::Object(fields(greeting))).collect()))
     }
 }
 
@@ -723,7 +671,6 @@ nodes! {
     ContextRow ["section"];
     InstructTemplate ["name"];
     SystemPrompt ["name"];
-    Greeting ["text"];
     LoreEntry ["uid"];
 }
 

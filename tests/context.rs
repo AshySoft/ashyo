@@ -99,14 +99,13 @@ fn an_item_s_header_names_its_turn_participant_and_label() {
     assert_eq!(item(self::item(CandidateKind::SystemPrompt)).origin(), "Context Template");
 }
 
-fn grouped() -> [Candidate; 7] {
+fn grouped() -> [Candidate; 6] {
     [
         item(CandidateKind::ChatMessage),
         item(CandidateKind::SystemPrompt),
         item(CandidateKind::Lore),
         item(CandidateKind::Persona),
         item(CandidateKind::ChatMessage),
-        item(CandidateKind::CharacterDescription),
         item(CandidateKind::Lore),
     ]
 }
@@ -117,7 +116,7 @@ fn groups_partition_items_by_category() {
     let groups = collect_context_item_groups(&items);
     let categories: Vec<Category> = groups.iter().map(|group| group.category).collect();
     assert_eq!(categories, [Category::SystemPrompt, Category::Injections, Category::ChatHistory]);
-    assert_eq!(groups.iter().map(|group| group.count).collect::<Vec<_>>(), [None, Some(4), Some(2)]);
+    assert_eq!(groups.iter().map(|group| group.count).collect::<Vec<_>>(), [None, Some(3), Some(2)]);
     assert_eq!(groups.iter().map(|group| group.items.len()).sum::<usize>(), items.len());
 }
 
@@ -126,7 +125,7 @@ fn the_injections_group_alone_lists_its_kinds_in_their_table_order() {
     let items = grouped();
     let groups = collect_context_item_groups(&items);
     let kinds: Vec<CandidateKind> = groups[1].children.iter().map(|c| c.kind).collect();
-    let table = [CandidateKind::CharacterDescription, CandidateKind::Persona, CandidateKind::Lore];
+    let table = [CandidateKind::Persona, CandidateKind::Lore];
     assert_eq!(kinds, table, "lore last");
     assert!(groups[0].children.is_empty() && groups[2].children.is_empty());
 }
@@ -137,9 +136,8 @@ fn kinds(candidates: &[Candidate]) -> Vec<CandidateKind> {
 
 fn collected() -> (Vec<Candidate>, Uuid) {
     let mut config = config(&json!([
-        {"section": "character"},
-        {"section": "system_prompt"},
         {"section": "persona"},
+        {"section": "system_prompt"},
         {"section": "persona"}
     ]));
     let mut chat = chat(&mut config, koboldcpp::KEY, Some(SYSTEM_PROMPT));
@@ -154,24 +152,18 @@ fn candidates_are_collected_in_prompt_order_with_their_contents() {
     let (candidates, _) = collected();
     assert_eq!(
         kinds(&candidates),
-        [
-            CandidateKind::SystemPrompt,
-            CandidateKind::CharacterDescription,
-            CandidateKind::Persona,
-            CandidateKind::ChatMessage,
-            CandidateKind::ChatMessage
-        ]
+        [CandidateKind::SystemPrompt, CandidateKind::Persona, CandidateKind::ChatMessage, CandidateKind::ChatMessage]
     );
-    assert_eq!((candidates[0].content.as_str(), candidates[2].content.as_str()), (SYSTEM_PROMPT, "A curious human."));
+    assert_eq!((candidates[0].content.as_str(), candidates[1].content.as_str()), (SYSTEM_PROMPT, "A curious human."));
 }
 
 #[test]
 fn a_message_candidate_carries_its_turn_and_speaker() {
     let (candidates, user) = collected();
-    let message = &candidates[3];
+    let message = &candidates[2];
     let read = (message.role, message.participant.as_deref(), message.parent_id.clone(), message.content.as_str());
     assert_eq!(read, (Role::User, Some("User"), Some(user.to_string()), "Hello."));
-    assert_eq!((candidates[4].role, candidates[4].participant.as_deref()), (Role::Assistant, Some("Assistant")));
+    assert_eq!((candidates[3].role, candidates[3].participant.as_deref()), (Role::Assistant, Some("Narrator")));
 }
 
 #[test]
@@ -247,13 +239,11 @@ fn the_estimate_stays_within_a_token_per_entry_of_the_rendered_prompt_under_each
     let filler = || json!({"user_filler_message": "Continue the story."});
     let injections = json!([
         {"section": "system_prompt"},
-        {"section": "persona", "prefix": "About {{user}}:\n"},
-        {"section": "character", "prefix": "About {{char}}:\n"}
+        {"section": "persona", "prefix": "About {{user}} and {{char}}:\n"}
     ]);
     let disabled = json!([
         {"section": "system_prompt", "enabled": false},
-        {"section": "persona", "prefix": "Persona: ", "enabled": false},
-        {"section": "character"}
+        {"section": "persona", "prefix": "Persona: ", "enabled": false}
     ]);
     let cases: [Case; 11] = [
         ("the baseline", baseline(), json!({}), SYSTEM_PROMPT, standard),
@@ -426,7 +416,7 @@ fn a_measured_count_keeps_the_estimated_envelope_and_shares_the_rest_among_the_b
 
 #[test]
 fn the_overview_s_categories_sum_to_the_estimate_and_the_injections_to_their_kinds() {
-    let mut config = character_config();
+    let mut config = described_config();
     let mut chat = chat(&mut config, koboldcpp::KEY, Some(SYSTEM_PROMPT));
     add_user_turn(&mut chat, "Hello.");
     let snapshot = estimated(&chat, &config, &NoCounts);
@@ -690,8 +680,10 @@ fn an_overflow_retry_evicts_one_margin_deeper_keeping_the_refused_prompts_lore_r
     assert_eq!(rain_trigger(&retry), "Constant, rolled 7 of 30%", "the refused prompt's roll");
 }
 
-fn character_config() -> Config {
-    config(&json!([{"section": "system_prompt"}, {"section": "character"}]))
+fn described_config() -> Config {
+    let mut config = config(&json!([{"section": "system_prompt"}, {"section": "persona"}]));
+    config.update_item(Kind::Persona, "User", &map(json!({"description": DESCRIPTION}))).unwrap();
+    config
 }
 
 fn budget_run(count: usize, estimate_sum: i64) -> EvictionRun {
@@ -700,7 +692,7 @@ fn budget_run(count: usize, estimate_sum: i64) -> EvictionRun {
 
 #[test]
 fn a_long_chat_keeps_the_newest_that_fit_and_records_each_run() {
-    let (config, mut chat) = long_chat(character_config(), 5, Some(2048));
+    let (config, mut chat) = long_chat(described_config(), 5, Some(2048));
     for index in 1..=100 {
         add_model_turn(&mut chat, &format!("Aside {index}: the mill wheel turns."));
     }
@@ -897,7 +889,7 @@ fn planned_long(
 
 #[test]
 fn planning_a_long_text_completions_chat_prices_and_renders_only_what_it_may_send() {
-    let (config, mut text) = long_chat(character_config(), 1_000, Some(2048));
+    let (config, mut text) = long_chat(described_config(), 1_000, Some(2048));
     for turn in Arc::make_mut(&mut text.turns).iter_mut().map(Arc::make_mut) {
         let message = &mut turn.alternates[0];
         let tokens = message.content.len() as u32 / 5;
@@ -947,7 +939,7 @@ fn turns_chat(config: &mut Config, provider: ProviderKey, template: &str, fixed:
     chat.update_settings(config, &patch).unwrap();
     chat.set_setting(config, Kind::Connection, "model", &json!("test/model-1")).unwrap();
     if !fixed {
-        chat.set_setting(config, Kind::Character, "description", &json!("")).unwrap();
+        chat.set_setting(config, Kind::Persona, "description", &json!("")).unwrap();
     }
     for &(role, content) in turns {
         match role {
@@ -1009,9 +1001,9 @@ fn keeping_more_history_lowers_the_estimate_by_no_more_than_the_front_slack() {
             highest = highest.max(total);
         }
     };
-    let character = json!({"section": "character"});
+    let persona = json!({"section": "persona"});
     let shapes =
-        [(json!([]), false), (json!([character]), false), (json!([{"section": "system_prompt"}, character]), true)];
+        [(json!([]), false), (json!([persona]), false), (json!([{"section": "system_prompt"}, persona]), true)];
     for ((rows, fixed), turns) in shapes.iter().flat_map(|shape| [(shape, &turns[..]), (shape, &unanswered[..])]) {
         let label = format!("rows {rows}, {} turns", turns.len());
         for mode in POST_PROCESSING {

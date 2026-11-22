@@ -232,7 +232,6 @@ item!(
     super::schema::InstructTemplate,
     super::schema::SystemPrompt,
     super::schema::Persona: display_name,
-    super::schema::Character: display_name,
     super::schema::LoreBook,
 );
 
@@ -261,7 +260,6 @@ shipped!(
     InstructTemplate: instruct_templates,
     SystemPrompt: system_prompts,
     Persona: personas,
-    Character: characters,
 );
 
 pub(crate) fn sort_by_name<T: Item>(items: &mut [T]) {

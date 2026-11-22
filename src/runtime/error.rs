@@ -75,7 +75,6 @@ fn worded(error: &config::Error) -> Option<String> {
         Refusal::OutOfRange { min: Some(min), max: Some(max) } => format!("{label} must be between {min} and {max}."),
         Refusal::OutOfRange { min: Some(min), max: None } => format!("{label} must be {min} or higher."),
         Refusal::OutOfRange { min: None, max: Some(max) } => format!("{label} must be {max} or lower."),
-        Refusal::TooMany { max } => format!("{label} can hold at most {max} entries."),
         Refusal::NotUrl => "Not a valid URL.".to_owned(),
         Refusal::NotObject => format!("{label} must be a JSON object."),
         Refusal::OutOfRange { min: None, max: None } | Refusal::WrongType => format!("Invalid value for {label}."),

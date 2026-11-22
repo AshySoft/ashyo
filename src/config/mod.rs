@@ -40,7 +40,6 @@ pub struct Config {
     pub instruct_templates: Vec<InstructTemplate>,
     pub system_prompts: Vec<SystemPrompt>,
     pub personas: Vec<Persona>,
-    pub characters: Vec<Character>,
     pub lore_books: Vec<LoreBook>,
     pub defaults: State,
 }
@@ -58,7 +57,6 @@ impl Default for Config {
             instruct_templates: sorted_builtins(),
             system_prompts: sorted_builtins(),
             personas: sorted_builtins(),
-            characters: sorted_builtins(),
             lore_books: Vec::new(),
             defaults: State::default(),
         }

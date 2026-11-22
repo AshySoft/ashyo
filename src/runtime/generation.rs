@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use crate::chat::{Chat, Message, ModelReply, Result, Timestamp, token_count};
-use crate::config::{Config, Kind, Protocol};
+use crate::config::{Config, Protocol};
 use crate::context::{Estimate, Method, Snapshot};
 use crate::transport::Delta;
 
@@ -80,19 +80,16 @@ struct ReplyCleanup {
 impl ReplyCleanup {
     fn new(chat: &Chat, config: &Config) -> Result<ReplyCleanup> {
         let template = chat.state.context_template(config)?;
-        let colon = |on: bool, kind| {
-            let name = chat.state.speaker(config, kind);
-            (on && !name.is_empty()).then(|| format!("{name}:"))
-        };
+        let colon = |on: bool, name: String| (on && !name.is_empty()).then(|| format!("{name}:"));
         Ok(ReplyCleanup::named(
-            colon(template.strip_character_name, Kind::Character),
-            colon(template.end_at_persona_line, Kind::Persona),
+            colon(template.strip_narrator_name, chat.state.narrator.clone()),
+            colon(template.end_at_persona_line, chat.state.persona_name(config)),
         ))
     }
 
-    fn named(character: Option<String>, persona: Option<String>) -> ReplyCleanup {
+    fn named(narrator: Option<String>, persona: Option<String>) -> ReplyCleanup {
         ReplyCleanup {
-            strip: character.map_or(Strip::Done, Strip::Pending),
+            strip: narrator.map_or(Strip::Done, Strip::Pending),
             lead: String::new(),
             persona,
             held: String::new(),
@@ -376,23 +373,23 @@ mod tests {
     }
 
     #[test]
-    fn a_reply_cleanup_strips_the_characters_name_and_ends_at_the_personas_unless_the_template_switches_them_off() {
+    fn a_reply_cleanup_strips_the_narrators_name_and_ends_at_the_personas_unless_the_template_switches_them_off() {
         let (chat, mut config) = (Chat::new(None), Config::default());
         let cleanup = ReplyCleanup::new(&chat, &config).unwrap();
         assert_eq!(
             (cleanup.strip, cleanup.persona),
-            (Strip::Pending("Assistant:".to_owned()), Some("User:".to_owned()))
+            (Strip::Pending("Narrator:".to_owned()), Some("User:".to_owned()))
         );
         let default = |template: &&mut ContextTemplate| template.name == builtin::DEFAULT_CONTEXT_TEMPLATE;
         let template = config.context_templates.iter_mut().find(default).unwrap();
-        (template.strip_character_name, template.end_at_persona_line) = (false, false);
+        (template.strip_narrator_name, template.end_at_persona_line) = (false, false);
         let cleanup = ReplyCleanup::new(&chat, &config).unwrap();
         assert_eq!((cleanup.strip, cleanup.persona), (Strip::Done, None));
     }
 
-    fn cleanup(character: Option<&str>, persona: Option<&str>) -> ReplyCleanup {
+    fn cleanup(narrator: Option<&str>, persona: Option<&str>) -> ReplyCleanup {
         let colon = |name: Option<&str>| name.map(|name| format!("{name}:"));
-        ReplyCleanup::named(colon(character), colon(persona))
+        ReplyCleanup::named(colon(narrator), colon(persona))
     }
 
     fn streamed(cleanup: &mut ReplyCleanup, chunks: &[&str]) -> Vec<String> {
@@ -402,7 +399,7 @@ mod tests {
     }
 
     #[test]
-    fn a_leading_character_name_is_stripped_before_any_of_it_shows() {
+    fn a_leading_narrator_name_is_stripped_before_any_of_it_shows() {
         for (chunks, shown) in [
             (&["  Sera", "phina", ":", " ", " Hi."][..], &["", "", "  ", "", "Hi.", ""][..]),
             (&["Seraphina:\n", "Hi."], &["", "Hi.", ""]),

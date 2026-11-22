@@ -1,14 +1,13 @@
 use super::ProviderKey;
 use super::schema::{
-    Character, ContextRow, ContextSection, ContextTemplate, InstructTemplate, Persona, Provider, StopSequence,
-    SystemPrompt, s,
+    ContextRow, ContextSection, ContextTemplate, InstructTemplate, Persona, Provider, StopSequence, SystemPrompt, s,
 };
 
 pub const DEFAULT_CONTEXT_TEMPLATE: &str = "Default";
 pub const DEFAULT_INSTRUCT_TEMPLATE: &str = "Raw role labels";
 pub const DEFAULT_SYSTEM_PROMPT: &str = "Default";
 pub const DEFAULT_PERSONA: &str = "User";
-pub const DEFAULT_CHARACTER: &str = "Assistant";
+pub const DEFAULT_NARRATOR: &str = "Narrator";
 
 const FILLER: &str = "Let's get started. Please respond based on the information and instructions provided above.";
 
@@ -25,8 +24,7 @@ fn row(section: ContextSection) -> ContextRow {
 }
 
 pub fn context_templates() -> Vec<ContextTemplate> {
-    use ContextSection::{Character, Persona, SystemPrompt};
-    let rows = vec![row(SystemPrompt), row(Persona), row(Character)];
+    let rows = vec![row(ContextSection::SystemPrompt), row(ContextSection::Persona)];
     vec![ContextTemplate { name: s(DEFAULT_CONTEXT_TEMPLATE), rows, ..Default::default() }]
 }
 
@@ -220,14 +218,4 @@ pub fn system_prompts() -> Vec<SystemPrompt> {
 pub fn personas() -> Vec<Persona> {
     let description = s("A curious human.");
     vec![Persona { name: s(DEFAULT_PERSONA), display_name: s(DEFAULT_PERSONA), description }]
-}
-
-pub fn characters() -> Vec<Character> {
-    let description = s("The assistant gives helpful, detailed, and polite answers to the human's questions.");
-    vec![Character {
-        name: s(DEFAULT_CHARACTER),
-        display_name: s(DEFAULT_CHARACTER),
-        description,
-        ..Default::default()
-    }]
 }

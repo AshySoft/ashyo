@@ -277,7 +277,7 @@ impl Picker {
         };
         let fields = [
             ("Persona", none(&meta.persona)),
-            ("Character", none(&meta.character)),
+            ("Narrator", none(&meta.narrator)),
             ("Turns", meta.turn_count.to_string()),
             ("Size", format::size(entry.stamp.size)),
             ("Path", shown_path(&entry.path)),

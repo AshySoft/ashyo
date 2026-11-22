@@ -233,7 +233,7 @@ impl<'a> Connection<'a> {
         let mut chat = self.chat.clone();
         *chat.state.overrides_mut(Kind::samplers(protocol))? = Map::from_iter([("max_tokens".to_owned(), json!(1))]);
         let mut inputs = Inputs::freeze(&chat, &self.config)?;
-        let macros = Macros::new(&inputs.persona, &inputs.character);
+        let macros = Macros::new(&inputs.persona, &inputs.narrator);
         inputs.expand_row_prefixes(&macros);
         let mut candidates = Vec::new();
         if protocol == Protocol::TextCompletions {

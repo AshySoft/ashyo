@@ -265,13 +265,13 @@ fn a_send_adds_the_sent_message_counted_and_restamps_a_stale_earlier_one() {
 }
 
 #[test]
-fn a_reply_is_the_characters_model_message_with_its_provider_model_counts_and_timing() {
+fn a_reply_is_the_narrators_model_message_with_its_provider_model_counts_and_timing() {
     let Sent { runtime, id, logged, .. } = sent();
-    let character = live_chat(&runtime, &id).state.selection(Kind::Character).map(str::to_owned);
+    let narrator = live_chat(&runtime, &id).state.narrator;
     let message = tail_model_message(&runtime, &id);
     let model = message.reply.as_deref().unwrap();
-    let spoken = (message.content.as_str(), message.role, Some(message.participant.to_string()));
-    assert_eq!(spoken, ("Hello there.", Role::Assistant, character));
+    let spoken = (message.content.as_str(), message.role, &*message.participant);
+    assert_eq!(spoken, ("Hello there.", Role::Assistant, narrator.as_str()));
     assert_eq!((model.provider.as_deref(), model.model.as_deref()), (Some("KoboldCPP"), Some("stub-model")));
     let counts = (model.completion_tokens, message.content_tokens, message.content_hash.is_some());
     assert_eq!((counts, model.reasoning_tokens), ((12, Some(12), true), 0));
@@ -608,7 +608,7 @@ fn a_swipe_streams_another_alternate_of_the_tail_turn() {
 }
 
 #[test]
-fn a_swipe_replies_as_the_character_from_a_prompt_without_the_swiped_turn() {
+fn a_swipe_replies_as_the_narrator_from_a_prompt_without_the_swiped_turn() {
     let (runtime, id, requests, swiped, _, _) = swiped_tail();
     let message = tail_model_message(&runtime, &id);
     assert_eq!((message.content.as_str(), message.role), ("Another take.", Role::Assistant));

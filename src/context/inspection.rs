@@ -215,9 +215,6 @@ mod tests {
         let itemization = read_message_itemization(records.as_ref(), &chat, reply).unwrap();
         let headers: Vec<String> =
             itemization.prompt.unwrap().items.into_iter().map(|item| item.presentation.header).collect();
-        assert_eq!(
-            headers,
-            ["Persona · Description", "Character · Description", "Turn 2 · User", "Turn · User", "Turn 1 · User"]
-        );
+        assert_eq!(headers, ["Persona · Description", "Turn 2 · User", "Turn · User", "Turn 1 · User"]);
     }
 }

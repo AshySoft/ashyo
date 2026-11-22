@@ -85,12 +85,11 @@ const LABEL_HEADER: &[Fact] = &[Fact::Label];
 
 impl CandidateKind {
     fn entry(self) -> Entry {
-        use CandidateKind::{CharacterDescription, ChatMessage, Lore, Persona, SystemPrompt};
+        use CandidateKind::{ChatMessage, Lore, Persona, SystemPrompt};
         use Category::Injections;
         use Origin::{ContextTemplate, LoreBook};
         let (category, order, evictable, header, origin): (Category, u8, bool, &'static [Fact], Origin) = match self {
             SystemPrompt => (Category::SystemPrompt, 0, false, LABEL_HEADER, ContextTemplate),
-            CharacterDescription => (Injections, 0, false, LABEL_HEADER, ContextTemplate),
             Persona => (Injections, 2, false, LABEL_HEADER, ContextTemplate),
             Lore => (Injections, 3, true, &[Fact::Label, Fact::Placement, Fact::Entry], LoreBook),
             ChatMessage => {

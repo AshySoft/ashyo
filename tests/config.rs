@@ -2,7 +2,7 @@ use std::fs;
 use std::path::Path;
 
 use ashyo::config::{
-    Config, ConnectionPreset, Error, Greeting, InstructTemplate, Kind, LoreEntry, Number, Persona, Protocol, Refusal,
+    Config, ConnectionPreset, Error, InstructTemplate, Kind, LoreEntry, Number, Persona, Protocol, Refusal,
     StopSequence, builtin, join_keys, split_keys,
 };
 use ashyo::provider::koboldcpp;
@@ -82,7 +82,8 @@ fn every_default() -> Value {
         "chat_completions": {"overrides": {"temperature": 0.5}},
         "text_completions": {"preset": "Precise", "overrides": {"top_k": 40}},
         "system_prompt": {"preset": null, "overrides": {"content": "Be terse."}},
-        "instruct_template": {"preset": "ChatML"}, "persona": {"preset": "Ada", "overrides": {"description": "Tired."}}
+        "instruct_template": {"preset": "ChatML"}, "persona": {"preset": "Ada", "overrides": {"description": "Tired."}},
+        "narrator": "Nyx"
     });
     every
 }
@@ -93,7 +94,7 @@ fn the_chat_defaults_load_their_selections_and_overrides() {
     let state = &config.defaults;
     let selections = [Kind::Connection, Kind::ChatCompletions, Kind::TextCompletions, Kind::SystemPrompt]
         .map(|kind| state.selection(kind));
-    assert_eq!(selections, [Some("Local"), None, Some("Precise"), None]);
+    assert_eq!((selections, state.narrator.as_str()), ([Some("Local"), None, Some("Precise"), None], "Nyx"));
     let overrides = (state.overrides(Kind::Connection).unwrap(), state.overrides(Kind::ChatCompletions).unwrap());
     assert_eq!((&overrides.0["port"], &overrides.1["temperature"]), (&json!(5002), &json!(0.5)));
 }
@@ -102,8 +103,7 @@ fn the_chat_defaults_load_their_selections_and_overrides() {
 fn the_chat_defaults_left_out_select_the_built_in_items() {
     let config = load(&every_default()).unwrap();
     let state = &config.defaults;
-    let selections = (state.selection(Kind::ContextTemplate), state.selection(Kind::Character));
-    assert_eq!(selections, (Some(builtin::DEFAULT_CONTEXT_TEMPLATE), Some(builtin::DEFAULT_CHARACTER)));
+    assert_eq!(state.selection(Kind::ContextTemplate), Some(builtin::DEFAULT_CONTEXT_TEMPLATE));
 }
 
 #[test]
@@ -197,31 +197,16 @@ fn a_value_set_back_to_its_default_disappears() {
 #[test]
 fn rows_are_written_whole_when_they_differ() {
     let mut config = Config::default();
+    config.context_templates[0].rows[0].enabled = false;
     config.context_templates[0].rows[1].prefix = "{{user}}:\n".to_owned();
-    config.context_templates[0].rows[2].enabled = false;
     assert_eq!(
         config.to_value()["context_templates"],
         json!([{"name": "Default", "rows": [
-            {"section": "system_prompt"},
-            {"section": "persona", "prefix": "{{user}}:\n"},
-            {"section": "character", "enabled": false}
+            {"section": "system_prompt", "enabled": false},
+            {"section": "persona", "prefix": "{{user}}:\n"}
         ]}])
     );
     assert_eq!(load(&config.to_value()).unwrap(), config);
-}
-
-#[test]
-fn plain_string_greetings_load_and_save_as_enabled_greetings() {
-    let greetings = json!(["Hi.", {"text": "Back?", "enabled": false}]);
-    let config =
-        load(&json!({"characters": [{"name": "Nyx", "description": "Cat.", "greetings": greetings}]})).unwrap();
-    let nyx = config.characters.iter().find(|character| character.name == "Nyx").unwrap();
-    let greeting = |text: &str, enabled| Greeting { text: text.to_owned(), enabled };
-    assert_eq!(nyx.greetings, [greeting("Hi.", true), greeting("Back?", false)]);
-    let saved = config.to_value();
-    let nyx = saved["characters"].as_array().unwrap().iter().find(|character| character["name"] == "Nyx").unwrap();
-    assert_eq!(nyx["greetings"], json!([{"text": "Hi.", "enabled": true}, {"text": "Back?", "enabled": false}]));
-    assert_eq!(load(&saved).unwrap(), config);
 }
 
 #[test]
@@ -271,19 +256,18 @@ fn a_user_item_is_its_required_keys_plus_changed_fields() {
 #[test]
 fn a_display_name_reads_as_the_library_name_until_one_is_set_apart() {
     let config = load(&json!({
-        "personas": [{"name": "Ada", "description": ""}],
-        "characters": [
-            {"name": "Ivy", "description": ""},
+        "personas": [
+            {"name": "Ada", "description": ""},
             {"name": "Nyx", "display_name": "Night", "description": ""}
         ]
     }))
     .unwrap();
     assert_eq!(
         config.personas.iter().map(|persona| persona.display_name.as_str()).collect::<Vec<_>>(),
-        ["Ada", "User"]
+        ["Ada", "Night", "User"]
     );
     let saved = config.to_value();
-    assert_eq!(saved["characters"][1], json!({"name": "Nyx", "display_name": "Night", "description": ""}));
+    assert_eq!(saved["personas"][1], json!({"name": "Nyx", "display_name": "Night", "description": ""}));
     let (error, path) = error_path(&json!({"personas": [{"name": "Ada", "display_name": " ", "description": ""}]}));
     assert!(matches!(error, Error::InvalidValue { reason: Refusal::Required, .. }), "{error:?}");
     assert_eq!(path, "config.personas[0].display_name");
@@ -408,8 +392,7 @@ fn invalid_values_name_their_path() {
         json!({"personas": {}}) => "config.personas",
         json!({"defaults": []}) => "config.defaults",
         json!({"defaults": {"connection": {"preset": "Nowhere"}}}) => "config.defaults.connection.preset",
-        json!({"defaults": {"character": {"preset": null}}})
-            => "config.defaults.character.preset",
+        json!({"defaults": {"narrator": " "}}) => "config.defaults.narrator",
         json!({"defaults": {"text_completions": {"overrides": {"top_p": 2}}}})
             => "config.defaults.text_completions.overrides.top_p",
     }

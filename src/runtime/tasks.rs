@@ -99,8 +99,6 @@ mod tests {
 
     fn tea() -> (Runtime, String) {
         let runtime = runtime();
-        let greetings = json!({"description": "Cat.", "greetings": ["Hi.", "Back?"]});
-        runtime.save_library_object(Kind::Character, None, "Nyx", greetings.as_object().unwrap()).unwrap();
         let chat_id = runtime.create_chat();
         runtime.rename_chat(&chat_id, "Tea").unwrap();
         add_turn(&runtime, &chat_id, "a", &["a1"]);
@@ -178,7 +176,8 @@ mod tests {
     #[test]
     fn a_settings_change_reloads_as_the_chat_stands() {
         let (runtime, chat_id) = tea();
-        runtime.update_chat_settings(&chat_id, &settings_patch!(character: Some("Nyx".to_owned()))).unwrap();
+        let described = json!({"description": "Cat."}).as_object().unwrap().clone();
+        runtime.update_chat_settings(&chat_id, &settings_patch!(persona_overrides: described)).unwrap();
         reloads(&runtime, &chat_id);
     }
 

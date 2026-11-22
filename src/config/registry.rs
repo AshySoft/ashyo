@@ -9,10 +9,10 @@ use super::error;
 use super::item::Kind;
 use super::refusal::Number;
 use super::schema::{
-    Character, ChatCompletionsSamplers, ChatSortBy, ColorScheme, ConnectionPreset, ContextRow, ContextTemplate,
-    GenerationType, Greeting, InstructTemplate, LogLevel, LoreBook, LoreEntry, LoreEntrySortBy, LorePosition, LoreRole,
-    LoreSettings, Persona, PromptPostProcessing, Protocol, ReasoningEffort, ReplyAlert, SelectiveLogic, StopSequence,
-    SystemPrompt, TextCompletionsSamplers, Ui, Verbosity,
+    ChatCompletionsSamplers, ChatSortBy, ColorScheme, ConnectionPreset, ContextRow, ContextTemplate, GenerationType,
+    InstructTemplate, LogLevel, LoreBook, LoreEntry, LoreEntrySortBy, LorePosition, LoreRole, LoreSettings, Persona,
+    PromptPostProcessing, Protocol, ReasoningEffort, ReplyAlert, SelectiveLogic, StopSequence, SystemPrompt,
+    TextCompletionsSamplers, Ui, Verbosity,
 };
 use super::value::{encode, out_of_range};
 use crate::json::plain;
@@ -92,7 +92,6 @@ impl Kind {
             Kind::ContextTemplate => ContextTemplate::FIELDS,
             Kind::InstructTemplate => InstructTemplate::FIELDS,
             Kind::Persona => Persona::FIELDS,
-            Kind::Character => Character::FIELDS,
             Kind::LoreBook => LoreBook::FIELDS,
         }
     }
@@ -168,7 +167,6 @@ impl<T: Shape> Shape for Vec<T> {
 impl Shape for bool {}
 impl Shape for String {}
 impl Shape for ContextRow {}
-impl Shape for Greeting {}
 impl Shape for LoreEntry {}
 impl<K, V> Shape for BTreeMap<K, V> {}
 impl Shape for Map<String, Value> {}

@@ -131,12 +131,12 @@ fn inserted_items_land_from_either_end_from_top_first_and_join_neighbors_of_one_
         placed(Role::System, Placement::FromTop(1), "The inn is warm."),
         placed(Role::System, Placement::FromBottom(2), "Earlier."),
         placed(Role::System, Placement::FromBottom(7), "Long ago."),
-        placed(Role::Assistant, Placement::FromTop(0), "Assistant is wary of User."),
+        placed(Role::Assistant, Placement::FromTop(0), "Narrator is wary of User."),
     ];
-    let expected = "---\nAssistant:\nAssistant: Assistant is wary of User.\n\nSystem:\nLong ago.\n\n\
-                    User:\nUser: Hello.\n\nSystem:\nThe inn is warm.\nEarlier.\n\nAssistant:\nAssistant: Welcome.\n\n\
+    let expected = "---\nAssistant:\nNarrator: Narrator is wary of User.\n\nSystem:\nLong ago.\n\n\
+                    User:\nUser: Hello.\n\nSystem:\nThe inn is warm.\nEarlier.\n\nAssistant:\nNarrator: Welcome.\n\n\
                     User:\nUser: Tell me more.\n\nSystem:\nPast the end.\nRain falls.\n\n\
-                    User:\nUser: Ask about the moon.\n\nSystem:\nNight comes.\n\nAssistant:\nAssistant: ";
+                    User:\nUser: Ask about the moon.\n\nSystem:\nNight comes.\n\nAssistant:\nNarrator: ";
     assert_eq!(render_placed(&chat, &config, &items), expected);
 }
 
@@ -167,9 +167,8 @@ fn rows_chat(config: &mut Config, rows: &Value) -> Chat {
 fn rows_render_in_row_order_with_prefixes_and_expanded_tokens() {
     let mut config = config();
     let rows = json!([
-        {"section": "character", "prefix": "About {{char}}:\n"},
-        {"section": "system_prompt"},
-        {"section": "persona", "prefix": "About {{user}}:\n"}
+        {"section": "persona", "prefix": "About {{user}}, told by {{char}}:\n"},
+        {"section": "system_prompt"}
     ]);
     let mut chat = rows_chat(&mut config, &rows);
     add_user_turn(&mut chat, "Hello.");
@@ -180,12 +179,11 @@ fn rows_render_in_row_order_with_prefixes_and_expanded_tokens() {
 fn disabled_and_empty_rows_render_nothing() {
     let mut config = config();
     let rows = json!([
-        {"section": "system_prompt"},
-        {"section": "persona", "prefix": "Persona: "},
-        {"section": "character", "prefix": "Character: ", "enabled": false}
+        {"section": "system_prompt", "prefix": "Rules: "},
+        {"section": "persona", "prefix": "Persona: ", "enabled": false}
     ]);
     let mut chat = rows_chat(&mut config, &rows);
-    chat.set_setting(&config, Kind::Persona, "description", &json!("")).unwrap();
+    chat.set_setting(&config, Kind::SystemPrompt, "content", &json!("")).unwrap();
     add_user_turn(&mut chat, "Hello.");
     assert_eq!(render(&chat, &config), golden("instruct/rows.disabled-and-empty-rows-emit-nothing"));
 }
@@ -214,28 +212,26 @@ fn freezing_takes_the_instruct_template_on_text_completions_and_the_post_process
 #[test]
 fn a_participant_s_display_name_speaks_for_it_wherever_its_name_did() {
     let mut config = config();
-    let rows = json!([{"section": "persona", "prefix": "About {{user}}: "}]);
+    let rows = json!([{"section": "persona", "prefix": "About {{user}} for {{char}}: "}]);
     stage_context(&mut config, json!({"rows": rows, "names_as_stop_strings": true}));
     for (name, description) in [("Ada (work)", "Busy."), ("Ada (home)", "Calm.")] {
         let values = map(json!({"display_name": "Ada", "description": description}));
         config.create_item(Kind::Persona, None, name, &values).unwrap();
     }
-    let values =
-        map(json!({"display_name": "Nyx", "description": "Her.", "greetings": ["{{char}} waves at {{user}}."]}));
-    config.create_item(Kind::Character, None, "Nyx (2)", &values).unwrap();
     let mut chat = chat(&mut config, koboldcpp::KEY, None);
-    let select =
-        |persona: &str| settings_patch!(persona: Some(persona.to_owned()), character: Some("Nyx (2)".to_owned()));
+    "Nyx".clone_into(&mut chat.state.narrator);
+    let select = |persona: &str| settings_patch!(persona: Some(persona.to_owned()));
     chat.update_settings(&mut config, &select("Ada (work)")).unwrap();
+    transcript::add_model_turn(&mut chat, "Nyx waves.");
     transcript::add_turn(&mut chat, |chat| chat::Message::human(chat, &config, "Hi.".to_owned()));
     chat.update_settings(&mut config, &select("Ada (home)")).unwrap();
     let speakers: Vec<&str> = chat.turns.iter().map(|turn| &*turn.active().participant).collect();
-    assert_eq!(speakers, ["Nyx", "Ada"], "each message recorded the display name it was spoken under");
+    assert_eq!(speakers, ["Nyx", "Ada"], "each message recorded the name it was spoken under");
     let inputs = Inputs::freeze(&chat, &config).unwrap();
-    assert_eq!((inputs.persona.as_str(), inputs.character.as_str()), ("Ada", "Nyx"));
+    assert_eq!((inputs.persona.as_str(), inputs.narrator.as_str()), ("Ada", "Nyx"));
     assert_eq!(chat.text_completions_stop_sequences(&config).unwrap(), ["User:", "Assistant:", "System:", "\nAda:"]);
-    let expected = "About Ada: Calm.Assistant:\nNyx waves at Ada.\n\nUser:\nHi.\n\nAssistant:\n";
-    assert_eq!(render(&chat, &config), expected, "the display names fill the row prefix and the greeting");
+    let expected = "About Ada for Nyx: Calm.Assistant:\nNyx waves.\n\nUser:\nHi.\n\nAssistant:\n";
+    assert_eq!(render(&chat, &config), expected, "the names fill the row prefix");
 }
 
 #[test]
@@ -262,17 +258,13 @@ fn build_messages(chat: &Chat, config: &Config) -> Vec<ChatMessage> {
 #[test]
 fn squashing_merges_the_leading_system_messages() {
     let mut config = config();
-    let rows = json!([{"section": "system_prompt"}, {"section": "persona"}, {"section": "character"}]);
+    let rows = json!([{"section": "system_prompt"}, {"section": "persona"}]);
     let mut chat = messages_chat(&mut config, &rows);
     add_model_turn(&mut chat, "Welcome, traveler.");
     add_user_turn(&mut chat, "Hello.");
     let messages = build_messages(&chat, &config);
     assert_eq!(roles(&messages), [Role::System, Role::Assistant, Role::User]);
-    assert_eq!(
-        messages[0].content,
-        "Be brief.\n\nA curious human.\n\nThe assistant gives helpful, detailed, and polite \
-         answers to the human's questions."
-    );
+    assert_eq!(messages[0].content, "Be brief.\n\nA curious human.");
 }
 
 #[test]
@@ -349,7 +341,7 @@ fn single_user_collapses_everything_into_one_user_message_labeled_by_speaker() {
     stage_context(&mut config, json!({"prompt_post_processing": "single_user"}));
     populate_past_participant_transcript(&mut chat);
     add_system_turn(&mut chat, "Night falls.");
-    add_model_turn(&mut chat, "Assistant: Rest here.");
+    add_model_turn(&mut chat, "Narrator: Rest here.");
     let items = candidates(&chat, &config);
     let inputs = Inputs::freeze(&chat, &config).unwrap();
     let content = [
@@ -357,9 +349,9 @@ fn single_user_collapses_everything_into_one_user_message_labeled_by_speaker() {
         "Wanderer: The road forks ahead.",
         "Nyx: Take the left path, past the old mill.",
         "User: And after the mill?",
-        "Assistant: A stone bridge, then the village.",
+        "Narrator: A stone bridge, then the village.",
         "Night falls.",
-        "Assistant: Rest here.",
+        "Narrator: Rest here.",
     ]
     .join("\n\n");
     assert_eq!(inputs.build_chat_completions_messages(&items), [ChatMessage { role: Role::User, content }]);

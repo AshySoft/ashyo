@@ -53,10 +53,10 @@ fn finding_an_unknown_message_fails() {
 }
 
 #[test]
-fn constructors_stamp_the_selected_persona_and_character() {
+fn constructors_stamp_the_selected_persona_and_the_narrator() {
     let mut chat = Chat::new(None);
     chat.state.select(Kind::Persona, Some("Ada".to_owned()));
-    chat.state.select(Kind::Character, Some("Aria".to_owned()));
+    "Aria".clone_into(&mut chat.state.narrator);
 
     let human = Message::human(&chat, &Config::default(), "Hello.".to_owned());
     assert_ne!(human.id, Message::human(&chat, &Config::default(), String::new()).id);
@@ -125,7 +125,7 @@ fn append_message_activates_it() {
     chat.append_message(id("a"), message).unwrap();
     let turn = &chat.turns[0];
     assert_eq!(turn.alternates.iter().map(|message| message.id).collect::<Vec<_>>(), [id("a-m"), made]);
-    assert_eq!((turn.active_message, &*turn.alternates[1].participant), (1, "Assistant"));
+    assert_eq!((turn.active_message, &*turn.alternates[1].participant), (1, "Narrator"));
     assert_eq!(Some(turn.time_modified), chat.time_modified);
 }
 
@@ -307,7 +307,7 @@ fn a_chat_s_metadata_is_derived_from_its_turns_and_selections() {
             turn_count: 3,
             last_message_excerpt: "m8 says hi".to_owned(),
             persona: "Ada".to_owned(),
-            character: "Assistant".to_owned(),
+            narrator: "Narrator".to_owned(),
         }
     );
 }
@@ -363,8 +363,9 @@ fn a_new_chat_selects_the_shipped_defaults() {
         && b"89ab".contains(&bytes[19]);
     assert!(v4, "{id} is not a v4 uuid");
     assert_eq!((chat.name.as_deref(), chat.time_modified, chat.turns.is_empty()), (Some("Tea"), None, true));
-    let kinds = [Kind::Connection, Kind::ChatCompletions, Kind::TextCompletions, Kind::Persona, Kind::Character];
-    assert_eq!(kinds.map(|kind| chat.state.selection(kind)), [None, None, None, Some("User"), Some("Assistant")]);
+    let kinds = [Kind::Connection, Kind::ChatCompletions, Kind::TextCompletions, Kind::Persona];
+    let selected = kinds.map(|kind| chat.state.selection(kind));
+    assert_eq!((selected, chat.state.narrator.as_str()), ([None, None, None, Some("User")], "Narrator"));
 }
 
 fn loads_without(kind: &str, remove: fn(&mut Value)) {
@@ -380,8 +381,7 @@ fn loads_without(kind: &str, remove: fn(&mut Value)) {
         "system_prompts": [{"name": "Neutral", "content": "Be brief."}],
         "context_templates": [{"name": "Story"}],
         "instruct_templates": [{"name": "Plain"}],
-        "personas": [{"name": "Ada", "description": "Me."}],
-        "characters": [{"name": "Aria", "description": "Her."}]
+        "personas": [{"name": "Ada", "description": "Me."}]
     });
     let mut full_state = State::default();
     full_state.select(Kind::Connection, Some("Local".to_owned()));
@@ -396,8 +396,7 @@ fn loads_without(kind: &str, remove: fn(&mut Value)) {
     full_state.select(Kind::InstructTemplate, Some("Plain".to_owned()));
     full_state.select(Kind::Persona, Some("Ada".to_owned()));
     *full_state.overrides_mut(Kind::Persona).unwrap() = map(json!({"description": "Tired."}));
-    full_state.select(Kind::Character, Some("Aria".to_owned()));
-    *full_state.overrides_mut(Kind::Character).unwrap() = map(json!({"description": "Tea."}));
+    "Aria".clone_into(&mut full_state.narrator);
     let loaded_turns = vec![turn(
         "t",
         vec![message("a", Role::User, "Ada"), message("b", Role::Assistant, "Aria"), generated("c", 1.5)],
@@ -429,7 +428,6 @@ fn loads_without(kind: &str, remove: fn(&mut Value)) {
             "context_template" => (Kind::ContextTemplate, Some("Default")),
             "instruct_template" => (Kind::InstructTemplate, Some("Raw role labels")),
             "persona" => (Kind::Persona, Some("User")),
-            "character" => (Kind::Character, Some("Assistant")),
             _ => return,
         };
         expected.select(kind, preset.map(str::to_owned));

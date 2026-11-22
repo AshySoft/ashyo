@@ -33,11 +33,9 @@ fn config_value() -> Value {
         },
         "system_prompts": [{"name": "Neutral", "content": "Be brief."}],
         "context_templates": [{"name": "Story", "chat_start": "---",
-                               "rows": [{"section": "character", "prefix": "C: "}]}],
+                               "rows": [{"section": "persona", "prefix": "P: "}]}],
         "instruct_templates": [{"name": "Plain", "user_prefix": "U: ", "include_names": true}],
         "personas": [{"name": "Ada", "description": "Me."}],
-        "characters": [{"name": "Aria", "description": "Her.",
-                        "greetings": ["Hi.", {"text": "Hello.", "enabled": false}]}],
         "lore_books": [{"name": "World"}, {"name": "Kingdoms"}]
     })
 }
@@ -118,7 +116,7 @@ fn chat_completions_sampler_fields_are_grouped_and_bounded() {
 fn every_control_displays_a_value_as_its_one_text() {
     use Control::*;
     let names = [LabeledOption { value: "always".to_owned(), label: "Always" }];
-    let rows = json!([{"section": "persona", "enabled": true}, {"section": "character", "enabled": false}]);
+    let rows = json!([{"section": "persona", "enabled": true}, {"section": "system_prompt", "enabled": false}]);
     let cases: [(Control, Value, &str); 17] = [
         (Enum, json!("always"), "Always"),
         (Enum, json!("never"), "never"),
@@ -164,10 +162,9 @@ fn a_context_templates_rows_list_as_checkbox_entries_under_their_prefixes() {
     let item = fields_item(&runtime, Kind::ContextTemplate, Some("Story"));
     let rows = find(&item, "rows");
     assert_eq!((rows.control, rows.value.display.as_str()), (Control::CheckboxList, "1 of 1 enabled"));
-    assert_eq!(rows.value.value, json!([{"section": "character", "prefix": "C: ", "enabled": true}]));
-    let character =
-        list_entry(Some(0), Some(true), ("Character · C: ", "Character prefix"), &[EntryAction::EditPrefix]);
-    assert_eq!(rows.value.entries, [character]);
+    assert_eq!(rows.value.value, json!([{"section": "persona", "prefix": "P: ", "enabled": true}]));
+    let persona = list_entry(Some(0), Some(true), ("Persona · P: ", "Persona prefix"), &[EntryAction::EditPrefix]);
+    assert_eq!(rows.value.entries, [persona]);
 }
 
 #[test]
@@ -176,30 +173,11 @@ fn the_shipped_templates_rows_move_within_their_order() {
     let (_, runtime) = seeded(&config_value());
     let shipped = fields_item(&runtime, Kind::ContextTemplate, None);
     let rows = &find(&shipped, "rows").value.entries;
-    assert_eq!(rows.len(), 3);
+    assert_eq!(rows.len(), 2);
     let system = ("System prompt", "System prompt prefix");
     assert_eq!(rows[0], list_entry(Some(0), Some(true), system, &[MoveDown, EditPrefix]));
     let persona = ("Persona", "Persona prefix");
-    assert_eq!(rows[1], list_entry(Some(1), Some(true), persona, &[MoveUp, MoveDown, EditPrefix]));
-    assert_eq!(rows[2].actions, [MoveUp, EditPrefix]);
-}
-
-#[test]
-fn a_characters_greetings_list_as_checkbox_entries_with_a_new_one_last() {
-    use EntryAction::{Delete, EditText};
-    let (_, runtime) = seeded(&config_value());
-    let item = fields_item(&runtime, Kind::Character, Some("Aria"));
-    let greetings = find(&item, "greetings");
-    assert_eq!((greetings.control, greetings.value.display.as_str()), (Control::CheckboxList, "1 of 2 enabled"));
-    assert_eq!(greetings.value.value, json!([{"text": "Hi.", "enabled": true}, {"text": "Hello.", "enabled": false}]));
-    assert_eq!(
-        greetings.value.entries,
-        [
-            list_entry(Some(0), Some(true), ("Hi.", "Greeting 1"), &[EditText, Delete]),
-            list_entry(Some(1), Some(false), ("Hello.", "Greeting 2"), &[EditText, Delete]),
-            list_entry(None, Some(false), ("", "Greeting 3"), &[]),
-        ]
-    );
+    assert_eq!(rows[1], list_entry(Some(1), Some(true), persona, &[MoveUp, EditPrefix]));
 }
 
 #[test]
@@ -483,7 +461,7 @@ fn a_chats_settings_name_its_selections() {
         settings.system_prompt.as_deref(),
     );
     assert_eq!(prompts, ("Default", "Raw role labels", Some("Neutral"), "Be brief.", Some("Be terse.")));
-    assert_eq!((settings.persona.as_str(), settings.character.as_str()), ("Ada", "Assistant"));
+    assert_eq!((settings.persona.as_str(), settings.narrator.as_str()), ("Ada", "Narrator"));
 }
 
 #[test]

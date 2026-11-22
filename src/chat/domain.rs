@@ -207,11 +207,6 @@ impl Chat {
         self.unsaved.change_state();
     }
 
-    pub(super) fn remove_turn(&mut self, index: usize) {
-        let turn = self.turns_mut().remove(index);
-        self.forget(&turn);
-    }
-
     fn forget(&mut self, turn: &Turn) {
         self.unsaved.remove(turn.id);
         for message in &turn.alternates {

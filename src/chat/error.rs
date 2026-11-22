@@ -62,6 +62,8 @@ pub enum Error {
     StillLoading,
     #[error("This turn holds the most messages it can.")]
     SwipesFull,
+    #[error("A chat's Narrator is fixed when the chat is made.")]
+    NarratorFixed,
 }
 
 impl Error {

@@ -15,7 +15,6 @@ fn section_kind(section: ContextSection) -> CandidateKind {
     match section {
         ContextSection::SystemPrompt => CandidateKind::SystemPrompt,
         ContextSection::Persona => CandidateKind::Persona,
-        ContextSection::Character => CandidateKind::CharacterDescription,
     }
 }
 
@@ -66,7 +65,7 @@ impl Inputs {
             Some(name) => name,
             None => match role {
                 Role::User => &self.persona,
-                Role::Assistant => &self.character,
+                Role::Assistant => &self.narrator,
                 Role::System => SYSTEM_NAME,
             },
         }
@@ -193,7 +192,7 @@ impl InstructTemplate {
     }
 
     pub fn render_generation_prefix(&self, inputs: &Inputs) -> String {
-        let name = inputs.character.as_str();
+        let name = inputs.narrator.as_str();
         let sequence = if self.turn_end_assistant_prefix.is_empty() {
             &self.assistant_prefix
         } else {

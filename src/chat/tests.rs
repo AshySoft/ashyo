@@ -41,7 +41,7 @@ impl ProviderCounts for NoCounts {}
 pub(crate) fn snapshot(chat: &Chat, config: &Config, request_type: GenerationType) -> Snapshot {
     let inputs = Inputs::freeze(chat, config).unwrap();
     let transcript = Transcript::new(chat, None, None);
-    let macros = Macros::new(&inputs.persona, &inputs.character);
+    let macros = Macros::new(&inputs.persona, &inputs.narrator);
     let framed = (chat, &transcript, &macros);
     let rolls = LoreRolls::default();
     let mut snapshot = Snapshot::frame(framed, config, inputs, None, (request_type, None), rolls).unwrap();
@@ -82,7 +82,7 @@ fn meta() -> Meta {
         turn_count: 1,
         last_message_excerpt: "Hi.".to_owned(),
         persona: "User".to_owned(),
-        character: "Assistant".to_owned(),
+        narrator: "Assistant".to_owned(),
     }
 }
 
@@ -94,14 +94,14 @@ fn state() -> State {
         (Kind::SystemPrompt, "Neutral", json!({"content": "Be brief."})),
         (Kind::ContextTemplate, "Default", json!({})),
         (Kind::InstructTemplate, "ChatML", json!({})),
-        (Kind::Persona, "User", json!({})),
-        (Kind::Character, "Assistant", json!({"description": "Kind."})),
+        (Kind::Persona, "User", json!({"description": "Kind."})),
     ];
     let selection = |(kind, preset, overrides): (Kind, &str, Value)| {
         (kind, Selection { preset: Some(preset.to_owned()), overrides: map(overrides) })
     };
     State {
         selections: selected.into_iter().map(selection).collect(),
+        narrator: "Assistant".to_owned(),
         lore: LoreSettings {
             books: vec!["World".to_owned(), "Kingdoms".to_owned()],
             lore_scan_depth: 4,
@@ -121,7 +121,6 @@ fn human(role: Role, participant: &str, content: &str) -> Message {
         content_tokens: Some(4),
         content_hash: Some([0xab; 16]),
         moved: false,
-        greeting: false,
         reply: None,
     }
 }
@@ -227,13 +226,6 @@ fn nulls_round_trip() {
 #[test]
 fn a_system_message_is_written_and_read_under_the_system_role() {
     let turns = vec![turn(false, 0, vec![human(Role::System, "System", "The storm passes.")])];
-    round_trip(&Bundle { turns: shared(turns), ..full_bundle() });
-}
-
-#[test]
-fn a_greeting_is_written_and_read_as_a_greeting() {
-    let greeting = Message { greeting: true, ..human(Role::Assistant, "Assistant", "The scene opens.") };
-    let turns = vec![turn(false, 0, vec![greeting, human(Role::Assistant, "Assistant", "Welcome back.")])];
     round_trip(&Bundle { turns: shared(turns), ..full_bundle() });
 }
 

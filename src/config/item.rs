@@ -28,8 +28,6 @@ pub enum Kind {
     InstructTemplate,
     #[strum(serialize = "persona", props(path = "config.personas", file = "persona"))]
     Persona,
-    #[strum(serialize = "character", props(path = "config.characters", file = "character"))]
-    Character,
     #[strum(serialize = "lore book", props(path = "config.lore_books", file = "lore_book"))]
     LoreBook,
 }
@@ -49,7 +47,6 @@ impl Kind {
             Kind::ContextTemplate => Some(builtin::DEFAULT_CONTEXT_TEMPLATE),
             Kind::InstructTemplate => Some(builtin::DEFAULT_INSTRUCT_TEMPLATE),
             Kind::Persona => Some(builtin::DEFAULT_PERSONA),
-            Kind::Character => Some(builtin::DEFAULT_CHARACTER),
         }
     }
 
@@ -78,7 +75,6 @@ macro_rules! with_items {
             ContextTemplate => context_templates,
             InstructTemplate => instruct_templates,
             Persona => personas,
-            Character => characters,
             LoreBook => lore_books)
     };
     (@@ $config:expr, $kind:expr, $items:ident, $mut:tt, $body:expr; $($variant:ident => $($path:ident).+),*) => {

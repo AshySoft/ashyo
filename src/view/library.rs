@@ -10,7 +10,7 @@ use crate::config::node::{fields, load_vec};
 use crate::config::registry::Field;
 use crate::config::value as v;
 use crate::config::{
-    Config, ContextRow, ContextSection, Greeting, Kind, LoreEntry, LoreEntrySortBy, Protocol, Provider, ProviderKey, Ui,
+    Config, ContextRow, ContextSection, Kind, LoreEntry, LoreEntrySortBy, Protocol, Provider, ProviderKey, Ui,
 };
 
 pub const NEW_ENTRY: &str = "New entry";
@@ -34,7 +34,6 @@ pub fn library_kinds() -> Vec<LibraryKind> {
         kind(Kind::ContextTemplate, "Context templates", "Context template"),
         kind(Kind::InstructTemplate, "Instruct templates", "Instruct template"),
         kind(Kind::Persona, "Personas", "Persona"),
-        kind(Kind::Character, "Characters", "Character"),
         kind(Kind::LoreBook, "Lore books", "Lore book"),
     ]
 }
@@ -87,7 +86,6 @@ fn item_value(config: &Config, fields: &Map<String, Value>, field: &LibraryField
             let book = fields.get("name").and_then(Value::as_str).unwrap_or_default();
             return lore_entries(config, book, &value);
         }
-        (Control::CheckboxList, _) => greeting_entries(&value),
         _ => (value, Vec::new()),
     };
     ItemValue { display: display(&value, field.control, &field.options), value, entries, choices: None }
@@ -196,21 +194,6 @@ fn lore_entries(config: &Config, book: &str, value: &Value) -> ItemValue {
     let value = entries.iter().map(|entry| Value::Object(fields(entry))).collect();
     let display = display(&value, Control::CheckboxList, &[]);
     ItemValue { value, display, entries: rows, choices: Some(others) }
-}
-
-fn greeting_entries(value: &Value) -> (Value, Vec<ListEntry>) {
-    let greetings: Vec<Greeting> = loaded("greetings", serde_json::from_value(value.clone()));
-    let actions = vec![EntryAction::EditText, EntryAction::Delete];
-    let title = |index: usize| format!("Greeting {}", index + 1);
-    let mut entries: Vec<ListEntry> = (greetings.iter().enumerate())
-        .map(|(index, greeting)| {
-            ListEntry::new(Some(index), greeting.text.clone(), title(index), actions.clone()).checked(greeting.enabled)
-        })
-        .collect();
-    entries.push(ListEntry::new(None, String::new(), title(greetings.len()), Vec::new()).checked(false));
-    let value =
-        (greetings.iter()).map(|greeting| json!({"text": greeting.text, "enabled": greeting.enabled})).collect();
-    (value, entries)
 }
 
 #[derive(Debug, Clone, PartialEq)]

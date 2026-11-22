@@ -88,10 +88,10 @@ fn sharegpt_reads_as_an_object_an_array_or_lines_and_skips_unknown_speakers() {
     let expected = [
         spoken(Role::System, "System", "Be kind."),
         spoken(Role::User, "User", "Hi."),
-        spoken(Role::Assistant, "Assistant", "Hello."),
+        spoken(Role::Assistant, "Narrator", "Hello."),
         spoken(Role::User, "User", "Bye."),
-        spoken(Role::Assistant, "Assistant", "Farewell."),
-        spoken(Role::Assistant, "Assistant", "Truly."),
+        spoken(Role::Assistant, "Narrator", "Farewell."),
+        spoken(Role::Assistant, "Narrator", "Truly."),
     ];
     assert_eq!(said, expected, "the defaults' speakers, text through the context template, replies model-written");
 }
@@ -110,8 +110,7 @@ fn an_imported_chat_stamps_itself_its_turns_and_their_messages_with_one_time() {
 fn imported() -> (Runtime, Imported) {
     let config = json!({
         "personas": [{"name": "Ada", "description": "Me."}],
-        "characters": [{"name": "Aria", "description": "Her.", "greetings": ["Hi."]}],
-        "defaults": {"persona": {"preset": "Ada"}, "character": {"preset": "Aria"}}
+        "defaults": {"persona": {"preset": "Ada"}, "narrator": "Aria"}
     });
     let (_, runtime) = scratch::seeded(&config);
     let two = json!([
@@ -142,7 +141,7 @@ fn imported_chats_are_listed_from_memory_until_written() {
 }
 
 #[test]
-fn an_imported_chat_takes_the_chat_defaults_and_their_speakers_without_a_greeting() {
+fn an_imported_chat_takes_the_chat_defaults_and_their_speakers() {
     let (runtime, imported) = imported();
     runtime.flush();
     let chat = runtime.open_chat(&imported.chats[0]).unwrap();

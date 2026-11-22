@@ -364,7 +364,7 @@ fn overview(prompt: &ItemizedPrompt, width: usize) -> Vec<Line<'static>> {
         ("Served by", snapshot.served_provider.clone().unwrap_or_default()),
         ("Served model", if served_model == model { String::new() } else { served_model }),
         ("Persona", inputs.persona.clone()),
-        ("Character", inputs.character.clone()),
+        ("Narrator", inputs.narrator.clone()),
         ("Generated", format::time(snapshot.time_created)),
     ];
     for (label, value) in meta {

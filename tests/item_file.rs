@@ -39,7 +39,6 @@ fn every_kind_exports_its_full_fields_and_imports_back_under_a_free_name() {
         (Kind::ContextTemplate, "Default"),
         (Kind::InstructTemplate, "ChatML"),
         (Kind::Persona, "User"),
-        (Kind::Character, "Assistant"),
         (Kind::LoreBook, "World"),
     ];
     for (kind, name) in items {
@@ -92,7 +91,7 @@ fn an_item_file_is_refused_for_anything_its_export_would_not_write() {
         json!({"kind": "connection_preset", "name": "Local", "provider": "koboldcpp", "protocol": "text_completions"});
     let mut cases = vec![
         (json!({}), "Not a valid item file.".to_owned()),
-        (json!({"kind": "lorebook", "name": "Lore"}), "Unknown item kind \"lorebook\".".to_owned()),
+        (json!({"kind": "character", "name": "Nyx"}), "Unknown item kind \"character\".".to_owned()),
         (
             json!({"kind": "persona", "name": "Ada", "description": "", "color.hue": "red"}),
             "Unknown key \"color.hue\" in this persona.".to_owned(),
@@ -137,10 +136,10 @@ fn an_item_file_is_refused_for_anything_its_export_would_not_write() {
 #[test]
 fn an_absent_field_takes_its_type_s_default_and_a_display_name_the_file_s_own_name() {
     let mut config = Config::default();
-    config.create_item(Kind::Character, None, "Nyx", &map(json!({"description": "A courier."}))).unwrap();
-    let character = json!({"kind": "character", "name": " Nyx ", "description": "Cat."});
-    assert_eq!(import(&mut config, &character).unwrap(), (Kind::Character, "Nyx (2)".to_owned()));
-    let nyx = config.characters.iter().find(|character| character.name == "Nyx (2)").unwrap();
+    config.create_item(Kind::Persona, None, "Nyx", &map(json!({"description": "A courier."}))).unwrap();
+    let persona = json!({"kind": "persona", "name": " Nyx ", "description": "Cat."});
+    assert_eq!(import(&mut config, &persona).unwrap(), (Kind::Persona, "Nyx (2)".to_owned()));
+    let nyx = config.personas.iter().find(|persona| persona.name == "Nyx (2)").unwrap();
     assert_eq!(nyx.display_name, "Nyx", "the file's own name");
     import(&mut config, &json!({"kind": "context_template", "name": "Bare"})).unwrap();
     let bare = config.context_templates.iter().find(|template| template.name == "Bare").unwrap();

@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 
 use ashyo::chat::Setting;
-use ashyo::config::{Kind, Protocol, ProviderKey};
+use ashyo::config::{Kind, Protocol, ProviderKey, builtin};
 use ashyo::runtime::{self, Runtime};
 use ashyo::view::{
     ChatSettings, ChatValue, Control, CredentialRow, ItemValue, LibraryField, ViewField, setting_value, ui_values,
@@ -66,13 +66,13 @@ impl Category {
 pub struct Settings {
     pub chat_id: Option<String>,
     pub view: ChatSettings,
-    pub descriptions: [ChatValue; 2],
+    pub description: ChatValue,
     pub ui: Vec<ViewField<ItemValue>>,
     pub verdict: Option<Result<(), String>>,
     pub testing: Option<u64>,
 }
 
-type Read = (ChatSettings, [ChatValue; 2], Vec<ViewField<ItemValue>>);
+type Read = (ChatSettings, ChatValue, Vec<ViewField<ItemValue>>);
 
 fn read(runtime: &Runtime, chat_id: Option<&str>) -> runtime::Result<Read> {
     let config = runtime.config();
@@ -80,15 +80,12 @@ fn read(runtime: &Runtime, chat_id: Option<&str>) -> runtime::Result<Read> {
         Some(id) => runtime.chat_settings(id),
         None => runtime.default_settings(),
     }?;
-    let description = |kind: Kind| -> runtime::Result<ChatValue> {
-        let setting: Setting = match chat_id {
-            Some(id) => runtime.with_chat(id, |chat| chat.state.setting(&config, kind, "description"))??,
-            None => (config.defaults).setting(&config, kind, "description")?,
-        };
-        Ok(setting_value(setting, Control::TextArea))
+    let (kind, key) = (Kind::Persona, "description");
+    let description: Setting = match chat_id {
+        Some(id) => runtime.with_chat(id, |chat| chat.state.setting(&config, kind, key))??,
+        None => (config.defaults).setting(&config, kind, key)?,
     };
-    let descriptions = [description(Kind::Persona)?, description(Kind::Character)?];
-    Ok((settings, descriptions, ui_values(&config.ui)))
+    Ok((settings, setting_value(description, Control::TextArea), ui_values(&config.ui)))
 }
 
 fn without_learned(settings: &ChatSettings) -> ChatSettings {
@@ -107,8 +104,8 @@ fn status_line(changes: usize) -> Line<'static> {
 
 impl Board {
     pub fn settings(runtime: &Runtime, chat_id: Option<String>) -> runtime::Result<Self> {
-        let (settings, descriptions, ui) = read(runtime, chat_id.as_deref())?;
-        Ok(Board::new(Settings { chat_id, view: settings, descriptions, ui, verdict: None, testing: None }))
+        let (settings, description, ui) = read(runtime, chat_id.as_deref())?;
+        Ok(Board::new(Settings { chat_id, view: settings, description, ui, verdict: None, testing: None }))
     }
 
     pub fn first_run(runtime: &Runtime) -> runtime::Result<Self> {
@@ -202,16 +199,11 @@ impl Content for Settings {
         }
         let kind = selecting(row)?;
         let name = self.selected(kind)?;
-        let noun = match kind {
-            Kind::Persona => Some("persona"),
-            Kind::Character => Some("character"),
-            _ => None,
-        };
-        let (question, line) = match (noun, kind.default_name()) {
-            (Some(noun), Some(default)) => {
-                (format!("Delete {name}?"), Some(format!("Chats using this {noun} will switch to {default}.")))
-            }
-            _ => ("Delete preset?".to_owned(), None),
+        let (question, line) = if kind == Kind::Persona {
+            let switch = format!("Chats using this persona will switch to {}.", builtin::DEFAULT_PERSONA);
+            (format!("Delete {name}?"), Some(switch))
+        } else {
+            ("Delete preset?".to_owned(), None)
         };
         Some((question, line, Action::DeletePreset(kind, name)))
     }
@@ -225,7 +217,7 @@ impl Content for Settings {
     }
 
     fn refresh(&mut self, runtime: &Runtime) -> Reread {
-        let (settings, descriptions, ui) = match read(runtime, self.chat_id.as_deref()) {
+        let (settings, description, ui) = match read(runtime, self.chat_id.as_deref()) {
             Ok(read) => read,
             Err(error) => return Reread::Nothing(error),
         };
@@ -236,7 +228,7 @@ impl Content for Settings {
             }
         }
         self.view = settings;
-        self.descriptions = descriptions;
+        self.description = description;
         self.ui = ui;
         Reread::Cleanly
     }
@@ -282,7 +274,7 @@ impl Settings {
             Category::Connection => self.changes(Kind::Connection),
             Category::Samplers => (s.connection_protocol).map_or(0, |protocol| self.changes(Kind::samplers(protocol))),
             Category::Prompt => self.changes(Kind::SystemPrompt),
-            Category::Participants => self.changes(Kind::Persona) + self.changes(Kind::Character),
+            Category::Participants => self.changes(Kind::Persona),
         })
     }
 
@@ -308,7 +300,7 @@ impl Settings {
         if selected.is_some() {
             acts.push(Act::Rename);
         }
-        let default = matches!(kind, Kind::Persona | Kind::Character) && selected.as_deref() == kind.default_name();
+        let default = kind == Kind::Persona && selected.as_deref() == Some(builtin::DEFAULT_PERSONA);
         if selected.is_some() && !default {
             acts.push(Act::Delete);
         }
@@ -347,7 +339,6 @@ impl Settings {
             Kind::ContextTemplate => Some(s.context_template.clone()),
             Kind::InstructTemplate => Some(s.instruct_template.clone()),
             Kind::Persona => Some(s.persona.clone()),
-            Kind::Character => Some(s.character.clone()),
             Kind::LoreBook => None,
         }
     }
@@ -365,8 +356,7 @@ impl Settings {
             }
             Kind::SystemPrompt => usize::from(s.system_prompt.is_some()),
             Kind::ContextTemplate | Kind::InstructTemplate | Kind::LoreBook => 0,
-            Kind::Persona => usize::from(self.descriptions[0].overridden),
-            Kind::Character => usize::from(self.descriptions[1].overridden),
+            Kind::Persona => usize::from(self.description.overridden),
         }
     }
 
@@ -556,18 +546,20 @@ impl Settings {
     }
 
     fn participant_sections(&self) -> Vec<Section> {
-        let s = &self.view;
-        let participants = [(Kind::Persona, "Persona", &s.personas), (Kind::Character, "Character", &s.characters)];
-        let mut sections = Vec::new();
-        for ((kind, title, options), setting) in participants.into_iter().zip(&self.descriptions) {
-            let names = options.iter().map(|name| (name.clone(), name.clone())).collect();
-            let preset = setting.overridden.then(|| format!("Preset: {}", truncate(&setting.base_display)));
-            let edit = Field::new(Target::Participant(kind), Control::TextArea, setting.value.clone());
-            let row =
-                Row::field("Description", setting.display.clone(), edit).kind(kind).overridden(setting.overridden);
-            sections.push(Section::new(title, vec![self.selector(kind, names, None), row.note_if(preset)]));
-        }
-        sections
+        let (s, setting, kind) = (&self.view, &self.description, Kind::Persona);
+        let narrator = match self.chat_id {
+            Some(_) => Row::info("Narrator", &s.narrator).note("Fixed when the chat was made."),
+            None => Row::field("Narrator", &s.narrator, Field::new(Target::Narrator, Control::Text, json!(s.narrator)))
+                .note("New chats start with this name."),
+        };
+        let names = s.personas.iter().map(|name| (name.clone(), name.clone())).collect();
+        let preset = setting.overridden.then(|| format!("Preset: {}", truncate(&setting.base_display)));
+        let edit = Field::new(Target::Participant, Control::TextArea, setting.value.clone());
+        let row = Row::field("Description", setting.display.clone(), edit).kind(kind).overridden(setting.overridden);
+        vec![
+            Section::top(vec![narrator]),
+            Section::new("Persona", vec![self.selector(kind, names, None), row.note_if(preset)]),
+        ]
     }
 }
 

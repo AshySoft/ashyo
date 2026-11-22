@@ -153,10 +153,10 @@ fn chat_completions_sends_each_entry_as_a_system_message_squashed_into_the_syste
     add_user_turn(&mut chat, "Hello.");
     let system = |content: &str| (Role::System, content.to_owned());
     let user = (Role::User, "Hello.".to_owned());
-    let squashed = [system("Be brief.\n\nFirst.\n\nSecond, about Assistant.\n\nThird."), user.clone()];
+    let squashed = [system("Be brief.\n\nFirst.\n\nSecond, about Narrator.\n\nThird."), user.clone()];
     assert_eq!(messages(&config, &chat), squashed);
     stage_context(&mut config, json!({"squash_system_messages": false}));
-    let apart = [system("Be brief."), system("First."), system("Second, about Assistant."), system("Third."), user];
+    let apart = [system("Be brief."), system("First."), system("Second, about Narrator."), system("Third."), user];
     assert_eq!(messages(&config, &chat), apart);
 }
 
@@ -308,9 +308,9 @@ fn entries_past_the_lore_budget_are_skipped_in_merge_order_and_only_those_ignori
     set_lore(&mut chat, &mut config, json!({"lore_budget_cap": cap}));
     let snapshot = framed(&chat, &config, Some(Budget::new(8192, 512, 0)));
     let contents: Vec<String> = lore(&snapshot).into_iter().map(|(content, _)| content).collect();
-    let placed = ["The Assistant wall.", "The road.", "The mill."];
+    let placed = ["The Narrator wall.", "The road.", "The mill."];
     assert_eq!(contents, placed, "placed lowest insertion order first, and no recursion pass after the overflow");
-    let used = tokens(mill) + tokens(road) + tokens("The Assistant wall.");
+    let used = tokens(mill) + tokens(road) + tokens("The Narrator wall.");
     assert_eq!(snapshot.lore.budget, Some(LoreBudget { used, budget: cap }), "counted as rendered");
     let skipped: Vec<(String, SkipReason)> =
         snapshot.lore.skipped.iter().map(|skipped| (skipped.header(), skipped.reason.clone())).collect();

@@ -35,9 +35,8 @@ pub struct ChatSettings {
     pub system_prompt: Option<String>,
     pub global_banned_tokens: ItemValue,
     pub persona: String,
-    pub character: String,
+    pub narrator: String,
     pub personas: Vec<String>,
-    pub characters: Vec<String>,
     pub connection_presets: Vec<ConnectionPresetOption>,
     pub connection_providers: Vec<NamedOption<ProviderKey>>,
     pub connection_protocols: Vec<NamedOption<Protocol>>,
@@ -57,7 +56,7 @@ pub struct ChatSettings {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChatStatus {
-    pub character: String,
+    pub narrator: String,
     pub model: Option<String>,
     pub name: Option<String>,
 }
@@ -65,7 +64,7 @@ pub struct ChatStatus {
 impl ChatStatus {
     pub(crate) fn new(chat: &Chat, config: &Config) -> Result<ChatStatus> {
         Ok(ChatStatus {
-            character: chat.state.character(config)?.name.clone(),
+            narrator: chat.state.narrator.clone(),
             model: chat.state.model(config)?,
             name: match &chat.named {
                 Some((_, Named::Answered(name))) => name.clone(),
@@ -135,9 +134,8 @@ impl ChatSettings {
                 choices: None,
             },
             persona: state.persona(config)?.name.clone(),
-            character: state.character(config)?.name.clone(),
+            narrator: state.narrator.clone(),
             personas: config.item_names(Kind::Persona),
-            characters: config.item_names(Kind::Character),
             connection_presets: (config.connection_presets.iter())
                 .map(|preset| ConnectionPresetOption {
                     name: preset.name.clone(),

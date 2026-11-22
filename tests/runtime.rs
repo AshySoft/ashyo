@@ -1,7 +1,7 @@
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
-use ashyo::chat::{self, Bundle, Chat, Message, Meta, Patch, Role, SettingsPatch};
+use ashyo::chat::{self, Bundle, Chat, Message, Meta, Patch, Role};
 use ashyo::config::{ColorScheme, Config, GenerationType, Kind};
 use ashyo::context::{EvictionRun, EvictionStrategy, ItemizationStatus};
 use ashyo::prompt::CandidateKind;
@@ -10,7 +10,6 @@ use ashyo::runtime::{Answer, CatalogEntry, Direction, Error, Runtime, StreamEven
 use ashyo::settings_patch;
 use ashyo::storage::{Name, Stamp, Storage};
 use ashyo::transcript::Format;
-use ashyo::view::GreetingChange;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -66,7 +65,7 @@ fn cataloged() -> Cataloged {
     let (unnamed_name, damaged_name, written_coffee) = (name(&unnamed), name(&damaged), name(&coffee));
     drop(runtime);
     memory.rename(&written_coffee, "coffee.db");
-    let version = |connection: rusqlite::Connection| Ok(connection.pragma_update(None, "user_version", 14)?);
+    let version = |connection: rusqlite::Connection| Ok(connection.pragma_update(None, "user_version", 15)?);
     memory.publish(Name::Chat("newer.db"), Box::new(version)).unwrap();
     memory.publish(Name::Chat("broken.db"), Box::new(|_| Ok(()))).unwrap();
     memory.fail(Name::Chat("broken.db"), Some("file is not a database"));
@@ -89,7 +88,7 @@ fn cataloged() -> Cataloged {
 #[test]
 fn the_catalog_skips_a_newer_broken_or_invalid_chat_with_one_warning_each() {
     let Cataloged { mark, damaged, .. } = cataloged();
-    let skipped = "Skipped chat newer.db: chat newer.db has format version 14, not the 13 this app reads";
+    let skipped = "Skipped chat newer.db: chat newer.db has format version 15, not the 14 this app reads";
     assert_eq!(logs::reports_since(mark, skipped), [format!("WARN ashyo::runtime::catalog {skipped}")]);
     assert_eq!(logs::reports_since(mark, "Skipped chat broken.db: chat database").len(), 1);
     let skipped = logs::reports_since(mark, &format!("Skipped chat {damaged}: "));
@@ -123,8 +122,8 @@ fn a_chat_converted_to_another_format_version_is_refused_by_an_open_an_export_an
     let id = runtime.create_chat();
     runtime.close_chat(&id).unwrap();
     let name = scratch::saved(&runtime, &id);
-    memory.connection(&name).pragma_update(None, "user_version", 12).unwrap();
-    let refused = format!("chat {name} has format version 12, not the 13 this app reads");
+    memory.connection(&name).pragma_update(None, "user_version", 13).unwrap();
+    let refused = format!("chat {name} has format version 13, not the 14 this app reads");
     let opened = runtime.open_chat(&id).map(|chat| chat.id);
     assert!(matches!(&opened, Err(error) if error.to_string() == refused), "{opened:?}");
     let exported = runtime.export_transcript(&id, "Tea", Format::Markdown);
@@ -246,12 +245,7 @@ fn a_deleted_chat_leaves_no_file_or_listing_and_is_found_no_more() {
 fn normalized() -> (Runtime, String, Chat) {
     let runtime = scratch::runtime();
     let id = runtime.create_chat();
-    runtime
-        .with_chat(&id, |chat| {
-            chat.state.select(Kind::Persona, Some("Ada".to_owned()));
-            chat.state.select(Kind::Character, Some("Aria".to_owned()));
-        })
-        .unwrap();
+    runtime.with_chat(&id, |chat| chat.state.select(Kind::Persona, Some("Ada".to_owned()))).unwrap();
     runtime.close_chat(&id).unwrap();
     runtime.flush();
     let chat = runtime.open_chat(&id).unwrap();
@@ -261,8 +255,7 @@ fn normalized() -> (Runtime, String, Chat) {
 #[test]
 fn opening_normalizes_a_chat_and_writes_its_state_as_no_modification() {
     let (runtime, id, chat) = normalized();
-    let selections = (chat.state.selection(Kind::Persona), chat.state.selection(Kind::Character));
-    assert_eq!(selections, (Some("User"), Some("Assistant")));
+    assert_eq!(chat.state.selection(Kind::Persona), Some("User"));
     let saved = saved(&runtime, &id);
     assert_eq!(saved.state, chat.state);
     assert_eq!(saved.meta.time_modified, None, "normalizing is no modification");
@@ -288,9 +281,9 @@ fn a_new_untouched_chat_is_normalized_and_waits_for_a_change_or_its_close_to_be_
     let runtime = scratch::runtime();
     let id = runtime.create_chat();
     runtime.open_chat(&id).unwrap();
-    runtime.with_chat(&id, |chat| chat.state.select(Kind::Character, Some("Nobody".to_owned()))).unwrap();
+    runtime.with_chat(&id, |chat| chat.state.select(Kind::Persona, Some("Nobody".to_owned()))).unwrap();
     let chat = runtime.open_chat(&id).unwrap();
-    assert_eq!(chat.state.selection(Kind::Character), Some("Assistant"));
+    assert_eq!(chat.state.selection(Kind::Persona), Some("User"));
     runtime.flush();
     assert!(scratch::listed(&runtime, &id).is_none());
     runtime.close_chat(&id).unwrap();
@@ -414,10 +407,10 @@ fn an_added_message_takes_its_role_and_the_formatting() {
     let runtime = scratch::runtime();
     let id = runtime.create_chat();
     let (config, state) = (runtime.config(), runtime.open_chat(&id).unwrap().state);
-    let persona = state.speaker(&config, Kind::Persona);
+    let persona = state.persona_name(&config);
     let cases = [
         (Role::User, "  Hello.\n", persona.clone(), "Hello.".to_owned()),
-        (Role::Assistant, "{{user}} waves.", state.speaker(&config, Kind::Character), format!("{persona} waves.")),
+        (Role::Assistant, "{{user}} waves.", state.narrator.clone(), format!("{persona} waves.")),
         (Role::System, "Night falls.", "System".to_owned(), "Night falls.".to_owned()),
     ];
     for (role, text, participant, content) in cases {
@@ -525,82 +518,6 @@ fn a_swipe_while_streaming_is_refused_and_changes_nothing() {
     assert!(matches!(error, Error::Chat(chat::Error::StreamingInProgress)));
     assert_eq!(error.to_string(), "Streaming in progress.");
     assert_eq!(contents(&runtime.open_chat(&id).unwrap()), before);
-}
-
-fn nyx_and_hoot() -> (Runtime, String) {
-    let runtime = scratch::runtime();
-    let values = serde_json::json!({"description": "Cat.", "greetings": ["Hi.", "Back?"]});
-    runtime.save_library_object(Kind::Character, None, "Nyx", values.as_object().unwrap()).unwrap();
-    let values = serde_json::json!({"description": "Owl.", "greetings": ["Hoo."]});
-    runtime.save_library_object(Kind::Character, None, "Hoot", values.as_object().unwrap()).unwrap();
-    let id = runtime.create_chat();
-    (runtime, id)
-}
-
-fn character(name: &str) -> SettingsPatch {
-    settings_patch!(character: Some(name.to_owned()))
-}
-
-#[test]
-fn a_settings_patch_that_seeds_no_greeting_returns_no_change() {
-    let (runtime, id) = nyx_and_hoot();
-    let persona = settings_patch!(persona: Some("User".to_owned()));
-    assert_eq!(runtime.update_chat_settings(&id, &persona).unwrap(), GreetingChange::default());
-    runtime.update_chat_settings(&id, &character("Nyx")).unwrap();
-    assert_eq!(runtime.update_chat_settings(&id, &character("Nyx")).unwrap(), GreetingChange::default(), "the same");
-}
-
-#[test]
-fn a_characters_greetings_seed_an_empty_chat_and_come_back_as_the_turn_seeded() {
-    let (runtime, id) = nyx_and_hoot();
-    let seeded = runtime.update_chat_settings(&id, &character("Nyx")).unwrap();
-    assert_eq!(seeded.removed, None);
-    let seeded = seeded.seeded.unwrap();
-    let turn_id = runtime.open_chat(&id).unwrap().turns[0].id;
-    assert_eq!(seeded, turn_view(&runtime, &id, turn_id));
-    assert_eq!((seeded.index, seeded.message_count(), seeded.active().content.as_str()), (0, 2, "Hi."));
-}
-
-#[test]
-fn another_character_swaps_the_greeting_turn() {
-    let (runtime, id) = nyx_and_hoot();
-    let first = runtime.update_chat_settings(&id, &character("Nyx")).unwrap().seeded.unwrap().id;
-    let change = runtime.update_chat_settings(&id, &character("Hoot")).unwrap();
-    assert_eq!(change.removed, Some(first));
-    assert_eq!(change.seeded.unwrap().active().content.as_str(), "Hoo.");
-}
-
-#[test]
-fn a_persona_switch_reseeds_an_untouched_greeting_and_a_rename_or_deletion_does_not() {
-    let (runtime, id) = nyx_and_hoot();
-    let first = runtime.update_chat_settings(&id, &character("Nyx")).unwrap().seeded.unwrap().id;
-    runtime.save_library_object(Kind::Persona, None, "Ada", &serde_json::Map::new()).unwrap();
-    let change = runtime.update_chat_settings(&id, &settings_patch!(persona: Some("Ada".to_owned()))).unwrap();
-    assert_eq!(change.removed, Some(first));
-    let seeded = change.seeded.unwrap();
-    runtime.rename_preset(Kind::Persona, "Ada", "Ida").unwrap();
-    runtime.delete_preset(Kind::Persona, "Ida").unwrap();
-    assert_eq!(runtime.open_chat(&id).unwrap().turns[..], [Arc::clone(&seeded.turn)]);
-}
-
-#[test]
-fn a_character_without_greetings_takes_the_greeting_turn_away() {
-    let (runtime, id) = nyx_and_hoot();
-    let first = runtime.update_chat_settings(&id, &character("Nyx")).unwrap().seeded.unwrap().id;
-    let change = runtime.update_chat_settings(&id, &character("Assistant")).unwrap();
-    assert_eq!((change.removed, change.seeded), (Some(first), None));
-    assert!(runtime.open_chat(&id).unwrap().turns.is_empty());
-}
-
-#[test]
-fn a_message_sent_as_the_character_alone_stays_through_a_switch() {
-    let (runtime, id) = nyx_and_hoot();
-    let said = runtime.add_message(&id, Role::Assistant, "Hi.").unwrap();
-    runtime.save_library_object(Kind::Persona, None, "Bea", &serde_json::Map::new()).unwrap();
-    for patch in [character("Hoot"), settings_patch!(persona: Some("Bea".to_owned()))] {
-        assert_eq!(runtime.update_chat_settings(&id, &patch).unwrap(), GreetingChange::default(), "{patch:?}");
-    }
-    assert_eq!(runtime.open_chat(&id).unwrap().turns[..], [said.turn]);
 }
 
 fn connect(runtime: &Runtime, id: &str) {

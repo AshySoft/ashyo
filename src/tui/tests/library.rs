@@ -69,8 +69,8 @@ fn down_skips_the_blank_line_to_a_sibling_in_the_item_rows_column() {
 fn a_switchs_description_is_its_note() {
     let mut app = library_box();
     highlight_kind(&mut app, Kind::ContextTemplate);
-    let note = with_row(&mut app, "Strip the character's name from replies", 0, |row| row.note.clone());
-    assert_eq!(note.as_deref(), Some("Remove a leading “Name:” from the character's replies."));
+    let note = with_row(&mut app, "Strip the Narrator's name from replies", 0, |row| row.note.clone());
+    assert_eq!(note.as_deref(), Some("Remove a leading “Name:” from the Narrator's replies."));
 }
 
 fn two_connections() -> App {
@@ -246,88 +246,6 @@ fn an_empty_kinds_new_item_shows_on_the_item_row() {
     assert_hides(&mut app, EMPTY);
 }
 
-fn aria() -> App {
-    let mut app = library_box();
-    highlight_kind(&mut app, Kind::Character);
-    board(&mut app).show(Kind::Character, "Aria".to_owned());
-    app.refresh();
-    press(&mut app, &[KeyCode::Right]);
-    app
-}
-
-fn greetings() -> App {
-    let mut app = aria();
-    select_row(&mut app, "Greetings", 0);
-    press(&mut app, &[KeyCode::Down]);
-    app
-}
-
-fn checked(rows: &[(&str, &str)]) -> Vec<(String, String)> {
-    rows.iter().map(|&(checkbox, text)| (checkbox.to_owned(), text.to_owned())).collect()
-}
-
-#[test]
-fn a_characters_greetings_are_drawn_as_checkboxes_over_a_blank_one() {
-    let mut app = aria();
-    let drawn = drawn_rows(&mut app);
-    let at = drawn.iter().position(|row| row.contains("Greetings ")).unwrap();
-    assert_eq!(drawn[at + 1..at + 4], ["   [x] Hi.", "   [x] Hello.", "   [ ]"], "{}", drawn.join("\n"));
-}
-
-#[test]
-fn enter_flips_a_greetings_checkbox() {
-    let mut app = greetings();
-    press(&mut app, &[KeyCode::Enter]);
-    assert_eq!(sub_rows(&mut app, "Greetings"), checked(&[("[ ]", "Hi."), ("[x]", "Hello."), ("[ ]", "")]));
-}
-
-#[test]
-fn a_greetings_text_is_edited_in_the_text_editor() {
-    let mut app = greetings();
-    run_act(&mut app, "Edit text");
-    replace(&mut app, "Howdy.");
-    ctrl(&mut app, 's');
-    assert!(on_rows(&mut app));
-    assert_eq!(sub_rows(&mut app, "Greetings")[0], ("[x]".to_owned(), "Howdy.".to_owned()));
-}
-
-#[test]
-fn a_greetings_delete_asks_and_keep_keeps_it() {
-    let mut app = greetings();
-    run_act(&mut app, "Delete");
-    asks_delete(&mut app, DELETE_ENTRY, Some("Hi."));
-    press(&mut app, &[KeyCode::Enter]);
-    assert_eq!(sub_rows(&mut app, "Greetings").len(), 3);
-}
-
-#[test]
-fn a_greetings_delete_deletes_it() {
-    let mut app = greetings();
-    run_act(&mut app, "Delete");
-    press(&mut app, &[KeyCode::Tab, KeyCode::Enter]);
-    assert_eq!(sub_rows(&mut app, "Greetings"), checked(&[("[x]", "Hello."), ("[ ]", "")]));
-}
-
-#[test]
-fn the_blank_greeting_row_is_a_sub_row_with_no_actions() {
-    let mut app = greetings();
-    press(&mut app, &[KeyCode::Down, KeyCode::Down]);
-    assert_eq!(entry_text(&mut app).as_deref(), Some(""));
-    assert_eq!(footer(&mut app), "enter: change, esc: close");
-}
-
-#[test]
-fn the_blank_greeting_row_adds_an_enabled_greeting_with_its_text_open() {
-    let mut app = greetings();
-    press(&mut app, &[KeyCode::Down, KeyCode::Down, KeyCode::Enter]);
-    assert_eq!(written(&mut app).text(), "");
-    app.handle_input(Event::Paste("Wel".to_owned()));
-    type_text(&mut app, "come.");
-    ctrl(&mut app, 's');
-    let added = checked(&[("[x]", "Hi."), ("[x]", "Hello."), ("[x]", "Welcome."), ("[ ]", "")]);
-    assert_eq!(sub_rows(&mut app, "Greetings"), added);
-}
-
 fn world_entries() -> App {
     let (mut app, _events) = start();
     let entries = json!({"entries": [{"comment": "The mill", "keys": ["mill"]}]});
@@ -343,6 +261,25 @@ fn enter_flips_a_lore_entrys_checkbox() {
     let mut app = world_entries();
     press(&mut app, &[KeyCode::Down, KeyCode::Enter]);
     assert_eq!(sub_rows(&mut app, "Entries")[0], ("[ ]".to_owned(), "The mill".to_owned()));
+}
+
+#[test]
+fn a_lore_entrys_delete_asks_and_keep_keeps_it() {
+    let mut app = world_entries();
+    press(&mut app, &[KeyCode::Down]);
+    run_act(&mut app, "Delete");
+    asks_delete(&mut app, DELETE_ENTRY, Some("The mill"));
+    press(&mut app, &[KeyCode::Enter]);
+    assert_eq!(sub_rows(&mut app, "Entries").len(), 2);
+}
+
+#[test]
+fn a_lore_entrys_delete_deletes_it() {
+    let mut app = world_entries();
+    press(&mut app, &[KeyCode::Down]);
+    run_act(&mut app, "Delete");
+    press(&mut app, &[KeyCode::Tab, KeyCode::Enter]);
+    assert_eq!(sub_rows(&mut app, "Entries"), [(String::new(), NEW_ENTRY.to_owned())]);
 }
 
 #[test]
@@ -612,7 +549,7 @@ fn a_rename_keeps_the_filter() {
 #[test]
 fn another_tab_clears_the_filter() {
     let mut app = filtered("zzz");
-    highlight_kind(&mut app, Kind::Character);
+    highlight_kind(&mut app, Kind::Persona);
     highlight_kind(&mut app, Kind::LoreBook);
     assert_eq!(filter_text(&mut app), "");
 }
@@ -782,6 +719,6 @@ fn only_the_parent_of_checkbox_rows_carries_their_field() {
         actions: Vec::new(),
     };
     let field = Field::new(Target::GlobalBans, Control::CheckboxList, json!(["Hi."]));
-    let rows = Row::field("Greetings", "", field.clone()).with_entries(&[entry.clone(), entry]);
+    let rows = Row::field("Rows", "", field.clone()).with_entries(&[entry.clone(), entry]);
     assert_eq!(rows.into_iter().map(|row| row.field).collect::<Vec<_>>(), [Some(field), None, None]);
 }

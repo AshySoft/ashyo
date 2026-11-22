@@ -44,12 +44,6 @@ pub struct ChangedTurns {
     pub turns: Vec<TurnView>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct GreetingChange {
-    pub removed: Option<Uuid>,
-    pub seeded: Option<TurnView>,
-}
-
 impl TurnView {
     pub(crate) fn new(turn: &Arc<Turn>, index: usize) -> TurnView {
         TurnView { turn: Arc::clone(turn), index: u32::try_from(index).unwrap_or(u32::MAX) }

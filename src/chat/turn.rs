@@ -5,12 +5,12 @@ use uuid::Uuid;
 use super::{
     Chat, Direction, Hash, Message, ModelReply, Role, SWIPE_LIMIT, SYSTEM_NAME, Source, Text, Timestamp, Tokens, Turn,
 };
-use crate::config::{Config, Kind};
+use crate::config::Config;
 
 pub(crate) fn participant(chat: &Chat, config: &Config, role: Role) -> String {
     match role {
-        Role::User => chat.state.speaker(config, Kind::Persona),
-        Role::Assistant => chat.state.speaker(config, Kind::Character),
+        Role::User => chat.state.persona_name(config),
+        Role::Assistant => chat.state.narrator.clone(),
         Role::System => SYSTEM_NAME.to_owned(),
     }
 }
@@ -39,7 +39,6 @@ impl Message {
             content_tokens: None,
             content_hash: None,
             moved: false,
-            greeting: false,
             reply: None,
         }
     }

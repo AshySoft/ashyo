@@ -1,16 +1,13 @@
-use std::sync::Arc;
-
 use log::debug;
 use serde_json::{Map, Value};
 
-use super::{Chat, Error, Message, Overrides, Result, Role, Selection, State, Timestamp, Turn};
+use super::{Chat, Error, Overrides, Result, Selection, State};
 use crate::config::node::{self, DISPLAY_NAME, Item};
 use crate::config::value as v;
 use crate::config::{
-    self, Character, Config, ConnectionPreset, ContextTemplate, EndpointIntent, InstructTemplate, Kind, LoreSettings,
-    Persona, Protocol, Provider, ProviderEndpoint, ProviderKey, Refusal, StopSequence, sampler_keys,
+    self, Config, ConnectionPreset, ContextTemplate, EndpointIntent, InstructTemplate, Kind, LoreSettings, Persona,
+    Protocol, Provider, ProviderEndpoint, ProviderKey, Refusal, StopSequence, builtin, sampler_keys,
 };
-use crate::prompt::{Macros, apply_context_formatting};
 use crate::storage::Stamp;
 use crate::text::is_blank;
 
@@ -63,11 +60,9 @@ pub struct SettingsPatch {
     pub context_template: Patch<String>,
     pub instruct_template: Patch<String>,
     pub persona: Option<String>,
-    pub character: Option<String>,
+    pub narrator: Option<String>,
     pub persona_resets: Vec<String>,
-    pub character_resets: Vec<String>,
     pub persona_overrides: Overrides,
-    pub character_overrides: Overrides,
     pub lore_books: Option<Vec<String>>,
     pub lore_settings: Overrides,
 }
@@ -112,7 +107,7 @@ const fn slot(kind: Kind, key: &'static str, overrides: bool, required: bool) ->
     Slot { kind, key, overrides, required }
 }
 
-pub const SLOTS: [Slot; 8] = [
+pub const SLOTS: [Slot; 7] = [
     slot(Kind::Connection, "connection", true, false),
     slot(Kind::ChatCompletions, "chat_completions", true, false),
     slot(Kind::TextCompletions, "text_completions", true, false),
@@ -120,7 +115,6 @@ pub const SLOTS: [Slot; 8] = [
     slot(Kind::ContextTemplate, "context_template", false, false),
     slot(Kind::InstructTemplate, "instruct_template", false, false),
     slot(Kind::Persona, "persona", true, true),
-    slot(Kind::Character, "character", true, true),
 ];
 
 impl Slot {
@@ -152,7 +146,11 @@ impl Default for State {
         let selection = |slot: &Slot| {
             (slot.kind, Selection { preset: slot.kind.default_name().map(str::to_owned), ..Selection::default() })
         };
-        State { selections: SLOTS.iter().map(selection).collect(), lore: LoreSettings::default() }
+        State {
+            selections: SLOTS.iter().map(selection).collect(),
+            narrator: builtin::DEFAULT_NARRATOR.to_owned(),
+            lore: LoreSettings::default(),
+        }
     }
 }
 
@@ -497,15 +495,6 @@ impl State {
         Ok(())
     }
 
-    fn select_participant(&mut self, config: &Config, kind: Kind, name: &str) -> Result<()> {
-        let changed = self.selection(kind) != Some(name);
-        self.select_existing(config, kind, Some(name.to_owned()))?;
-        if changed {
-            self.clear_overrides(kind);
-        }
-        Ok(())
-    }
-
     fn connection_url(&self, config: &Config, provider: &Provider, endpoint: &ProviderEndpoint) -> Result<String> {
         let fields = provider.connection_fields();
         let value = |key: &str| {
@@ -537,11 +526,8 @@ impl State {
         self.current(&config.personas, Kind::Persona)
     }
 
-    pub fn character<'a>(&self, config: &'a Config) -> Result<&'a Character> {
-        self.current(&config.characters, Kind::Character)
-    }
-
-    pub fn speaker(&self, config: &Config, kind: Kind) -> String {
+    pub fn persona_name(&self, config: &Config) -> String {
+        let kind = Kind::Persona;
         let name = self.selection(kind).unwrap_or_default();
         let display = (config.item_exists(kind, name)).then(|| self.value(config, kind, DISPLAY_NAME).ok()).flatten();
         display.as_ref().and_then(Value::as_str).unwrap_or(name).to_owned()
@@ -561,15 +547,20 @@ impl State {
             self.select_existing(config, Kind::InstructTemplate, patch.instruct_template.value().cloned())?;
         }
         if let Some(name) = &patch.persona {
-            self.select_participant(config, Kind::Persona, name)?;
+            let changed = self.selection(Kind::Persona) != Some(name.as_str());
+            self.select_existing(config, Kind::Persona, Some(name.clone()))?;
+            if changed {
+                self.clear_overrides(Kind::Persona);
+            }
         }
-        if let Some(name) = &patch.character {
-            self.select_participant(config, Kind::Character, name)?;
+        if let Some(name) = &patch.narrator {
+            if is_blank(name) {
+                return Err(config::Error::NameRequired.into());
+            }
+            name.clone_into(&mut self.narrator);
         }
         self.reset_values(config, Kind::Persona, &patch.persona_resets)?;
-        self.reset_values(config, Kind::Character, &patch.character_resets)?;
         self.set_values(config, Kind::Persona, &patch.persona_overrides)?;
-        self.set_values(config, Kind::Character, &patch.character_overrides)?;
         if let Some(books) = &patch.lore_books {
             for name in books {
                 config.check_item(Kind::LoreBook, Some(name))?;
@@ -673,7 +664,7 @@ impl Chat {
         }
         let context = state.context_template(config)?;
         if context.names_as_stop_strings {
-            collect_stop(&mut strings, &format!("\n{}:", state.speaker(config, Kind::Persona)));
+            collect_stop(&mut strings, &format!("\n{}:", state.persona_name(config)));
         }
         if context.chat_start_as_stop_string {
             collect_stop(&mut strings, &format!("\n{}", context.chat_start));
@@ -681,84 +672,14 @@ impl Chat {
         Ok(strings)
     }
 
-    fn greeting_turn(&self) -> Option<Arc<Turn>> {
-        match self.turns.as_slice() {
-            [turn] if self.unloaded.is_none() && turn.alternates.iter().all(|message| message.greeting) => {
-                Some(Arc::clone(turn))
-            }
-            _ => None,
-        }
-    }
-
-    fn refresh_greeting(&mut self, config: &Config, now: Timestamp) -> Result<()> {
-        let Some(turn) = self.greeting_turn().filter(|_| !self.streaming) else {
-            return Ok(());
-        };
-        if turn.alternates.iter().any(|message| message.time_modified.is_some()) {
-            return Ok(());
-        }
-        let Some(mut seeded) = self.greetings_turn(config, now)? else {
-            return Ok(());
-        };
-        let count = seeded.item_count();
-        seeded.active_message = if usize::from(turn.active_message) < count { turn.active_message } else { 0 };
-        seeded.hidden = turn.hidden;
-        self.remove_turn(0);
-        self.register_turn(seeded);
-        Ok(())
-    }
-
     pub fn update_settings(&mut self, config: &mut Config, patch: &SettingsPatch) -> Result<()> {
         debug!("Patching the settings of chat {}: {patch:?}", self.id);
-        let character = self.state.selection(Kind::Character).map(str::to_owned);
-        let persona = self.state.selection(Kind::Persona).map(str::to_owned);
+        if patch.narrator.is_some() {
+            return Err(Error::NarratorFixed);
+        }
         self.state.update_settings(config, patch)?;
-        let now = self.source.now();
-        if self.state.selection(Kind::Character) != character.as_deref() {
-            if self.greeting_turn().is_some() {
-                self.remove_turn(0);
-            }
-        } else if self.state.selection(Kind::Persona) != persona.as_deref() {
-            self.refresh_greeting(config, now)?;
-        }
-        if patch.character.is_some() && self.turns.is_empty() {
-            self.insert_selected_character_greetings(config, now)?;
-        }
-        self.mark_modified(now);
+        self.mark_modified(self.source.now());
         Ok(())
-    }
-
-    pub(crate) fn insert_selected_character_greetings(&mut self, config: &Config, now: Timestamp) -> Result<()> {
-        if let Some(turn) = self.greetings_turn(config, now)? {
-            self.register_turn(turn);
-        }
-        Ok(())
-    }
-
-    fn greetings_turn(&self, config: &Config, now: Timestamp) -> Result<Option<Turn>> {
-        let character = self.state.character(config)?;
-        let persona = self.state.speaker(config, Kind::Persona);
-        let speaker = self.state.speaker(config, Kind::Character);
-        let template = self.state.context_template(config)?;
-        let macros = Macros::new(&persona, &speaker);
-        let seeded = character.greetings.iter().filter(|greeting| greeting.enabled && !is_blank(&greeting.text));
-        let mut messages = seeded.map(|greeting| {
-            let content = apply_context_formatting(template, &macros.expand(&greeting.text), false);
-            Message {
-                greeting: true,
-                time_created: now,
-                ..Message::with_participant(Role::Assistant, speaker.clone(), content, &self.source)
-            }
-        });
-        let Some(first) = messages.next() else {
-            return Ok(None);
-        };
-        let mut turn = Turn::with_source(first, &self.source);
-        for message in messages {
-            turn.append_item(message, now);
-        }
-        turn.active_message = 0;
-        Ok(Some(turn))
     }
 
     pub fn save_preset(&mut self, config: &mut Config, kind: Kind) -> Result<()> {

@@ -33,7 +33,7 @@ use crate::prompt::{Macros, apply_context_formatting};
 use crate::report::Chain;
 use crate::storage::{Name, Stamp, Storage};
 use crate::transport::Network;
-use crate::view::{ChangedTurns, ChatView, GreetingChange, TurnView};
+use crate::view::{ChangedTurns, ChatView, TurnView};
 
 pub use crate::chat::Direction;
 pub use catalog::{Catalog, CatalogEntry};
@@ -54,8 +54,7 @@ const PASS_INTERVAL: Duration = Duration::from_millis(100);
 const BATCH: (usize, usize) = (256, 8192);
 
 fn typed(chat: &Chat, config: &Config, content: &str) -> chat::Result<String> {
-    let speaker = |kind| chat.state.speaker(config, kind);
-    let macros = Macros::new(&speaker(Kind::Persona), &speaker(Kind::Character));
+    let macros = Macros::new(&chat.state.persona_name(config), &chat.state.narrator);
     Ok(apply_context_formatting(chat.state.context_template(config)?, &macros.expand(content), false))
 }
 
@@ -335,9 +334,7 @@ impl Runtime {
     pub fn create_chat(&self) -> String {
         let mut shared = self.lock();
         let state = shared.config.defaults.clone();
-        let mut chat = Chat { state, ..Chat::with_source(None, self.source.clone()) };
-        chat.insert_selected_character_greetings(&shared.config, chat.time_created)
-            .expect("the chat defaults select a character, or its shipped default, that exists");
+        let chat = Chat { state, ..Chat::with_source(None, self.source.clone()) };
         let id = chat.id.clone();
         let chat = shared.opening(chat);
         shared.open_chats.insert(id.clone(), chat);
@@ -710,15 +707,8 @@ impl Runtime {
         Ok(result)
     }
 
-    pub fn update_chat_settings(&self, chat_id: &str, patch: &SettingsPatch) -> Result<GreetingChange> {
-        self.change_settings(chat_id, |chat, config| {
-            let only = (chat.item_count() == 1).then(|| chat.turns[0].id);
-            let empty = chat.item_count() == 0;
-            chat.update_settings(config, patch)?;
-            let removed = only.filter(|id| chat.turns.last().is_none_or(|tail| tail.id != *id));
-            let seeded = (chat.turns.last()).filter(|_| empty || removed.is_some()).map(|turn| TurnView::new(turn, 0));
-            Ok(GreetingChange { removed, seeded })
-        })
+    pub fn update_chat_settings(&self, chat_id: &str, patch: &SettingsPatch) -> Result<()> {
+        self.change_settings(chat_id, |chat, config| chat.update_settings(config, patch))
     }
 
     pub fn save_preset(&self, chat_id: &str, kind: Kind) -> Result<()> {

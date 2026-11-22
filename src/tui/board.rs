@@ -496,15 +496,11 @@ fn toggle(field: &Field, index: usize) -> Option<Action> {
 
 fn text_title(row: &Row, field: &Field) -> String {
     let described = match &field.target {
-        Target::Participant(kind) => Some(*kind),
-        Target::Item(kind, _, key) if key == "description" => Some(*kind),
-        _ => None,
+        Target::Participant => true,
+        Target::Item(Kind::Persona, _, key) => key == "description",
+        _ => false,
     };
-    match described {
-        Some(Kind::Persona) => "Persona description".to_owned(),
-        Some(Kind::Character) => "Character description".to_owned(),
-        _ => row.label.clone(),
-    }
+    if described { "Persona description".to_owned() } else { row.label.clone() }
 }
 
 fn row_line(row: &Row, nested: bool, columns: usize) -> Line<'static> {
@@ -680,7 +676,7 @@ impl Board {
         self.follow = true;
     }
 
-    pub fn open_text(&mut self, key: Option<&'static str>, text: String) {
+    fn open_text(&mut self, key: Option<&'static str>, text: String) {
         let title = match self.current() {
             Some(Row { entry: Some(entry), .. }) => entry.title.clone(),
             Some(row) => row.field.as_ref().map_or_else(|| row.label.clone(), |field| text_title(row, field)),
@@ -883,11 +879,7 @@ impl Board {
         }
         if entry.index.is_none() {
             let mut list = field.value.as_array().cloned().unwrap_or_default();
-            let blank = match &field.target {
-                Target::Item(Kind::LoreBook, ..) => json!({}),
-                _ => json!({"text": "", "enabled": true}),
-            };
-            list.push(blank);
+            list.push(json!({}));
             return Command::Do(Action::AddEntry(field.target.clone(), Value::Array(list)));
         }
         if entry.checkbox.is_empty() {
@@ -904,11 +896,6 @@ impl Board {
     }
 
     fn run_entry(&mut self, action: EntryAction, back: Option<usize>) -> Command {
-        let text = |key: &str| {
-            let (entry, field) = self.entry()?;
-            let value = field.value.get(entry.index?)?.get(key)?;
-            Some(value.as_str().unwrap_or_default().to_owned())
-        };
         match action {
             EntryAction::Edit => {
                 if let Some(index) = self.entry().and_then(|(entry, _)| entry.index) {
@@ -953,10 +940,11 @@ impl Board {
                 self.follow = true;
                 return Command::Do(action);
             }
-            EntryAction::EditPrefix | EntryAction::EditText => {
-                let key = if action == EntryAction::EditPrefix { "prefix" } else { "text" };
-                if let Some(text) = text(key) {
-                    self.open_text(Some(key), text);
+            EntryAction::EditPrefix => {
+                let prefix =
+                    self.entry().and_then(|(entry, field)| field.value.get(entry.index?)?.get("prefix").cloned());
+                if let Some(prefix) = prefix {
+                    self.open_text(Some("prefix"), prefix.as_str().unwrap_or_default().to_owned());
                 }
             }
             EntryAction::Delete => self.ask_delete(back),
@@ -1574,10 +1562,7 @@ fn send(field: &Field, index: usize, to: &Value, moving: bool) -> Command {
 }
 
 fn choose(field: Field, value: Value) -> Command {
-    if let Target::Select(kind) = field.target
-        && value == field.value
-        && kind != Kind::Character
-    {
+    if matches!(field.target, Target::Select(_)) && value == field.value {
         return Command::None;
     }
     Command::Do(Action::Set(field.target, value))

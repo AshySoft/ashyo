@@ -4,6 +4,9 @@ use super::settings::{SLOTS, Slot};
 use super::{Error, LoreSettings, Overrides, Result, Selection, State};
 use crate::config::node::load_fields;
 use crate::config::{self, Refusal};
+use crate::text::is_blank;
+
+const NARRATOR: &str = "narrator";
 
 const LORE: &str = "lore";
 
@@ -88,18 +91,19 @@ fn lore(object: &Object<'_>) -> Result<LoreSettings> {
 }
 
 fn state(value: &Value) -> Result<State> {
-    let object = Object::new(value, "state".to_owned(), &[&["kind"], &slot_keys(), &[LORE]])?;
+    let object = Object::new(value, "state".to_owned(), &[&["kind"], &slot_keys(), &[NARRATOR, LORE]])?;
     object.decode("kind", |value| (value.as_str() == Some("state")).then_some(()))?;
     settings(&object)
 }
 
 fn settings(object: &Object<'_>) -> Result<State> {
     let selections = SLOTS.iter().map(|slot| Ok((slot.kind, selection(object, slot)?))).collect::<Result<_>>()?;
-    Ok(State { selections, lore: lore(object)? })
+    let narrator = object.decode(NARRATOR, |value| value.as_str().filter(|name| !is_blank(name)).map(str::to_owned))?;
+    Ok(State { selections, narrator, lore: lore(object)? })
 }
 
 pub(crate) fn parse_settings(value: &Value, path: &str) -> Result<State> {
-    settings(&Object::new(value, path.to_owned(), &[&slot_keys(), &[LORE]])?)
+    settings(&Object::new(value, path.to_owned(), &[&slot_keys(), &[NARRATOR, LORE]])?)
 }
 
 pub fn parse_state(text: &str) -> Result<State> {

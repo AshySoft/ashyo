@@ -789,11 +789,10 @@ impl App {
                 self.answered(|mode| matches!(mode, Mode::Edit(_) | Mode::Text(_)));
             }
             Action::AddEntry(target, value) => {
-                let lore = matches!(target, Target::Item(Kind::LoreBook, ..));
                 let added = value.as_array().map_or(0, Vec::len).saturating_sub(1);
                 self.set(target, value)?;
                 if let Some(board) = self.board_mut() {
-                    if lore { board.open_entry(added) } else { board.open_text(Some("text"), String::new()) }
+                    board.open_entry(added);
                 }
             }
             Action::SendLoreEntry { book, index, to, moving } => {
@@ -1276,17 +1275,8 @@ impl App {
         let Some(id) = self.subject()? else {
             return Ok(self.runtime.update_defaults(patch)?);
         };
-        let change = self.runtime.update_chat_settings(&id, patch)?;
+        self.runtime.update_chat_settings(&id, patch)?;
         self.runtime.start_connection_metadata_refresh(&id);
-        let Some(chat) = self.chat_mut().filter(|chat| chat.id == id) else {
-            return Ok(());
-        };
-        if let Some(removed) = change.removed {
-            chat.remove(removed);
-        }
-        if let Some(turn) = change.seeded {
-            self.put(turn);
-        }
         Ok(())
     }
 
@@ -1306,8 +1296,8 @@ impl App {
             Target::Sampler(key) => settings_patch!(sampler_overrides: one(key, value)),
             Target::GlobalBans => settings_patch!(global_banned_tokens: Some(decode(value)?)),
             Target::SystemPrompt => settings_patch!(system_prompt: Patch::Set(decode(value)?)),
-            Target::Participant(Kind::Persona) => settings_patch!(persona_overrides: one("description", value)),
-            Target::Participant(_) => settings_patch!(character_overrides: one("description", value)),
+            Target::Participant => settings_patch!(persona_overrides: one("description", value)),
+            Target::Narrator => settings_patch!(narrator: Some(decode(value)?)),
             Target::LoreBooks => settings_patch!(lore_books: Some(decode(value)?)),
             Target::LoreSetting(key) => settings_patch!(lore_settings: one(key, value)),
             Target::Shown(kind) => {
@@ -1354,8 +1344,7 @@ impl App {
             Target::Connection(key) => settings_patch!(connection_resets: keys(key)),
             Target::Sampler(key) => settings_patch!(sampler_resets: keys(key)),
             Target::SystemPrompt => settings_patch!(system_prompt: Patch::Clear),
-            Target::Participant(Kind::Persona) => settings_patch!(persona_resets: keys("description")),
-            Target::Participant(_) => settings_patch!(character_resets: keys("description")),
+            Target::Participant => settings_patch!(persona_resets: keys("description")),
             _ => return Ok(()),
         };
         self.patch(&patch)
@@ -1666,9 +1655,6 @@ fn select_patch(kind: Kind, name: Option<String>, discard: bool) -> Result<Setti
         Kind::InstructTemplate => settings_patch!(instruct_template: Patch::from(name)),
         Kind::Persona => {
             settings_patch!(persona: Some(name.ok_or(Failure::refusal("A persona is always selected."))?))
-        }
-        Kind::Character => {
-            settings_patch!(character: Some(name.ok_or(Failure::refusal("A character is always selected."))?))
         }
         Kind::LoreBook => return Err(Failure::refusal("A chat's lore books are listed in its Lore settings.")),
     })

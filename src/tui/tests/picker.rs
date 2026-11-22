@@ -597,7 +597,7 @@ fn a_box_popup_opens_under_its_row_in_the_raised_color() {
     let (mut app, _events) = start();
     new_chat(&mut app);
     open_settings(&mut app, Category::Participants);
-    select_row(&mut app, "Preset", 1);
+    select_row(&mut app, "Preset", 0);
     press(&mut app, &[KeyCode::Tab]);
     let buffer = draw(&mut app, 80, 30);
     let window = app.box_areas().2;
@@ -815,7 +815,7 @@ fn doomed() -> (App, String, String) {
 fn an_open_chats_details_are_its_own_ahead_of_its_last_save() {
     let (mut app, ..) = doomed();
     press(&mut app, &[KeyCode::Tab, KeyCode::Enter]);
-    assert!(picker_box(&mut app).1.contains(&"Turns:     1".to_owned()));
+    assert!(picker_box(&mut app).1.contains(&"Turns:    1".to_owned()));
 }
 
 #[test]
@@ -898,14 +898,14 @@ fn the_details_start_every_value_one_space_after_the_widest_label() {
     run_act(&mut app, "Details");
     let rows = picker_box(&mut app).1;
     let tags = [
-        "Persona:   ",
-        "Character: ",
-        "Turns:     ",
-        "Size:      ",
-        "Path:      ",
-        "Created:   ",
-        "Modified:  ",
-        "Duration:  ",
+        "Persona:  ",
+        "Narrator: ",
+        "Turns:    ",
+        "Size:     ",
+        "Path:     ",
+        "Created:  ",
+        "Modified: ",
+        "Duration: ",
     ];
     for (row, tag) in rows[3..].iter().zip(tags) {
         let value = row.strip_prefix(tag).unwrap_or_else(|| panic!("{row:?} starts with {tag:?}"));
