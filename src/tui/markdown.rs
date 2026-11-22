@@ -353,26 +353,29 @@ impl Rendering {
         }
         let rest = &text[self.text.len()..];
         let finishing = !streaming && !self.finished;
-        if !(fresh || !rest.is_empty() || finishing) {
+        let markdown = &mut self.markdown;
+        let fed = markdown.normal.text.len();
+        markdown.normal.feed(rest, self.text.len());
+        if finishing {
+            markdown.normal.finish();
+        }
+        self.text.push_str(rest);
+        let feeding = markdown.normal.text.len() > fed;
+        if !(fresh || feeding || finishing) {
             return None;
         }
-        let markdown = &mut self.markdown;
         let (count, pending) = (markdown.blocks.len(), std::mem::take(&mut markdown.pending));
         let mut first = count;
-        if !rest.is_empty() {
-            markdown.normal.feed(rest, self.text.len());
-            let update = markdown.stream.append(rest);
+        if feeding {
+            let update = markdown.stream.append(&markdown.normal.text[fed..]);
             first = first.min(markdown.apply(&update, text.len(), !streaming, (self.flags, self.base)));
         }
         if finishing {
-            markdown.normal.finish();
             let update = markdown.stream.finalize();
             first = first.min(markdown.apply(&update, text.len(), false, (self.flags, self.base)));
             self.finished = true;
         }
-        let change = markdown.change(first, count, &pending);
-        self.text.push_str(rest);
-        Some(change)
+        Some(markdown.change(first, count, &pending))
     }
 
     pub fn lines(&self) -> Vec<&Line> {
