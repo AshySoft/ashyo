@@ -147,6 +147,20 @@ fn scrolled_back_the_viewer_stays_where_it_is_as_records_arrive() {
 }
 
 #[test]
+fn a_scroll_key_held_with_ctrl_scrolls_no_box() {
+    let (mut app, logger) = viewer(LogLevel::Info, &[]);
+    let rows = visible(&mut app);
+    numbered(&*logger, rows + 2);
+    draw(&mut app, 120, SHORT);
+    press(&mut app, &[KeyCode::Up]);
+    let held = shown(&mut app, SHORT);
+    for code in [KeyCode::Home, KeyCode::End, KeyCode::Up, KeyCode::Down, KeyCode::PageUp, KeyCode::PageDown] {
+        chord(&mut app, code, KeyModifiers::CONTROL);
+    }
+    assert_eq!(shown(&mut app, SHORT), held);
+}
+
+#[test]
 fn a_wheel_turn_scrolls_the_records_by_rows() {
     let (mut app, logger) = viewer(LogLevel::Info, &[]);
     let rows = visible(&mut app);

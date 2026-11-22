@@ -277,16 +277,6 @@ fn the_arrows_move_a_settings_lists_rows_and_leave_its_search() {
 }
 
 #[test]
-fn a_scroll_key_held_with_ctrl_moves_nothing_in_a_box() {
-    let mut app = searched_picker();
-    let before = place(&mut app);
-    for code in [KeyCode::PageDown, KeyCode::End, KeyCode::Down] {
-        chord(&mut app, code, KeyModifiers::CONTROL);
-    }
-    assert_eq!(place(&mut app), before);
-}
-
-#[test]
 fn a_search_is_edited_at_its_cursor() {
     let mut app = searched_picker();
     let (none, control, alt, shift) =

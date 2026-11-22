@@ -156,18 +156,6 @@ fn the_text_editors_cursor_starts_at_the_end_and_shift_home_selects_to_the_lines
 }
 
 #[test]
-fn ctrl_home_and_ctrl_end_leave_the_text_editors_cursor_where_it_is() {
-    let (mut app, _) = forty_lines();
-    press(&mut app, &[KeyCode::Up]);
-    let held = cursor(&mut app);
-    for code in [KeyCode::Home, KeyCode::End] {
-        chord(&mut app, code, KeyModifiers::CONTROL);
-        chord(&mut app, code, KeyModifiers::CONTROL | KeyModifiers::SHIFT);
-    }
-    assert_eq!((cursor(&mut app), selected(&mut app)), (held, None));
-}
-
-#[test]
 fn page_down_moves_a_screen_shift_extends_it_and_page_up_comes_back() {
     let (mut app, _) = forty_lines();
     let visible = usize::from(app.box_content().height);

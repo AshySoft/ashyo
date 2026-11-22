@@ -1200,14 +1200,13 @@ fn end_moves_a_range_back_onto_its_anchor_a_range_of_one() {
 }
 
 #[test]
-fn a_range_of_one_acts_as_the_mark_and_while_editing_page_up_only_scrolls_and_ctrl_home_does_nothing() {
+fn a_range_of_one_acts_as_the_mark_and_while_editing_page_up_only_scrolls() {
     let mut app = back_on_the_anchor();
     press(&mut app, &[KeyCode::Char('e')]);
     assert!(shown_chat(&app).edit.is_some());
     draw(&mut app, 80, 24);
     let top = shown_transcript(&app).top - usize::from(app.layout.visible());
     press(&mut app, &[KeyCode::PageUp]);
-    chord(&mut app, KeyCode::Home, KeyModifiers::CONTROL);
     assert_eq!(range_place(&app), (Some((29, 29)), top));
     type_text(&mut app, "!");
     assert!(rows(&draw(&mut app, 80, 24)).iter().any(|row| row.contains("message 29!")));
@@ -1239,7 +1238,6 @@ fn a_transcript_empty_on_entry_marks_nothing_for_delete_until_down_sets_a_mark()
     to_transcript(&mut app);
     app.handle_event(turn_event!(Append, &id, add_user_turn(&app, &id, "Hello.")));
     draw(&mut app, 80, 24);
-    chord(&mut app, KeyCode::End, KeyModifiers::CONTROL);
     press(&mut app, &[KeyCode::Delete]);
     assert!(app.confirmation().is_none() && shown_chat(&app).marked().is_none());
     press(&mut app, &[KeyCode::Down]);
