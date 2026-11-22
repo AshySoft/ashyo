@@ -21,38 +21,13 @@ impl<'a> From<&'a Candidate> for Speech<'a> {
 
 impl Inputs {
     pub(super) fn speaker_name<'a>(&'a self, role: Role, participant: Option<&'a str>) -> &'a str {
-        match participant {
-            Some(name) => name,
-            None => match role {
-                Role::User => &self.player,
-                Role::Assistant => &self.narrator,
-                Role::System => SYSTEM_NAME,
-            },
-        }
+        participant.unwrap_or_else(|| role.pick([self.player.as_str(), &self.narrator, SYSTEM_NAME]))
     }
 }
 
 impl InstructTemplate {
     fn separator(&self) -> &'static str {
         if self.wrap_sequences_with_newlines { "\n" } else { "" }
-    }
-
-    fn prefix(&self, role: Role) -> &str {
-        match role {
-            Role::User => &self.user_prefix,
-            Role::Assistant => &self.assistant_prefix,
-            Role::System if self.system_uses_user_format => &self.user_prefix,
-            Role::System => &self.system_prefix,
-        }
-    }
-
-    fn suffix(&self, role: Role) -> &str {
-        match role {
-            Role::User => &self.user_suffix,
-            Role::Assistant => &self.assistant_suffix,
-            Role::System if self.system_uses_user_format => &self.user_suffix,
-            Role::System => &self.system_suffix,
-        }
     }
 
     pub fn render_story_string(&self, selected: &[Candidate]) -> String {
@@ -77,8 +52,10 @@ impl InstructTemplate {
 
     fn message_parts(&self, inputs: &Inputs, item: Speech) -> (String, String) {
         let name = inputs.speaker_name(item.role, item.participant);
-        let prefix_sequence = self.prefix(item.role);
-        let suffix_sequence = self.suffix(item.role);
+        let user = (&self.user_prefix, &self.user_suffix);
+        let assistant = (&self.assistant_prefix, &self.assistant_suffix);
+        let system = if self.system_uses_user_format { user } else { (&self.system_prefix, &self.system_suffix) };
+        let (prefix_sequence, suffix_sequence) = item.role.pick([user, assistant, system]);
         let mut prefix = String::new();
         if !prefix_sequence.is_empty() {
             prefix.push_str(prefix_sequence);

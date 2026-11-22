@@ -114,6 +114,16 @@ pub enum Role {
 
 crate::labels!(Role);
 
+impl Role {
+    pub fn pick<T>(self, [user, assistant, system]: [T; 3]) -> T {
+        match self {
+            Role::User => user,
+            Role::Assistant => assistant,
+            Role::System => system,
+        }
+    }
+}
+
 pub const SYSTEM_NAME: &str = "System";
 
 #[derive(Debug, Clone, PartialEq)]

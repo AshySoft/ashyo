@@ -7,11 +7,7 @@ use super::{
 };
 
 pub(crate) fn participant(chat: &Chat, role: Role) -> String {
-    match role {
-        Role::User => chat.state.player.clone(),
-        Role::Assistant => chat.state.narrator.clone(),
-        Role::System => SYSTEM_NAME.to_owned(),
-    }
+    role.pick([chat.state.player.as_str(), &chat.state.narrator, SYSTEM_NAME]).to_owned()
 }
 
 pub(crate) fn token_count(count: u64) -> u32 {

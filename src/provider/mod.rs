@@ -280,7 +280,8 @@ fn names_overflow(text: &str, phrases: &[&str]) -> bool {
 
 pub(crate) fn chat_messages(snapshot: &Snapshot) -> Value {
     let messages = snapshot.inputs.build_chat_completions_messages(&snapshot.plan.selected_items());
-    let messages = messages.into_iter().map(|message| json!({"role": message.role, "content": message.content}));
+    let messages = (messages.into_iter())
+        .map(|message| json!({"role": message.role.pick(["user", "assistant", "system"]), "content": message.content}));
     Value::Array(messages.collect())
 }
 

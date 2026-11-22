@@ -3,14 +3,6 @@ use serde_json::{Value, json};
 use super::{Conversation, Said};
 use crate::chat::{Message, Role};
 
-fn from(role: Role) -> &'static str {
-    match role {
-        Role::User => "human",
-        Role::Assistant => "gpt",
-        Role::System => "system",
-    }
-}
-
 fn role(from: &str) -> Option<Role> {
     match from {
         "human" | "user" => Some(Role::User),
@@ -21,8 +13,9 @@ fn role(from: &str) -> Option<Role> {
 }
 
 pub(super) fn write(messages: &[&Message]) -> String {
-    let conversations: Vec<Value> =
-        messages.iter().map(|message| json!({"from": from(message.role), "value": message.content.as_str()})).collect();
+    let conversations: Vec<Value> = (messages.iter())
+        .map(|said| json!({"from": said.role.pick(["human", "gpt", "system"]), "value": said.content.as_str()}))
+        .collect();
     serde_json::to_string_pretty(&json!({"conversations": conversations})).expect("a JSON value serializes")
 }
 

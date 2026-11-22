@@ -2031,11 +2031,7 @@ impl Chat {
         let Look { width, focused, now, ui, .. } = *look;
         let message = turn.active();
         let edit = self.edit.as_ref().filter(|edit| edit.turn == turn.id);
-        let role_style = match message.role {
-            Role::User => bold(P.user),
-            Role::Assistant => bold(P.assistant),
-            Role::System => bold(P.system),
-        };
+        let role_style = bold(message.role.pick([P.user, P.assistant, P.system]));
         let mut header = Self::named(ui, &message.participant, role_style, number);
         if ui.show_message_timestamps {
             let time = format::time(message.time_modified.unwrap_or(message.time_created));
