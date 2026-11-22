@@ -73,7 +73,7 @@ fn every_template_renders_the_baseline_chat_and_each_other_chat_under_the_templa
     type Case<'a> = (&'a str, &'a [&'a str], Option<&'a str>, Setup);
     let standard: Setup = |chat, _| populate_standard_transcript(chat);
     let every: Vec<&str> = TEMPLATES.iter().map(|&(stem, _)| stem).collect();
-    let cases: [Case; 6] = [
+    let cases: [Case; 5] = [
         ("baseline", &every, Some(SYSTEM_PROMPT), standard),
         ("empty-chat", &["mistral-v2-v3", "raw-role-labels"], Some(SYSTEM_PROMPT), |_, _| {}),
         ("empty-system", &["alpaca", "chatml"], None, standard),
@@ -81,12 +81,8 @@ fn every_template_renders_the_baseline_chat_and_each_other_chat_under_the_templa
             populate_greeting_first_transcript(chat);
         }),
         ("names-always", &["alpaca", "llama-2-chat", "mistral-v2-v3"], Some(SYSTEM_PROMPT), |chat, config| {
-            set_instruct_value(chat, config, "include_names", json!("always"));
+            set_instruct_value(chat, config, "include_names", json!(true));
             populate_standard_transcript(chat);
-        }),
-        ("past-participants", &["raw-role-labels"], Some(SYSTEM_PROMPT), |chat, config| {
-            set_instruct_value(chat, config, "include_names", json!("past_participants"));
-            populate_past_participant_transcript(chat);
         }),
     ];
     let mut mismatches = Vec::new();
@@ -110,7 +106,7 @@ fn every_template_renders_the_baseline_chat_and_each_other_chat_under_the_templa
 fn a_system_message_takes_the_system_sequences_without_a_name() {
     let mut config = config();
     let mut chat = chat(&mut config, koboldcpp::KEY, Some(SYSTEM_PROMPT));
-    set_instruct_value(&chat, &mut config, "include_names", json!("always"));
+    set_instruct_value(&chat, &mut config, "include_names", json!(true));
     add_user_turn(&mut chat, "Hello.");
     add_system_turn(&mut chat, "The storm passes.");
     let prompt = render(&chat, &config);
@@ -127,7 +123,7 @@ fn inserted_items_land_by_depth_from_the_newest_message_and_join_by_role() {
     let mut config = config();
     stage_context(&mut config, json!({"chat_start": "---"}));
     let mut chat = chat(&mut config, koboldcpp::KEY, None);
-    set_instruct_value(&chat, &mut config, "include_names", json!("always"));
+    set_instruct_value(&chat, &mut config, "include_names", json!(true));
     add_user_turn(&mut chat, "Hello.");
     add_model_turn(&mut chat, "Welcome.");
     add_user_turn(&mut chat, "Tell me more.");
@@ -248,24 +244,18 @@ fn a_participant_s_display_name_speaks_for_it_wherever_its_name_did() {
         map(json!({"display_name": "Nyx", "description": "Her.", "greetings": ["{{char}} waves at {{user}}."]}));
     config.create_item(Kind::Character, None, "Nyx (2)", &values).unwrap();
     let mut chat = chat(&mut config, koboldcpp::KEY, None);
-    set_instruct_value(&chat, &mut config, "include_names", json!("past_participants"));
     let select =
         |persona: &str| settings_patch!(persona: Some(persona.to_owned()), character: Some("Nyx (2)".to_owned()));
     chat.update_settings(&mut config, &select("Ada (work)")).unwrap();
     transcript::add_turn(&mut chat, |chat| chat::Message::human(chat, &config, "Hi.".to_owned()));
-    transcript::add_turn(&mut chat, |chat| {
-        let mut message = chat::Message::human(chat, &config, "Hello.".to_owned());
-        message.participant = "Bea".into();
-        message
-    });
     chat.update_settings(&mut config, &select("Ada (home)")).unwrap();
     let speakers: Vec<&str> = chat.turns.iter().map(|turn| &*turn.active().participant).collect();
-    assert_eq!(speakers, ["Nyx", "Ada", "Bea"], "each message recorded the display name it was spoken under");
+    assert_eq!(speakers, ["Nyx", "Ada"], "each message recorded the display name it was spoken under");
     let inputs = Inputs::freeze(&chat, &config).unwrap();
     assert_eq!((inputs.persona.as_str(), inputs.character.as_str()), ("Ada", "Nyx"));
     assert_eq!(chat.text_completions_stop_sequences(&config).unwrap(), ["User:", "Assistant:", "System:", "\nAda:"]);
-    let expected = "About Ada: Calm.Assistant:\nNyx waves at Ada.\n\nUser:\nHi.\n\nUser:\nBea: Hello.\n\nAssistant:\n";
-    assert_eq!(render(&chat, &config), expected, "the same display name is one speaker for past participants");
+    let expected = "About Ada: Calm.Assistant:\nNyx waves at Ada.\n\nUser:\nHi.\n\nAssistant:\n";
+    assert_eq!(render(&chat, &config), expected, "the display names fill the row prefix and the greeting");
 }
 
 #[test]

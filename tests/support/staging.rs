@@ -56,7 +56,6 @@ pub fn stage_instruct(runtime: &Runtime, values: Value) {
         "stop_sequence": "",
         "sequences_as_stop_strings": true,
         "wrap_sequences_with_newlines": false,
-        "include_names": "never",
         "system_uses_user_format": false,
         "user_prefix": "User:\n",
         "user_suffix": "\n\n",

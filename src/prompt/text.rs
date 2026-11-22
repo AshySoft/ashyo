@@ -3,7 +3,7 @@ use std::borrow::Cow;
 use super::placement::arrange_items;
 use super::{Candidate, CandidateKind, Inputs, Role};
 use crate::chat::SYSTEM_NAME;
-use crate::config::{ContextSection, IncludeNames, InstructTemplate};
+use crate::config::{ContextSection, InstructTemplate};
 use crate::text::{WHITESPACE, trim_whitespace};
 
 pub(super) struct RowUnit<'a> {
@@ -129,16 +129,7 @@ impl InstructTemplate {
             prefix.push_str(prefix_sequence);
             prefix.push_str(self.separator());
         }
-        if matches!(item.role, Role::User | Role::Assistant)
-            && match self.include_names {
-                IncludeNames::Always => true,
-                IncludeNames::PastParticipants => {
-                    item.participant.is_some_and(|participant| participant != inputs.speaker_name(item.role, None))
-                }
-                IncludeNames::Never => false,
-            }
-            && !name.is_empty()
-        {
+        if matches!(item.role, Role::User | Role::Assistant) && self.include_names && !name.is_empty() {
             prefix.push_str(name);
             prefix.push_str(": ");
         }
@@ -229,7 +220,7 @@ impl InstructTemplate {
             out.push_str(&self.reasoning_prefix);
             out.push_str(&self.reasoning_suffix);
         }
-        if self.include_names == IncludeNames::Always && !name.is_empty() {
+        if self.include_names && !name.is_empty() {
             out.push_str(name_separator);
             out.push_str(name);
             out.push_str(": ");

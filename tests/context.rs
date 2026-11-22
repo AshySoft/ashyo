@@ -326,7 +326,7 @@ fn the_estimate_stays_within_a_token_per_entry_of_the_rendered_prompt_under_each
     let cases: [Case; 11] = [
         ("the baseline", baseline(), json!({}), SYSTEM_PROMPT, standard),
         ("wrapped sequences", baseline(), json!({"wrap_sequences_with_newlines": true}), SYSTEM_PROMPT, standard),
-        ("names always included", baseline(), json!({"include_names": "always"}), SYSTEM_PROMPT, standard),
+        ("names included", baseline(), json!({"include_names": true}), SYSTEM_PROMPT, standard),
         ("a triggered filler message", baseline(), filler(), SYSTEM_PROMPT, greeting_first),
         ("an untriggered filler message", baseline(), filler(), SYSTEM_PROMPT, standard),
         ("a filler message in an empty chat", baseline(), filler(), SYSTEM_PROMPT, empty),

@@ -10,9 +10,9 @@ use super::item::Kind;
 use super::refusal::Number;
 use super::schema::{
     Character, CharacterFilter, ChatCompletionsSamplers, ChatSortBy, ColorScheme, ConnectionPreset, ContextRow,
-    ContextTemplate, GenerationType, Greeting, IncludeNames, InstructTemplate, LogLevel, LoreBook, LoreEntry,
-    LoreEntrySortBy, LorePosition, LoreRole, LoreSettings, Persona, PromptPostProcessing, Protocol, ReasoningEffort,
-    ReplyAlert, SelectiveLogic, StopSequence, SystemPrompt, TextCompletionsSamplers, Ui, Verbosity,
+    ContextTemplate, GenerationType, Greeting, InstructTemplate, LogLevel, LoreBook, LoreEntry, LoreEntrySortBy,
+    LorePosition, LoreRole, LoreSettings, Persona, PromptPostProcessing, Protocol, ReasoningEffort, ReplyAlert,
+    SelectiveLogic, StopSequence, SystemPrompt, TextCompletionsSamplers, Ui, Verbosity,
 };
 use super::value::{encode, out_of_range};
 use crate::json::plain;
@@ -198,7 +198,6 @@ macro_rules! choices {
 }
 
 choices! {
-    IncludeNames,
     PromptPostProcessing,
     ReasoningEffort,
     Verbosity,

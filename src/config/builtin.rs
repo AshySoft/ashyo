@@ -1,7 +1,7 @@
 use super::ProviderKey;
 use super::schema::{
-    Character, ContextRow, ContextSection, ContextTemplate, IncludeNames, InstructTemplate, Persona, Provider,
-    StopSequence, SystemPrompt, s,
+    Character, ContextRow, ContextSection, ContextTemplate, InstructTemplate, Persona, Provider, StopSequence,
+    SystemPrompt, s,
 };
 
 pub const DEFAULT_CONTEXT_TEMPLATE: &str = "Default";
@@ -41,7 +41,6 @@ fn stop(text: &str) -> StopSequence {
 pub fn instruct_templates() -> Vec<InstructTemplate> {
     vec![
         InstructTemplate {
-            include_names: IncludeNames::Never,
             user_prefix: s("User:\n"),
             user_suffix: s("\n\n"),
             assistant_prefix: s("Assistant:\n"),

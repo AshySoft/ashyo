@@ -26,15 +26,6 @@ pub enum Protocol {
 
 crate::labels!(Protocol);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, IntoStaticStr, VariantArray)]
-#[serde(rename_all = "snake_case")]
-pub enum IncludeNames {
-    Always,
-    Never,
-    #[strum(serialize = "Past participants")]
-    PastParticipants,
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, IntoStaticStr)]
 #[serde(rename_all = "snake_case")]
 pub enum ContextSection {
@@ -504,7 +495,7 @@ fields! {
         "Instruct template" {
             sequences_as_stop_strings: bool = true => Boolean,
             wrap_sequences_with_newlines: bool => Boolean "Wrap sequences in newlines",
-            include_names: IncludeNames = IncludeNames::PastParticipants => Enum,
+            include_names: bool => Boolean,
             system_uses_user_format: bool => Boolean "System uses the same format as user",
             user_prefix: String => Text,
             user_suffix: String => Text,

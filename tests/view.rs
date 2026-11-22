@@ -34,7 +34,7 @@ fn config_value() -> Value {
         "system_prompts": [{"name": "Neutral", "content": "Be brief."}],
         "context_templates": [{"name": "Story", "chat_start": "---",
                                "rows": [{"section": "character", "prefix": "C: "}]}],
-        "instruct_templates": [{"name": "Plain", "user_prefix": "U: ", "include_names": "always"}],
+        "instruct_templates": [{"name": "Plain", "user_prefix": "U: ", "include_names": true}],
         "personas": [{"name": "Ada", "description": "Me."}],
         "characters": [{"name": "Aria", "description": "Her.",
                         "greetings": ["Hi.", {"text": "Hello.", "enabled": false}]}],
