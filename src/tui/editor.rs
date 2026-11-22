@@ -289,23 +289,19 @@ impl Editor {
 
     pub fn row(&self, range: Range<usize>, cursor: bool) -> Line<'static> {
         let selection = self.selection().unwrap_or(0..0);
-        let reversed = Style::new().add_modifier(Modifier::REVERSED);
-        let selected = Style::new().bg(P.selection);
+        let underline = Style::new().add_modifier(Modifier::UNDERLINED);
         let shared = self.shared();
         let mut spans: Vec<Span<'static>> = Vec::new();
         for (cell, _) in self.cells(range.clone()) {
-            let style = if cursor && cell.start == self.cursor && !(shared && self.ends) {
-                reversed
-            } else if selection.contains(&cell.start) {
-                selected
-            } else {
-                Style::new()
-            };
+            let mut style = Style { bg: selection.contains(&cell.start).then_some(P.selection), ..Style::new() };
+            if cursor && cell.start == self.cursor && !(shared && self.ends) {
+                style = style.patch(underline);
+            }
             let glyph = if self.secret { "•" } else { &self.text[cell] };
             spans.push(Span::styled(glyph.to_owned(), style));
         }
         if cursor && self.cursor == range.end && (self.ends || !shared) {
-            spans.push(Span::styled(" ", reversed));
+            spans.push(Span::styled(" ", underline));
         }
         Line::from(spans)
     }

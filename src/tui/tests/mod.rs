@@ -625,7 +625,7 @@ fn search_row(app: &mut App, columns: u16) -> String {
             selected = !selected;
             shown.push(if selected { '{' } else { '}' });
         }
-        if cell.modifier.contains(Modifier::REVERSED) {
+        if cell.modifier.contains(Modifier::UNDERLINED) {
             shown.push('|');
         }
         shown.push_str(cell.symbol());

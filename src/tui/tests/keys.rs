@@ -41,6 +41,24 @@ fn a_secret_editor_wraps_its_bullets_past_any_space_and_moves_on_the_rows_it_dra
     assert_eq!((secret.cursor_row(6), drawn(&secret, 6)), (0, vec!["•••••• ".to_owned(), "•••".to_owned()]));
 }
 
+fn styled(editor: &Editor, width: usize) -> Vec<Style> {
+    editor.layout(width).into_iter().flat_map(|range| editor.row(range, true).spans).map(|span| span.style).collect()
+}
+
+#[test]
+fn a_secret_editor_underlines_the_bullet_at_its_cursor_over_the_selection_and_the_pad_column_when_it_ends_a_row() {
+    let mut secret = Editor::new("abcd").masked(true);
+    secret.set_width(3);
+    for _ in 0..2 {
+        secret.handle_key(KeyEvent::new(KeyCode::Left, KeyModifiers::SHIFT));
+    }
+    let (plain, under, lit) =
+        (Style::new(), Style::new().add_modifier(Modifier::UNDERLINED), Style::new().bg(P.selection));
+    assert_eq!(styled(&secret, 3), [plain, plain, lit.patch(under), lit], "on c, d selected on the next row");
+    secret.handle_key(key(KeyCode::End));
+    assert_eq!(styled(&secret, 3), [plain, plain, plain, under, plain], "past c, not on the d sharing its place");
+}
+
 #[test]
 fn alt_enter_breaks_a_line_and_enter_with_two_modifiers_breaks_none() {
     let (shift, control, alt) = (KeyModifiers::SHIFT, KeyModifiers::CONTROL, KeyModifiers::ALT);
@@ -302,9 +320,9 @@ fn a_search_is_edited_at_its_cursor() {
         (KeyCode::Backspace, alt, "🔍 one |"),
         (KeyCode::Char('a'), none, "🔍 one a|"),
         (KeyCode::End, none, "🔍 one a|"),
-        (KeyCode::Left, shift, "🔍 one |a"),
-        (KeyCode::Left, shift, "🔍 one| {a}"),
-        (KeyCode::Right, shift, "🔍 one |a"),
+        (KeyCode::Left, shift, "🔍 one {|a}"),
+        (KeyCode::Left, shift, "🔍 one{| a}"),
+        (KeyCode::Right, shift, "🔍 one {|a}"),
         (KeyCode::Char('X'), shift, "🔍 one X|"),
         (KeyCode::Char('a'), control, "🔍 {one X}|"),
         (KeyCode::Char('b'), none, "🔍 b|"),

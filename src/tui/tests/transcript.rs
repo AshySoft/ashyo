@@ -101,8 +101,18 @@ fn an_argument_hint_and_the_cursor_after_a_full_row_stay_on_the_composers_shadow
         replace(&mut app, &"a".repeat(letters));
         let buffer = draw(&mut app, 30, 20);
         let cell = &buffer[(x, app.layout.text_top() + y)];
-        assert_eq!((cell.modifier, cell.bg), (Modifier::REVERSED, P.shadow), "{letters} letters");
+        assert_eq!((cell.modifier, cell.fg, cell.bg), (Modifier::UNDERLINED, P.text, P.shadow), "{letters} letters");
     }
+}
+
+#[test]
+fn the_composers_cursor_dims_with_its_text_under_a_box() {
+    let mut app = composing("");
+    command(&mut app, "/settings");
+    app.composer.editor.set("hi".to_owned(), 1);
+    let buffer = draw(&mut app, 80, 24);
+    let cell = &buffer[(4, app.layout.text_top())];
+    assert_eq!((cell.symbol(), cell.modifier, cell.fg), ("i", Modifier::UNDERLINED, dim(P.text, P.text)));
 }
 
 #[test]
@@ -1857,7 +1867,7 @@ fn the_edit_fields_cursor_after_a_full_row_sits_in_the_right_space_and_nothing_e
     let buffer = draw(&mut app, 30, 24);
     let y = row_of(&buffer, "aaaa");
     let reach = |y: u16| (buffer[(27, y)].symbol().to_owned(), buffer[(27, y)].modifier);
-    let (cursor, plain) = ((" ".to_owned(), Modifier::REVERSED), (" ".to_owned(), Modifier::empty()));
+    let (cursor, plain) = ((" ".to_owned(), Modifier::UNDERLINED), (" ".to_owned(), Modifier::empty()));
     assert_eq!([reach(y), reach(y + 1)], [cursor, plain], "the cursor reaches the right space, the hint stays cut");
 }
 
