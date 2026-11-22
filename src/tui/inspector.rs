@@ -201,16 +201,19 @@ impl Itemization {
 
     fn breakdown(&self, prompt: &ItemizedPrompt, width: usize, lines: &mut Vec<Line<'static>>) -> Vec<usize> {
         let (width, pad) = (width.saturating_sub(usize::from(2 * PAD)), " ".repeat(usize::from(PAD)));
+        let open = |index| self.expanded.get(index).copied().unwrap_or(false);
+        let rows: Vec<_> = (prompt.items.iter().enumerate())
+            .map(|(index, item)| {
+                let estimate = match item.candidate.estimate.value {
+                    Some(value) => format::count(value.max(0) as usize, "token"),
+                    None => "—".to_owned(),
+                };
+                (format!("{} {}", if open(index) { "▼" } else { "▶" }, item.presentation.header), estimate)
+            })
+            .collect();
         let mut headers = Vec::new();
-        for (index, item) in prompt.items.iter().enumerate() {
-            let open = self.expanded.get(index).copied().unwrap_or(false);
-            let estimate = match item.candidate.estimate.value {
-                Some(value) => format::count(value.max(0) as usize, "token"),
-                None => "—".to_owned(),
-            };
-            let content = &item.candidate.content;
-            let toggle = if open { "▼" } else { "▶" };
-            let title = format!("{toggle} {}", item.presentation.header);
+        for (index, (item, (title, estimate))) in prompt.items.iter().zip(rows).enumerate() {
+            let (open, content) = (open(index), &item.candidate.content);
             let title = format!("{} ", format::truncate(&title, width.saturating_sub(format::width(&estimate) + 1)));
             let room = width.saturating_sub(format::width(&title) + 1 + format::width(&estimate));
             let preview = if open { String::new() } else { format::truncate(&content.replace('\n', " "), room) };
@@ -414,10 +417,9 @@ fn overview(prompt: &ItemizedPrompt, width: usize) -> Vec<Line<'static>> {
     if let Some(budget) = &prompt.budget {
         let rows = budget.rows();
         for (index, budget_row) in rows.iter().enumerate() {
-            let value = budget_row.value.to_string();
             let value = match budget_row.of {
-                Some(of) => format!("{value} of {of}"),
-                None => value,
+                Some(of) => format!("{} of {of}", budget_row.value),
+                None => budget_row.value.to_string(),
             };
             let last = index + 1 == rows.len();
             lines.extend(row(budget_row.label, value).into_iter().map(|line| if last { bolded(line) } else { line }));
