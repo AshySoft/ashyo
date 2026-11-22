@@ -1416,7 +1416,9 @@ impl App {
 
     pub fn drain_events(&mut self) {
         let mut handled = false;
-        while let Some(event) = self.deferred.pop_front().or_else(|| self.events.try_recv().ok()) {
+        while !(handled && self.framed.is_some() && self.held_until().is_none())
+            && let Some(event) = self.deferred.pop_front().or_else(|| self.events.try_recv().ok())
+        {
             self.handle_event(event);
             handled = true;
         }

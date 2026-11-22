@@ -728,6 +728,24 @@ fn a_replys_deltas_replace_the_waiting_line_and_its_time_reads_in_minutes() {
 }
 
 #[test]
+fn a_frame_falling_due_while_keys_queue_ends_the_drain_so_the_screen_draws() {
+    let (mut app, events) = start();
+    new_chat(&mut app);
+    app.tick();
+    let typed = |text: &str| {
+        let keys = text.chars().map(|c| StreamEvent::Terminal(Ok(Event::Key(key(KeyCode::Char(c))))));
+        keys.for_each(|key| events.send(key).unwrap());
+    };
+    typed("ab");
+    app.drain_events();
+    assert_eq!(composer(&app), "ab", "within the frame every key is handled");
+    typed("cd");
+    advance(16);
+    app.drain_events();
+    assert_eq!(composer(&app), "abc", "a due frame draws before the next key");
+}
+
+#[test]
 fn a_wake_within_16_ms_of_a_frame_is_held_to_its_16_ms_mark_and_one_at_the_mark_draws_at_once() {
     let (mut app, _events) = start();
     app.tick();
