@@ -3375,8 +3375,9 @@ fn the_search_line_closes_with_the_chat_it_searches_and_what_shows_next_takes_th
         let error = Error::NotLoaded { chat: "Hello".to_owned(), source: Box::new(Error::ChatNotLoaded) };
         app.handle_event(StreamEvent::LoadFailed { chat_id: id, error });
         type_text(&mut app, "x");
-        let typed = if parked { composer(&app).to_owned() } else { picker(&mut app).search.text().to_owned() };
-        assert!(app.search.is_none() && typed == "x", "parked: {parked}");
+        let picked = matches!(app.boxes.last(), Some(Surface::Picker(_)));
+        let typed = if parked { "x" } else { "" };
+        assert!(app.search.is_none() && (picked, composer(&app)) == (!parked, typed), "parked: {parked}");
     }
 }
 

@@ -55,7 +55,7 @@ pub const SEND: &str = "/send";
 const NUMBERS: &str = "<n,n-m>";
 
 pub const COMMANDS: &[Command] = &[
-    Command::text(MODEL, "[<id>]", "Open the model picker, or switch straight to one model for later turns"),
+    Command::bare(MODEL, "Open the model picker").in_chat(),
     Command::text(RENAME, "<title>", "Rename the chat"),
     Command::bare(NEW, "Start a new chat, leaving this one as it is"),
     Command::text(FORK, "[<n>]", "Copy this chat into a new one").held(Chat::busy),

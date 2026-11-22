@@ -197,10 +197,7 @@ fn unmarked(app: &mut App) -> Vec<String> {
 }
 
 fn place(app: &mut App) -> (usize, usize) {
-    match app.boxes.last_mut() {
-        Some(Surface::Picker(picker)) => (picker.cursor, picker.offset),
-        _ => (box_list(app).cursor, box_list(app).offset),
-    }
+    (box_list(app).cursor, box_list(app).offset)
 }
 
 fn narrowed(app: &mut App, word: &str) -> Vec<String> {
@@ -208,39 +205,6 @@ fn narrowed(app: &mut App, word: &str) -> Vec<String> {
     let rows = unmarked(app);
     press(app, &[KeyCode::Esc]);
     rows
-}
-
-fn assert_an_edit_at_its_start_narrows(app: &mut App, word: &str) {
-    type_text(app, &format!("x{word}"));
-    let nothing = unmarked(app);
-    press(app, &[KeyCode::Home, KeyCode::Delete]);
-    assert_eq!(search_row(app, 120), format!("🔍 |{word}"));
-    let edited = unmarked(app);
-    press(app, &[KeyCode::Esc]);
-    assert_eq!(narrowed(app, word), edited, "as typing it narrows");
-    assert_ne!(edited, nothing);
-}
-
-fn assert_the_arrows_move_the_rows_and_leave_the_search(app: &mut App, word: &str) {
-    type_text(app, word);
-    press(app, &[KeyCode::Up; 50]);
-    press(app, &[KeyCode::Left]);
-    let held = format!("🔍 {}|{}", &word[..word.len() - 1], &word[word.len() - 1..]);
-    assert_eq!((place(app).0, search_row(app, 120)), (0, held.clone()), "up moves the rows");
-    for code in [KeyCode::Down, KeyCode::PageDown, KeyCode::PageUp, KeyCode::Up] {
-        let before = place(app);
-        press(app, &[code]);
-        assert_eq!((search_row(app, 120), place(app) == before), (held.clone(), false), "{code:?}");
-    }
-}
-
-fn searched_picker() -> App {
-    let (mut app, _events) = start();
-    for n in 0..20 {
-        saved_chat(&app, &format!("Tea {n}"));
-    }
-    ctrl(&mut app, 's');
-    app
 }
 
 fn searched_model_list() -> App {
@@ -256,22 +220,24 @@ fn searched_model_list() -> App {
 }
 
 #[test]
-fn an_edit_at_the_start_of_the_pickers_search_narrows_its_rows() {
-    assert_an_edit_at_its_start_narrows(&mut searched_picker(), "tea");
-}
-
-#[test]
 fn an_edit_at_the_start_of_a_settings_lists_search_narrows_its_rows() {
-    assert_an_edit_at_its_start_narrows(&mut searched_model_list(), "model");
+    let mut app = searched_model_list();
+    type_text(&mut app, "xmodel");
+    let nothing = unmarked(&mut app);
+    press(&mut app, &[KeyCode::Home, KeyCode::Delete]);
+    assert_eq!(search_row(&mut app, 120), "🔍 |model");
+    let edited = unmarked(&mut app);
+    press(&mut app, &[KeyCode::Esc]);
+    assert_eq!(narrowed(&mut app, "model"), edited, "as typing it narrows");
+    assert_ne!(edited, nothing);
 }
 
 #[test]
 fn ctrl_v_reads_no_clipboard_into_a_search() {
-    for mut app in [searched_picker(), searched_model_list()] {
-        let all = unmarked(&mut app);
-        ctrl(&mut app, 'v');
-        assert_eq!((unmarked(&mut app), app.capture.clone()), (all, None));
-    }
+    let mut app = searched_model_list();
+    let all = unmarked(&mut app);
+    ctrl(&mut app, 'v');
+    assert_eq!((unmarked(&mut app), app.capture.clone()), (all, None));
 }
 
 #[test]
@@ -284,26 +250,23 @@ fn a_terminal_paste_narrows_a_settings_lists_search_as_typing_it_would() {
 }
 
 #[test]
-fn no_paste_reaches_the_pickers_search() {
-    let mut app = searched_picker();
-    let all = unmarked(&mut app);
-    app.handle_input(Event::Paste("tea".to_owned()));
-    assert_eq!(unmarked(&mut app), all);
-}
-
-#[test]
-fn the_arrows_move_the_pickers_rows_and_leave_its_search() {
-    assert_the_arrows_move_the_rows_and_leave_the_search(&mut searched_picker(), "tea");
-}
-
-#[test]
 fn the_arrows_move_a_settings_lists_rows_and_leave_its_search() {
-    assert_the_arrows_move_the_rows_and_leave_the_search(&mut searched_model_list(), "model");
+    let mut app = searched_model_list();
+    type_text(&mut app, "model");
+    press(&mut app, &[KeyCode::Up; 50]);
+    press(&mut app, &[KeyCode::Left]);
+    let held = "🔍 mode|l".to_owned();
+    assert_eq!((place(&mut app).0, search_row(&mut app, 120)), (0, held.clone()), "up moves the rows");
+    for code in [KeyCode::Down, KeyCode::PageDown, KeyCode::PageUp, KeyCode::Up] {
+        let before = place(&mut app);
+        press(&mut app, &[code]);
+        assert_eq!((search_row(&mut app, 120), place(&mut app) == before), (held.clone(), false), "{code:?}");
+    }
 }
 
 #[test]
 fn a_search_is_edited_at_its_cursor() {
-    let mut app = searched_picker();
+    let mut app = searched_model_list();
     let (none, control, alt, shift) =
         (KeyModifiers::NONE, KeyModifiers::CONTROL, KeyModifiers::ALT, KeyModifiers::SHIFT);
     type_text(&mut app, "one two three");
@@ -336,7 +299,7 @@ fn a_search_is_edited_at_its_cursor() {
 }
 
 fn long_search() -> (App, String, String) {
-    let mut app = searched_picker();
+    let mut app = searched_model_list();
     let long = "one two three four five six seven eight nine ten ".repeat(4);
     type_text(&mut app, long.trim_end());
     let end = search_row(&mut app, 120);
@@ -385,7 +348,11 @@ fn a_terminal_too_small_shows_the_notice_and_holds_keys() {
 
 #[test]
 fn the_wheel_scrolls_the_picker_bringing_its_highlight() {
-    let mut app = searched_picker();
+    let (mut app, _events) = start();
+    for n in 0..20 {
+        saved_chat(&app, &format!("Tea {n}"));
+    }
+    ctrl(&mut app, 's');
     draw(&mut app, 80, 24);
     let window = app.box_content();
     mouse(&mut app, MouseEventKind::ScrollDown, window.x, window.y);

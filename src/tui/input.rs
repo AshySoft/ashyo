@@ -4,7 +4,6 @@ use ashyo::chat::INPUT_LIMIT;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use log::warn;
 use ratatui::layout::{Position, Rect};
-use serde_json::Value;
 
 use super::app::{Action, App, Capture, Command, Drag, End, Failure, Focus, Outcome, Selection};
 use super::board::Board;
@@ -586,9 +585,7 @@ impl App {
                 }
                 NEW => self.command(Action::CreateChat),
                 CLOSE => self.command(Action::CloseChat),
-                MODEL if argument.is_empty() => self.command(Action::PickModel(Target::Connection("model"))),
-                MODEL if argument.split_whitespace().nth(1).is_some() => usage("/model <id>"),
-                MODEL => self.command(Action::Set(Target::Connection("model"), Value::String(argument.to_owned()))),
+                MODEL => self.command(Action::PickModel(Target::Connection("model"))),
                 DELETE | HIDE | UNHIDE | MOVE => self.by_number(name, argument),
                 FORK => self.fork(argument),
                 INSPECT => {

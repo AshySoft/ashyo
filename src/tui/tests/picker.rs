@@ -700,67 +700,27 @@ fn the_pickers_rule_is_stepped_over() {
 }
 
 #[test]
-fn a_click_on_a_chat_under_the_search_highlights_it_but_not_on_the_rule_or_under_a_popup() {
+fn a_click_on_a_chat_highlights_it_but_not_on_the_rule_or_under_a_popup() {
     let Pinned { mut app, .. } = pinned();
-    type_text(&mut app, "tea");
     let at = picker_box(&mut app).1.iter().position(|row| row == " Tea party").unwrap() as u16;
     let y = app.box_content().y + at;
-    press(&mut app, &[KeyCode::Tab]);
+    press(&mut app, &[KeyCode::Down, KeyCode::Tab]);
     click(&mut app, 20, y);
-    assert_eq!(picker(&mut app).cursor, 0, "the actions menu takes no click");
+    assert_eq!(picker(&mut app).cursor, 1, "the actions menu takes no click");
     press(&mut app, &[KeyCode::Esc]);
     click(&mut app, 20, y);
     click(&mut app, 20, y - 1);
-    assert_eq!(picker(&mut app).cursor, 2, "the rule takes no click");
+    assert_eq!(picker(&mut app).cursor, 3, "the rule takes no click");
 }
 
 #[test]
-fn a_pickers_search_narrows_ignoring_case_and_keeps_the_highlight_on_its_chat() {
-    let Pinned { mut app, .. } = pinned();
-    press(&mut app, &[KeyCode::Down]);
-    type_text(&mut app, "tea");
-    assert_eq!(picker_rows(&mut app), ["Garden tea", "─", "Tea party", "Tea party"]);
-    assert_eq!(picker(&mut app).chosen().unwrap().label, "Garden tea");
-    assert_eq!(
-        (footer(&mut app), search_row(&mut app, 120)),
-        ("enter: open, esc: clear".to_owned(), "🔍 tea|".to_owned())
-    );
-    assert_eq!(picker_box(&mut app).1[1..3], ["»Garden tea".to_owned(), format!(" {}", "─".repeat(84))]);
-}
-
-#[test]
-fn a_pickers_search_matching_nothing_says_so() {
-    let Pinned { mut app, .. } = pinned();
-    type_text(&mut app, "tea x");
-    assert!(picker_rows(&mut app).is_empty());
-    assert_eq!(footer(&mut app), "esc: clear");
-    assert_eq!(picker_box(&mut app).1[1], " No matches for \"tea x\".");
-}
-
-#[test]
-fn backspace_widens_a_pickers_search() {
-    let Pinned { mut app, .. } = pinned();
-    type_text(&mut app, "tea x");
-    press(&mut app, &[KeyCode::Backspace, KeyCode::Backspace]);
-    assert_eq!(picker_rows(&mut app).len(), 4);
-}
-
-#[test]
-fn esc_clears_a_pickers_search_first_and_its_row_goes() {
+fn typed_letters_narrow_nothing_in_the_picker_and_esc_closes_it() {
     let Pinned { mut app, unnamed, .. } = pinned();
     type_text(&mut app, "tea");
+    assert_eq!(picker_rows(&mut app), [unnamed.as_str(), "Garden tea", "─", "Tea party", "Picnic", "Tea party"]);
+    assert_eq!(picker_box(&mut app).1[0], format!("»{unnamed}"), "no search row");
     press(&mut app, &[KeyCode::Esc]);
-    assert!(picker(&mut app).search.is_empty() && picker_rows(&mut app).len() == 6);
-    assert_eq!(picker_box(&mut app).1[0], format!(" {unnamed}"));
-}
-
-#[test]
-fn a_pickers_search_has_no_undo() {
-    let Pinned { mut app, .. } = pinned();
-    type_text(&mut app, "picn");
-    press(&mut app, &[KeyCode::Backspace]);
-    ctrl(&mut app, 'z');
-    assert_eq!(picker(&mut app).search.text(), "pic");
+    assert!(app.boxes.is_empty());
 }
 
 #[test]
@@ -789,13 +749,12 @@ fn tab_opens_a_menu_of_the_chats_actions_that_owns_the_keys() {
     press(&mut app, &[KeyCode::Tab]);
     let acts = ["Details", "Rename", EXPORT, "Delete"].map(str::to_owned).to_vec();
     assert_eq!((asked(&app), footer(&mut app)), ((None, None, acts), "↑↓: move, enter: choose, esc: back".to_owned()));
-    type_text(&mut app, "x");
-    press(&mut app, &[KeyCode::Down, KeyCode::Down, KeyCode::Down, KeyCode::Down]);
-    assert_eq!(picker(&mut app).search.text(), "");
     draw(&mut app, 80, 12);
     let ((cursor, offset), window) = ((picker(&mut app).cursor, picker(&mut app).offset), app.box_content());
+    press(&mut app, &[KeyCode::Down, KeyCode::Down, KeyCode::Down, KeyCode::Down]);
     mouse(&mut app, MouseEventKind::ScrollDown, window.x, window.y);
-    assert_eq!((picker(&mut app).cursor, picker(&mut app).offset), (cursor, offset), "the wheel does nothing");
+    let unmoved = (picker(&mut app).cursor, picker(&mut app).offset);
+    assert_eq!(unmoved, (cursor, offset), "the arrows and the wheel do nothing");
 }
 
 #[test]
@@ -970,7 +929,7 @@ fn renaming() -> Renaming {
     let default = shown_chat(&app).name.clone();
     ctrl(&mut app, 's');
     app.runtime.wait_idle();
-    type_text(&mut app, "t");
+    press(&mut app, &[KeyCode::Down, KeyCode::Down, KeyCode::Down]);
     run_act(&mut app, "Rename");
     Renaming { app, tea, default }
 }
@@ -1004,7 +963,7 @@ fn an_empty_name_is_refused_and_the_field_stays_open() {
 }
 
 #[test]
-fn a_renamed_chat_stays_in_its_place_with_the_highlight_on_it_and_the_search_cleared() {
+fn a_renamed_chat_stays_in_its_place_with_the_highlight_on_it() {
     let Renaming { mut app, tea, default } = renaming();
     erase(&mut app);
     submit(&mut app, "Iced  coffee");
@@ -1097,15 +1056,13 @@ fn a_sort_is_saved() {
 }
 
 #[test]
-fn the_sort_wraps_even_with_a_search_typed() {
-    let (mut app, _) = by_name_ascending();
-    type_text(&mut app, "a");
+fn the_sort_wraps() {
+    let (mut app, unnamed) = by_name_ascending();
     for key in ['s', 's', '>'] {
         alt(&mut app, key);
     }
     assert_eq!(picker_box(&mut app).0, "Chats — Modified ↓");
-    assert_eq!(picker_rows(&mut app), ["gamma", "Alpha", "beta"]);
-    assert_eq!(picker(&mut app).search.text(), "a");
+    assert_eq!(picker_rows(&mut app), [unnamed.as_str(), "─", "gamma", "Alpha", "beta"]);
 }
 
 #[test]
@@ -1239,20 +1196,12 @@ fn the_model_command_is_kept_in_the_history_and_the_chord_is_not() {
 }
 
 #[test]
-fn a_model_command_with_an_id_sets_it_outright() {
+fn a_model_command_with_an_argument_is_refused() {
     let mut app = model_dialog();
     press(&mut app, &[KeyCode::Esc]);
-    command(&mut app, "/model some/unlisted-model");
-    assert!(app.boxes.is_empty() && composer(&app).is_empty());
-    assert_eq!(chat_model(&app), Some("some/unlisted-model"));
-}
-
-#[test]
-fn a_model_command_with_two_words_is_refused() {
-    let mut app = model_dialog();
-    press(&mut app, &[KeyCode::Esc]);
-    command(&mut app, "/model two words");
-    assert_eq!(refused(&mut app).as_deref(), Some("usage: /model <id>"));
+    command(&mut app, "/model some/id");
+    assert_eq!(refused(&mut app).as_deref(), Some("usage: /model"));
+    assert!(app.boxes.is_empty() && chat_model(&app) == Some("test/model-3"));
 }
 
 fn priced_dialog() -> App {

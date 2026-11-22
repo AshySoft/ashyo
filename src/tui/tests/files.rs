@@ -462,15 +462,10 @@ fn a_chat_export_suggests_the_chats_label_and_writes_where_the_dialog_points() {
     assert_eq!(exported(&app, &written), [(dialog("exports").join("Tea party.json"), shared)]);
 }
 
-fn transcripts_picker() -> App {
+fn transcripts() -> App {
     unsafe { std::env::set_var("HOME", dialog("transcripts")) };
     let (mut app, _events) = launch();
     recording(&mut app);
-    app
-}
-
-fn transcripts() -> App {
-    let mut app = transcripts_picker();
     alt(&mut app, 'i');
     settle(&mut app);
     app
@@ -511,14 +506,10 @@ fn several_imported_chats_highlight_the_first() {
 }
 
 #[test]
-fn an_import_lands_past_a_search_and_opens_nothing() {
-    let mut app = transcripts_picker();
-    type_text(&mut app, "tea");
-    alt(&mut app, 'i');
-    settle(&mut app);
+fn an_import_opens_nothing() {
+    let mut app = transcripts();
     assert_eq!(imported(&mut app, 2), Some(Report::Notice("Imported 1 message.".to_owned())));
-    assert!(picker(&mut app).search.is_empty() && picker(&mut app).chosen().unwrap().label == "one", "past a search");
-    assert!(app.chat().is_none(), "nothing opens");
+    assert!(picker(&mut app).chosen().unwrap().label == "one" && app.chat().is_none());
 }
 
 #[test]

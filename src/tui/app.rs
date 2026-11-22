@@ -717,7 +717,7 @@ impl App {
                     chat.name.clone_from(&renamed);
                 }
                 if let Some(Surface::Picker(picker)) = self.boxes.last_mut() {
-                    picker.renamed(&renamed);
+                    picker.mode = super::picker::Mode::Rows;
                 }
             }
             Action::DeleteChat(id) => {
@@ -1626,7 +1626,7 @@ impl App {
         self.boxes.remove(at);
         self.refresh();
         if let (Some(Surface::Picker(picker)), Some(first)) = (self.boxes.last_mut(), imported.chats.first()) {
-            picker.highlight(first);
+            picker.place(Some(first));
         }
         let notice = match (imported.chats.len(), imported.messages) {
             (1, 1) => "Imported 1 message.".to_owned(),
