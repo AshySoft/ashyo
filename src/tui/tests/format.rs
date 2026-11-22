@@ -228,33 +228,70 @@ fn a_rendering_takes_one_line_as_its_whole_list_holds_it() {
 #[test]
 fn markup_nested_past_the_nesting_limit_renders_the_words_it_renders_shallow() {
     let inner = r#"[label](http://x.y) ![](http://x.y/i.png) ![alt](http://x.y/i.png) [a b c](u) ~~x y~~"#;
-    let lines = |text: &str, flags: Flags| {
-        let mut rendering = Rendering::new(flags, Style::new());
-        rendering.update(text, Style::new(), flags, false);
-        rendering.lines().iter().map(|line| line.text()).collect::<Vec<_>>()
-    };
     let depth = NESTING + 1;
-    let flags = Flags { code: false, scheme: ColorScheme::AshyoDark };
-    let [shallow] = &lines(inner, flags)[..] else {
+    let [shallow] = &lines_of(inner, false)[..] else {
         panic!("the markup renders one line");
     };
     let nested = format!("{}{inner}{}", "*a ".repeat(depth), " a*".repeat(depth));
     let shown = format!("{}{shallow}{}", "a ".repeat(depth), " a".repeat(depth));
-    assert_eq!(lines(&nested, flags), [shown]);
+    assert_eq!(lines_of(&nested, false), [shown]);
 }
 
 #[test]
 fn an_unfinished_link_streams_as_its_text_alone() {
-    let flags = Flags { code: true, scheme: ColorScheme::AshyoDark };
     for (text, shown) in [
         ("She nods. [OOC: let us pause", "She nods. OOC: let us pause"),
         ("See [the docs](https://exa", "See the docs"),
     ] {
-        let mut rendering = Rendering::new(flags, Style::new());
-        rendering.update(text, Style::new(), flags, true);
-        let lines: Vec<String> = rendering.lines().iter().map(|line| line.text()).collect();
-        assert_eq!(lines, [shown], "{text:?}");
+        assert_eq!(lines_of(text, true), [shown], "{text:?}");
     }
+}
+
+fn lines_of(text: &str, streaming: bool) -> Vec<String> {
+    let flags = Flags { code: false, scheme: ColorScheme::AshyoDark };
+    let mut rendering = Rendering::new(flags, Style::new());
+    rendering.update(text, Style::new(), flags, streaming);
+    rendering.lines().iter().map(|line| line.text()).collect()
+}
+
+#[test]
+fn a_tag_on_a_line_of_its_own_hides_through_its_closing_line_leaving_no_blank() {
+    let text = "Hi.\n\n<thinking>\nA plan.\n\n<b>Bold</b>\n</thinking>\n\nBye.\n\n```\n<aside>\nCode.\n</aside>\n```";
+    assert_eq!(lines_of(text, false)[..7], ["Hi.", "", "Bye.", "", "<aside>", "Code.", "</aside>"]);
+    for (text, shown) in [
+        ("She smiles.\n<thinking>\nA plan.\n</thinking>\nHi.", &["She smiles.", "Hi."][..]),
+        ("- An item\n<thinking>\nA plan.\n</thinking>\nHi.", &["An item", "Hi."]),
+        ("> A quote\n<thinking>\nA plan.\n</thinking>\nHi.", &["A quote", "Hi."]),
+        ("# A head\n<thinking>\nA plan.\n</thinking>\nHi.", &["A head", "", "Hi."]),
+        ("Hi.\n<thinking>\nA plan.\n</thinking>", &["Hi."]),
+        ("<a>\n<a>\nA plan.\n</a />\n</A >\nHi.", &["Hi."]),
+        ("Hi.\n\n    <t>\nx\n      </t>\nB.", &["Hi.", "", "B."]),
+        ("1. A step\n\n    ```\n    <t>\n    x\n    </t>\n    ```", &["A step", "", "<t>", "x", "</t>"]),
+        ("  ~~~~\n<t>\n~~~\n</t>\n ~~~~~\n<t>\nx\n</t>\nB.", &["<t>", "~~~", "</t>", "", "B."]),
+        ("- <t>\n  x\n  </t>", &["<t>", "x", "</t>"]),
+        ("- ```\n<t>\nx\n</t>\nB.", &["", "", "B."]),
+        ("```\n```md\n<t>\nx\n</t>\n```\nAfter", &["```md", "<t>", "x", "</t>", "", "After"]),
+        ("> <t>\n> x\n> </t>", &["<t>", "x", "</t>"]),
+    ] {
+        assert_eq!(lines_of(text, false), shown, "{text:?}");
+    }
+}
+
+#[test]
+fn every_other_tag_renders_as_written() {
+    let text = "<div>HP 10</div> *She waves*\n\n<aside>\nOpen.\n</aside> after";
+    assert_eq!(lines_of(text, false), ["<div>HP 10</div> *She waves*", "", "<aside>", "Open.", "</aside> after"]);
+    assert_eq!(lines_of("<hr>\nAfter.", true), ["<hr>", "", "After."], "a void tag opens nothing");
+    assert_eq!(lines_of("<note / >\nAfter.", true), ["<note / >", "", "After."], "nor does a self-closing one");
+}
+
+#[test]
+fn an_unclosed_tag_line_hides_the_rest_while_streaming_and_nothing_once_finished() {
+    let text = "Hi.\n<thinking>\nStill going";
+    assert_eq!(lines_of(text, true), ["Hi."]);
+    assert_eq!(lines_of(text, false), ["Hi.", "<thinking>", "Still going"]);
+    assert_eq!(lines_of("Hi.\n<3 you so", true), ["Hi."], "a line starting with < waits for its newline");
+    assert_eq!(lines_of("Hi.\n<3 you\nso", true), ["Hi.", "<3 you", "so"], "and any other line shows at once");
 }
 
 #[test]
@@ -575,6 +612,28 @@ fn a_copied_tilde_block_keeps_its_fence_and_an_unclosed_one_is_closed() {
     assert_eq!(copied(tilde, "x = 1", "y = 2"), tilde);
     let unclosed = "Cut off.\n\n````rust extra\nlet a = 1;\nlet b = 2;";
     assert_eq!(copied(unclosed, "let a", "let b = 2;"), "````rust extra\nlet a = 1;\nlet b = 2;\n````");
+}
+
+#[test]
+fn hidden_text_is_neither_found_nor_dragged_while_ctrl_c_copies_it() {
+    let said = "Hi.\n<thinking>\nA secret.\n</thinking>\nThere.\n\n<thinking>\nA secret.\n</thinking>\n\nBye.";
+    let (mut app, _events) = start();
+    reply_chat(&mut app, said);
+    let buffer = draw(&mut app, 40, 30);
+    let dragged = drag_copy(&mut app, reach(&buffer, "Hi.", false), reach(&buffer, "Bye.", true));
+    assert_eq!(dragged, "Hi.\nThere.\n\nBye.", "one newline between adjacent rows, two across a blank one");
+    to_transcript(&mut app);
+    ctrl(&mut app, 'c');
+    assert_eq!(app.output.pop(), Some(clipboard::copy(said)));
+    find(&mut app, "secret");
+    assert_eq!(shown_transcript(&app).matches.len(), 0);
+}
+
+#[test]
+fn a_drag_cuts_hidden_lines_inside_one_row_and_keeps_one_blank_line_around_them() {
+    let inside = "Hi `code\n<t>\nx\n</t>\nspan` there";
+    assert_eq!(copied(inside, "Hi code", "there"), "Hi `code\nspan` there");
+    assert_eq!(copied("Hi.\r\n\r\n<t>\r\nx\r\n</t>\r\n\r\nBye.", "Hi.", "Bye."), "Hi.\r\n\r\nBye.");
 }
 
 #[test]

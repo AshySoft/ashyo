@@ -1,3 +1,4 @@
+use std::ops::Range;
 use std::time::Duration;
 
 use ashyo::chat::INPUT_LIMIT;
@@ -52,8 +53,14 @@ fn byte_after(text: &str, column: usize) -> usize {
     text.len()
 }
 
-fn fenced(text: &str, fences: &[Fenced], from: usize, to: usize) -> Option<String> {
-    let mut said = text.get(from..to)?.to_owned();
+fn fenced(text: &str, (fences, hidden): (&[Fenced], &[Range<usize>]), from: usize, to: usize) -> Option<String> {
+    let (mut said, mut at) = (String::new(), from);
+    for hide in hidden.iter().filter(|hide| hide.start < to && from < hide.end) {
+        said.push_str(text.get(at..hide.start.max(at))?);
+        let (rest, blank) = (text.get(hide.end..)?, said.ends_with('\n') && said.lines().next_back() == Some(""));
+        at = text.len() - rest.strip_prefix('\n').or(rest.strip_prefix("\r\n")).filter(|_| blank).unwrap_or(rest).len();
+    }
+    said.push_str(text.get(at.min(to)..to)?);
     for fence in fences {
         let (open, code) = (fence.open.end, &fence.code);
         let starts = (open..=code.end).contains(&from);
@@ -280,7 +287,8 @@ impl App {
         }
         (slices.iter())
             .filter_map(|&(block, text, from, to)| {
-                fenced(&built[block].texts[text], &built[block].fences[text], from, to)
+                let rows = &built[block];
+                fenced(&rows.texts[text], (&rows.fences[text], &rows.hidden[text]), from, to)
             })
             .collect::<Vec<_>>()
             .join("\n\n")

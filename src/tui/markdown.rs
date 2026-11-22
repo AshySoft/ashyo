@@ -6,7 +6,10 @@ use std::sync::LazyLock;
 
 use ashyo::config::ColorScheme;
 use mdstream::adapters::pulldown::{PulldownAdapter, PulldownAdapterOptions};
-use mdstream::{BlockId, FootnotesMode, MdStream, Options, ReferenceDefinitionsMode, TerminatorOptions, Update};
+use mdstream::{
+    BlockId, FootnotesMode, MdStream, Options, ReferenceDefinitionsMode, TerminatorOptions, Update,
+    is_code_fence_closing_line, parse_code_fence_header,
+};
 use pulldown_cmark::{Alignment, CodeBlockKind, Event, Options as PulldownOptions, Parser, Tag, TagEnd};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::Span;
@@ -204,6 +207,45 @@ struct Normal {
     text: String,
     origin: Vec<usize>,
     cr: Option<usize>,
+    line: String,
+    first: Option<char>,
+    held: Vec<(char, usize)>,
+    hiding: Option<(String, usize)>,
+    fence: Option<(char, usize)>,
+    hidden: Vec<Range<usize>>,
+    unmatched: Vec<usize>,
+}
+
+const VOID: [&str; 14] =
+    ["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"];
+
+fn tag<'a>(line: &'a str, open: &str) -> Option<(&'a str, &'a str)> {
+    let tag = line.trim().strip_prefix(open)?.strip_suffix('>')?;
+    let name = tag.split([' ', '\t', '/']).next()?;
+    let valid = name.starts_with(|c: char| c.is_ascii_alphabetic())
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+    (valid && !tag.contains('>')).then_some((name, tag))
+}
+
+fn opening(line: &str) -> Option<&str> {
+    let (name, tag) = tag(line, "<")?;
+    let void = VOID.iter().any(|void| name.eq_ignore_ascii_case(void));
+    (!void && !tag.trim_end_matches([' ', '\t']).ends_with('/')).then_some(name)
+}
+
+fn unmatched(held: &[(char, usize)]) -> Vec<usize> {
+    let mut open: HashMap<String, Vec<usize>> = HashMap::new();
+    for line in held.split(|&(c, _)| c == '\n') {
+        let text: String = line.iter().map(|&(c, _)| c).collect();
+        if let (Some(name), Some(&(_, at))) = (opening(&text), line.first()) {
+            open.entry(name.to_ascii_lowercase()).or_default().push(at);
+        } else if let Some((name, _)) = tag(&text, "</") {
+            open.get_mut(&name.to_ascii_lowercase()).and_then(Vec::pop);
+        }
+    }
+    let mut unmatched: Vec<usize> = open.into_values().flatten().collect();
+    unmatched.sort_unstable();
+    unmatched
 }
 
 impl Normal {
@@ -227,11 +269,78 @@ impl Normal {
         if let Some(cr) = self.cr.take() {
             self.push('\n', cr);
         }
+        let line = self.take_line();
+        self.hide(&line);
+        if self.hiding.take().is_some() {
+            let opened = self.held.iter().position(|&(c, _)| c == '\n').expect("hiding opens at a newline");
+            let rest = self.held.split_off(opened + 1);
+            self.release();
+            self.unmatched = unmatched(&rest);
+            for (c, at) in rest {
+                self.push(c, at);
+            }
+            let line = self.take_line();
+            self.hide(&line);
+        }
+        self.release();
+    }
+
+    fn hide(&mut self, line: &str) {
+        let Some((name, depth)) = &mut self.hiding else {
+            return;
+        };
+        let same = |tag: Option<&str>| tag.is_some_and(|tag| tag.eq_ignore_ascii_case(name));
+        if same(opening(line)) {
+            *depth += 1;
+        } else if same(tag(line, "</").map(|(name, _)| name)) {
+            *depth -= 1;
+        }
+        if *depth == 0 {
+            self.hidden.push(self.held[0].1..usize::MAX);
+            self.held.clear();
+            self.hiding = None;
+        }
     }
 
     fn push(&mut self, c: char, at: usize) {
-        self.text.push(c);
-        self.origin.extend((0..c.len_utf8()).map(|i| at + i));
+        if let Some(hide) = self.hidden.last_mut().filter(|hide| hide.end == usize::MAX) {
+            hide.end = at;
+        }
+        self.held.push((c, at));
+        if c != '\n' {
+            self.line.push(c);
+            self.first = self.first.or(Some(c).filter(|c| !c.is_whitespace()));
+            if self.hiding.is_none() && self.first.is_some_and(|first| first != '<') {
+                self.release();
+            }
+            return;
+        }
+        let line = self.take_line();
+        if let Some((mark, run)) = self.fence {
+            let closes = is_code_fence_closing_line(line.trim_start(), mark, run);
+            self.fence = self.fence.filter(|_| !closes);
+            return self.release();
+        }
+        if self.hiding.is_some() {
+            self.hide(&line);
+        } else if let Some(name) = opening(&line).filter(|_| self.unmatched.binary_search(&self.held[0].1).is_err()) {
+            self.hiding = Some((name.to_owned(), 1));
+        } else {
+            self.fence = parse_code_fence_header(line.trim_start()).map(|fence| (fence.fence_char, fence.fence_len));
+            self.release();
+        }
+    }
+
+    fn take_line(&mut self) -> String {
+        self.first = None;
+        std::mem::take(&mut self.line)
+    }
+
+    fn release(&mut self) {
+        for (c, at) in self.held.drain(..) {
+            self.text.push(c);
+            self.origin.extend((0..c.len_utf8()).map(|i| at + i));
+        }
     }
 
     fn place(&self, at: usize, end: usize) -> usize {
@@ -405,6 +514,12 @@ impl Rendering {
     pub fn fences(&self) -> Vec<Fenced> {
         let markdown = &self.markdown;
         (markdown.blocks.iter()).flat_map(|(.., (_, fences))| fences).chain(&markdown.pending.1).cloned().collect()
+    }
+
+    pub fn hidden(&self) -> Vec<Range<usize>> {
+        let normal = &self.markdown.normal;
+        let held = normal.held.first().map(|&(_, at)| at..usize::MAX);
+        (normal.hidden.iter().cloned().chain(held)).map(|hide| hide.start..hide.end.min(self.text.len())).collect()
     }
 }
 

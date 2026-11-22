@@ -115,6 +115,7 @@ pub struct Rows {
     pub drawn: Vec<Row>,
     pub texts: Vec<String>,
     pub fences: Vec<Vec<Fenced>>,
+    pub hidden: Vec<Vec<Range<usize>>>,
     pub cursor: Option<usize>,
     counted: Option<usize>,
     keep: Option<Range<usize>>,
@@ -156,6 +157,7 @@ impl Rows {
         if self.keep.is_none() {
             self.texts.push(text);
             self.fences.push(Vec::new());
+            self.hidden.push(Vec::new());
         }
     }
 
@@ -174,6 +176,7 @@ impl Rows {
         if self.keep.is_none() {
             self.texts.push(text.to_owned());
             self.fences.push(rendering.fences());
+            self.hidden.push(rendering.hidden());
         }
     }
 
