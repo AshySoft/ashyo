@@ -899,7 +899,7 @@ fn the_unsaved_count_is_drawn_in_the_warning_role() {
     let (mut app, changes) = neutralized();
     set_field(&mut app, "Top P", 0, "0.5");
     let status = format!("{} unsaved changes.", changes + 1);
-    let buffer = draw(&mut app, 120, 40);
+    let buffer = draw(&mut app, 120, 80);
     let (_, _, window) = app.box_areas();
     let x = (window.x..window.right()).find(|&x| cells(&buffer, window.y, x, window.right()).starts_with(&status));
     let x = x.unwrap_or_else(|| panic!("{status:?} not on the status row"));

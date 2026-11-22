@@ -264,12 +264,12 @@ fn key(code: KeyCode) -> KeyEvent {
 
 fn press(app: &mut App, codes: &[KeyCode]) {
     for &code in codes {
-        app.handle_key(key(code));
+        app.handle_input(Event::Key(key(code)));
     }
 }
 
 fn chord(app: &mut App, code: KeyCode, modifiers: KeyModifiers) {
-    app.handle_key(KeyEvent::new(code, modifiers));
+    app.handle_input(Event::Key(KeyEvent::new(code, modifiers)));
 }
 
 fn ctrl(app: &mut App, c: char) {

@@ -1403,3 +1403,15 @@ fn a_failed_model_listing_is_logged_once_as_an_error() {
     let failed = "Model listing failed.";
     assert_eq!(logged(&mut app, mark, failed), (Some(failed.to_owned()), 0, 1));
 }
+
+#[test]
+fn a_key_right_after_a_resize_acts_on_the_rows_of_the_new_width() {
+    let (mut app, _events) = start();
+    new_chat(&mut app);
+    type_text(&mut app, &"x".repeat(100));
+    draw(&mut app, 120, 30);
+    app.handle_input(Event::Resize(50, 30));
+    press(&mut app, &[KeyCode::Home]);
+    let width = app.transcript_width();
+    assert_eq!((width < 100, app.composer.editor.cursor()), (true, 100 / width * width));
+}

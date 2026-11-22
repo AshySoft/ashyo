@@ -3655,7 +3655,11 @@ fn the_row_total_settles_as_estimates_become_rows_shown() {
     to_transcript(&mut app);
     press(&mut app, &[KeyCode::Home]);
     let mut buffer = draw(&mut app, 80, 24);
-    assert_eq!(shown_transcript(&app).blocks.total(), 3 * 7 + 97 * 9, "three cards drawn, the rest estimated");
+    assert_eq!(
+        shown_transcript(&app).blocks.total(),
+        6 * 7 + 94 * 9,
+        "three cards drawn at each end, the rest estimated"
+    );
     for _ in 0..20 {
         let total = shown_transcript(&app).blocks.total();
         let (session, look, visible) = app.session().expect("a chat is shown");
@@ -3668,7 +3672,7 @@ fn the_row_total_settles_as_estimates_become_rows_shown() {
         assert!(shown_transcript(&app).blocks.total() <= total);
         buffer = next;
     }
-    assert_eq!(shown_transcript(&app).blocks.total(), 17 * 7 + 83 * 9, "settled where the window went");
+    assert_eq!(shown_transcript(&app).blocks.total(), 20 * 7 + 80 * 9, "settled where the window went and at the end");
 }
 
 #[test]
