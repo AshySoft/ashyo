@@ -19,6 +19,16 @@ fn home_and_up_reach_the_editors_start_and_a_take_empties_it() {
 }
 
 #[test]
+fn a_masked_editor_wraps_its_bullets_on_its_texts_rows_so_home_lands_where_its_cursor_is_drawn() {
+    let mut editor = Editor::new("aaaa bbbb");
+    editor.set_width(6);
+    editor.handle_key(key(KeyCode::Home));
+    let masked = editor.masked();
+    let drawn: Vec<String> = masked.layout(6).into_iter().map(|range| masked.row(range, true).to_string()).collect();
+    assert_eq!((masked.cursor_row(6), drawn), (1, vec!["••••".to_owned(), "••••".to_owned()]));
+}
+
+#[test]
 fn a_masked_editor_shows_a_bullet_per_character() {
     let masked = Editor::new("key").masked();
     assert_eq!(masked.row(0..masked.text().len(), true).to_string(), "••• ");

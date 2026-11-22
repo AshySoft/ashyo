@@ -263,13 +263,16 @@ impl Editor {
 
     pub fn masked(&self) -> Editor {
         let bullets = |at: usize| self.text[..at].chars().count() * '•'.len_utf8();
+        let width = self.width.unwrap_or(usize::MAX);
+        let rows = self.layout(width).into_iter().map(|row| bullets(row.start)..bullets(row.end)).collect();
         Editor {
             text: "•".repeat(self.text.chars().count()),
             cursor: bullets(self.cursor),
             anchor: self.anchor.map(bullets),
             ends: self.ends,
             width: self.width,
-            ..Editor::default()
+            changed: self.changed,
+            laid: RefCell::new(vec![(self.changed, width, rows)]),
         }
     }
 
