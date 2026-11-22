@@ -332,6 +332,20 @@ fn the_rows_read_the_chosen_preset() {
 }
 
 #[test]
+fn an_inline_fields_cursor_shows_after_a_full_rows_last_character() {
+    let mut app = local();
+    open_row(&mut app, "Port");
+    ctrl(&mut app, 'a');
+    for typed in 1..=40 {
+        type_text(&mut app, "1");
+        let buffer = draw(&mut app, 60, 30);
+        let window = app.box_content();
+        let mut cells = (window.y..window.bottom()).flat_map(|y| (window.x..window.right()).map(move |x| (x, y)));
+        assert!(cells.any(|at| buffer[at].modifier.contains(Modifier::UNDERLINED)), "{typed} digits");
+    }
+}
+
+#[test]
 fn a_number_rows_editor_shows_its_bounds_and_keys() {
     let mut app = local();
     open_row(&mut app, "Port");

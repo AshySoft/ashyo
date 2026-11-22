@@ -1305,7 +1305,7 @@ impl Board {
             let name = row_name(row, nested);
             let inline = width(&name) + 2;
             let (x, below) = if columns >= inline + 8 { (inline, false) } else { (4, true) };
-            let field_width = columns.saturating_sub(x).max(1);
+            let field_width = columns.saturating_sub(x + 1).max(1);
             editor.set_width(field_width);
             if below {
                 lines.push(Line::raw(name.clone()));
