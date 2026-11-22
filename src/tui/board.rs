@@ -694,7 +694,8 @@ impl Board {
     }
 
     fn edit(&mut self, text: String) {
-        self.mode = Mode::Edit(Editor::new(text));
+        let secret = self.field().is_some_and(|field| field.control == Control::Secret);
+        self.mode = Mode::Edit(Editor::new(text).masked(secret));
         self.follow = true;
     }
 
@@ -1290,7 +1291,6 @@ impl Board {
         let status = self.content.status(self.category);
         let mut lines: Vec<Line<'static>> = status.into_iter().flat_map(|line| [line, Line::default()]).collect();
         let (mut marked, mut followed) = (0, 0);
-        let secret = self.field().is_some_and(|field| field.control == Control::Secret);
         for (i, (row, &nested)) in self.rows.iter().zip(&self.nested).enumerate() {
             if i != self.cursor {
                 lines.push(row_line(row, nested, columns));
@@ -1307,14 +1307,13 @@ impl Board {
             let (x, below) = if columns >= inline + 8 { (inline, false) } else { (4, true) };
             let field_width = columns.saturating_sub(x).max(1);
             editor.set_width(field_width);
-            let shown = if secret { editor.masked() } else { editor.clone() };
             if below {
                 lines.push(Line::raw(name.clone()));
             }
-            followed = lines.len() + shown.cursor_row(field_width);
-            for (r, range) in shown.layout(field_width).into_iter().enumerate() {
+            followed = lines.len() + editor.cursor_row(field_width);
+            for (r, range) in editor.layout(field_width).into_iter().enumerate() {
                 let lead = if r == 0 && !below { format!("{name}  ") } else { " ".repeat(x) };
-                let mut line = shown.row(range, true);
+                let mut line = editor.row(range, true);
                 line.spans.insert(0, Span::raw(lead));
                 lines.push(line);
             }

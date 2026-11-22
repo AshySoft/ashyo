@@ -18,20 +18,27 @@ fn home_and_up_reach_the_editors_start_and_a_take_empties_it() {
     assert_eq!((editor.take(), editor.text()), ("hll\n!".to_owned(), ""));
 }
 
-#[test]
-fn a_masked_editor_wraps_its_bullets_on_its_texts_rows_so_home_lands_where_its_cursor_is_drawn() {
-    let mut editor = Editor::new("aaaa bbbb");
-    editor.set_width(6);
-    editor.handle_key(key(KeyCode::Home));
-    let masked = editor.masked();
-    let drawn: Vec<String> = masked.layout(6).into_iter().map(|range| masked.row(range, true).to_string()).collect();
-    assert_eq!((masked.cursor_row(6), drawn), (1, vec!["••••".to_owned(), "••••".to_owned()]));
+fn drawn(editor: &Editor, width: usize) -> Vec<String> {
+    editor.layout(width).into_iter().map(|range| editor.row(range, true).to_string()).collect()
 }
 
 #[test]
-fn a_masked_editor_shows_a_bullet_per_character() {
-    let masked = Editor::new("key").masked();
-    assert_eq!(masked.row(0..masked.text().len(), true).to_string(), "••• ");
+fn a_secret_editor_draws_one_bullet_a_column_per_character_wide_combined_or_a_line_break() {
+    let mut secret = Editor::new("日e\u{301}\nabc").masked(true);
+    secret.set_width(6);
+    assert_eq!(drawn(&secret, 6), ["•••••• "], "the cursor after a full row in the pad column");
+}
+
+#[test]
+fn a_secret_editor_wraps_its_bullets_past_any_space_and_moves_on_the_rows_it_draws() {
+    let mut secret = Editor::new("aaaa bbbb").masked(true);
+    secret.set_width(6);
+    secret.handle_key(key(KeyCode::Home));
+    assert_eq!((secret.cursor(), drawn(&secret, 6)), ("aaaa b".len(), vec!["••••••".to_owned(), "•••".to_owned()]));
+    for code in [KeyCode::Up, KeyCode::End] {
+        secret.handle_key(key(code));
+    }
+    assert_eq!((secret.cursor_row(6), drawn(&secret, 6)), (0, vec!["•••••• ".to_owned(), "•••".to_owned()]));
 }
 
 #[test]

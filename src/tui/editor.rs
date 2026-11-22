@@ -6,7 +6,7 @@ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 
-use super::format::{clusters, fitting, width, wrap_ranges};
+use super::format::{clusters, wrap_ranges};
 use super::theme::P;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -31,6 +31,7 @@ pub struct Editor {
     cursor: usize,
     anchor: Option<usize>,
     ends: bool,
+    secret: bool,
     width: Option<usize>,
     changed: u64,
     laid: RefCell<Vec<Laid>>,
@@ -71,6 +72,10 @@ impl Editor {
     pub fn new(text: impl Into<String>) -> Editor {
         let text = text.into();
         Editor { cursor: text.len(), text, changed: change(), ..Editor::default() }
+    }
+
+    pub fn masked(self, secret: bool) -> Editor {
+        Editor { secret, ..self }
     }
 
     pub fn text(&self) -> &str {
@@ -177,10 +182,26 @@ impl Editor {
             if laid.len() > 1 {
                 laid.remove(0);
             }
-            laid.push((self.changed, width, wrap_ranges(&self.text, width)));
+            laid.push((self.changed, width, self.wrapped(width)));
             laid.len() - 1
         };
         read(&laid[at].2)
+    }
+
+    fn wrapped(&self, width: usize) -> Vec<Range<usize>> {
+        if !self.secret {
+            return wrap_ranges(&self.text, width);
+        }
+        let breaks = self.cells(0..self.text.len()).skip(width).step_by(width.max(1)).map(|(cell, _)| cell.start);
+        let starts: Vec<usize> = std::iter::once(0).chain(breaks).collect();
+        let ends = starts[1..].iter().copied().chain([self.text.len()]);
+        starts.iter().zip(ends).map(|(&start, end)| start..end).collect()
+    }
+
+    fn cells(&self, range: Range<usize>) -> impl Iterator<Item = (Range<usize>, usize)> + '_ {
+        let (start, secret) = (range.start, self.secret);
+        clusters(&self.text[range])
+            .map(move |(cell, width)| (start + cell.start..start + cell.end, if secret { 1 } else { width }))
     }
 
     pub fn layout(&self, width: usize) -> Vec<Range<usize>> {
@@ -203,7 +224,7 @@ impl Editor {
             (row, rows[row].clone())
         });
         let end = at.clamp(range.start, range.end);
-        (row, self::width(&self.text[range.start..end]))
+        (row, self.cells(range.start..end).map(|(_, width)| width).sum())
     }
 
     pub fn cursor_row(&self, width: usize) -> usize {
@@ -214,7 +235,12 @@ impl Editor {
         let Some(range) = self.laid(width, |rows| rows.get(row).cloned()) else {
             return (self.text.len(), false);
         };
-        let at = range.start + fitting(&self.text[range.clone()], column);
+        let mut taken = 0;
+        let fit = self.cells(range.clone()).find(|&(_, width)| {
+            taken += width;
+            taken > column
+        });
+        let at = fit.map_or(range.end, |(cell, _)| cell.start);
         (at, at == range.end)
     }
 
@@ -261,40 +287,22 @@ impl Editor {
         (range.start, &self.text[range.end..])
     }
 
-    pub fn masked(&self) -> Editor {
-        let bullets = |at: usize| self.text[..at].chars().count() * '•'.len_utf8();
-        let width = self.width.unwrap_or(usize::MAX);
-        let rows = self.layout(width).into_iter().map(|row| bullets(row.start)..bullets(row.end)).collect();
-        Editor {
-            text: "•".repeat(self.text.chars().count()),
-            cursor: bullets(self.cursor),
-            anchor: self.anchor.map(bullets),
-            ends: self.ends,
-            width: self.width,
-            changed: self.changed,
-            laid: RefCell::new(vec![(self.changed, width, rows)]),
-        }
-    }
-
     pub fn row(&self, range: Range<usize>, cursor: bool) -> Line<'static> {
         let selection = self.selection().unwrap_or(0..0);
         let reversed = Style::new().add_modifier(Modifier::REVERSED);
         let selected = Style::new().bg(P.selection);
         let shared = self.shared();
         let mut spans: Vec<Span<'static>> = Vec::new();
-        for (cluster, _) in clusters(&self.text[range.clone()]) {
-            let at = range.start + cluster.start;
-            let style = if cursor && at == self.cursor && !(shared && self.ends) {
+        for (cell, _) in self.cells(range.clone()) {
+            let style = if cursor && cell.start == self.cursor && !(shared && self.ends) {
                 reversed
-            } else if selection.contains(&at) {
+            } else if selection.contains(&cell.start) {
                 selected
             } else {
                 Style::new()
             };
-            spans.push(Span::styled(
-                self.text[range.start + cluster.start..range.start + cluster.end].to_owned(),
-                style,
-            ));
+            let glyph = if self.secret { "•" } else { &self.text[cell] };
+            spans.push(Span::styled(glyph.to_owned(), style));
         }
         if cursor && self.cursor == range.end && (self.ends || !shared) {
             spans.push(Span::styled(" ", reversed));
