@@ -530,11 +530,6 @@ impl App {
         self.prompt_offset = moved(self.prompt_offset, rows, visible, total);
     }
 
-    fn scroll_composer(&mut self, rows: isize) {
-        let (width, visible) = (self.transcript_width(), usize::from(self.layout.body));
-        self.composer_offset = self.composer.scroll(self.composer_offset, rows, visible, width);
-    }
-
     fn composer_key(&mut self, key: KeyEvent) {
         if plain(&key, KeyCode::Enter) {
             return self.submit();
@@ -704,7 +699,9 @@ impl App {
             return self.scroll_prompt(rows);
         }
         if (layout.text_top() - 1..layout.status_top()).contains(&y) {
-            return self.scroll_composer(rows);
+            let (width, visible) = (self.transcript_width(), usize::from(layout.body));
+            self.composer_offset = self.composer.scroll(self.composer_offset, rows, visible, width);
+            return;
         }
         let top = self.search.as_ref().and(self.search_line()).map_or(0, |(_, line)| line.bottom());
         if (top..layout.visible()).contains(&y) {
