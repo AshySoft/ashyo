@@ -41,6 +41,17 @@ fn a_secret_editor_wraps_its_bullets_past_any_space_and_moves_on_the_rows_it_dra
     assert_eq!((secret.cursor_row(6), drawn(&secret, 6)), (0, vec!["•••••• ".to_owned(), "•••".to_owned()]));
 }
 
+#[test]
+fn word_motion_in_a_secret_editor_moves_as_if_its_text_held_no_spaces() {
+    let mut secret = Editor::new("ab cd").masked(true);
+    secret.handle_key(KeyEvent::new(KeyCode::Left, KeyModifiers::ALT));
+    let back = secret.cursor();
+    secret.handle_key(KeyEvent::new(KeyCode::Right, KeyModifiers::CONTROL));
+    let forward = secret.cursor();
+    secret.handle_key(KeyEvent::new(KeyCode::Backspace, KeyModifiers::ALT));
+    assert_eq!((back, forward, secret.text()), (0, "ab cd".len(), ""));
+}
+
 fn styled(editor: &Editor, width: usize) -> Vec<Style> {
     editor.layout(width).into_iter().flat_map(|range| editor.row(range, true).spans).map(|span| span.style).collect()
 }

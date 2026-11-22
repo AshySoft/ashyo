@@ -161,14 +161,14 @@ impl Editor {
     }
 
     fn word_forward(&self, at: usize) -> usize {
-        let rest = &self.text[at..];
+        let (rest, space) = (&self.text[at..], |c: char| !self.secret && space(c));
         let word = rest.find(|c| !space(c)).unwrap_or(rest.len());
         let end = rest[word..].find(space).map_or(rest.len(), |end| word + end);
         at + end
     }
 
     fn word_backward(&self, at: usize) -> usize {
-        let before = &self.text[..at];
+        let (before, space) = (&self.text[..at], |c: char| !self.secret && space(c));
         let word = before.trim_end_matches(space);
         word.rfind(space).map_or(0, |i| i + word[i..].chars().next().map_or(1, char::len_utf8))
     }
