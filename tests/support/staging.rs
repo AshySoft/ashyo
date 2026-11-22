@@ -56,13 +56,13 @@ pub fn stage_instruct(runtime: &Runtime, values: Value) {
         "stop_sequence": "",
         "sequences_as_stop_strings": true,
         "wrap_sequences_with_newlines": false,
-        "system_uses_user_format": false,
-        "user_prefix": "User:\n",
-        "user_suffix": "\n\n",
-        "user_filler_message": "",
-        "assistant_prefix": "Assistant:\n",
-        "assistant_suffix": "\n\n",
-        "turn_end_assistant_prefix": "",
+        "system_uses_player_format": false,
+        "player_prefix": "Player:\n",
+        "player_suffix": "\n\n",
+        "player_filler_message": "",
+        "narrator_prefix": "Narrator:\n",
+        "narrator_suffix": "\n\n",
+        "turn_end_narrator_prefix": "",
         "system_prefix": "System:\n",
         "system_suffix": "\n\n",
         "story_string_prefix": "",
@@ -157,8 +157,8 @@ pub fn add_turn(runtime: &Runtime, id: &str, message: impl FnOnce(&Chat) -> Mess
     runtime.with_chat(id, |chat| transcript::add_turn(chat, message)).unwrap()
 }
 
-pub fn add_user_turn(runtime: &Runtime, id: &str, content: &str) -> Uuid {
-    runtime.with_chat(id, |chat| transcript::add_user_turn(chat, content)).unwrap()
+pub fn add_player_turn(runtime: &Runtime, id: &str, content: &str) -> Uuid {
+    runtime.with_chat(id, |chat| transcript::add_player_turn(chat, content)).unwrap()
 }
 
 pub fn add_model_turn(runtime: &Runtime, id: &str, content: &str) -> Uuid {

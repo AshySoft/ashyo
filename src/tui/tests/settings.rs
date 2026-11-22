@@ -1463,7 +1463,7 @@ fn the_pane_with_the_keys_fills_its_chosen_row_and_the_other_draws_its_chosen_ro
 #[test]
 fn each_scheme_paints_its_base_text_shadow_and_selection_band_and_raises_a_step_past_its_shadow() {
     let (mut app, _events) = start();
-    chat_of(&mut app, &[User("The quick brown fox")]);
+    chat_of(&mut app, &[Player("The quick brown fox")]);
     let rgb = Color::from_u32;
     let (dark, light) = (rgb(0x0c_0e_12), rgb(0xd6_db_e3));
     for (scheme, base, text, selection, [shadow, raised]) in [

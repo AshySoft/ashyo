@@ -22,11 +22,11 @@ use crate::memory::Memory;
 use crate::scratch;
 use crate::staging;
 
-use bundle::{contents, sorted, user_turn, uuid};
+use bundle::{contents, player_turn, sorted, uuid};
 use estimate::{NoCounts, estimated, full_snapshot};
 use http::{Gate, Routes};
 use json::map;
-use staging::{add_model_turn, add_user_turn, scalar, sql, stage_stub_account, turn_view, wait_refreshed};
+use staging::{add_model_turn, add_player_turn, scalar, sql, stage_stub_account, turn_view, wait_refreshed};
 
 #[test]
 fn prepare_loads_the_defaults_on_a_first_run() {
@@ -348,11 +348,11 @@ fn a_fork_carries_the_records_of_the_replies_it_copies_from_the_chats_file_and_f
     let runtime = scratch::runtime();
     let id = runtime.create_chat();
     connect(&runtime, &id);
-    add_user_turn(&runtime, &id, "Begin.");
+    add_player_turn(&runtime, &id, "Begin.");
     let filed = record_reply(&runtime, &id, "Very well.");
     staging::closed(&runtime, &id);
     runtime.open_chat(&id).unwrap();
-    add_user_turn(&runtime, &id, "Continue.");
+    add_player_turn(&runtime, &id, "Continue.");
     let held = record_reply(&runtime, &id, "As you wish.");
     let fork = forked(&runtime, &id, None);
     runtime.flush();
@@ -374,7 +374,7 @@ fn chat_of_three(runtime: &Runtime) -> String {
     runtime
         .with_chat(&id, |chat| {
             for turn_id in ["a", "b", "c"] {
-                chat.register_turn(user_turn(turn_id, &[&format!("{turn_id}1")]));
+                chat.register_turn(player_turn(turn_id, &[&format!("{turn_id}1")]));
             }
         })
         .unwrap();
@@ -386,7 +386,7 @@ fn editing_a_message_formats_it() {
     let runtime = scratch::runtime();
     let id = runtime.create_chat();
     let [a, a1] = ["a", "a1"].map(uuid);
-    runtime.with_chat(&id, |chat| chat.register_turn(user_turn("a", &["a1"]))).unwrap();
+    runtime.with_chat(&id, |chat| chat.register_turn(player_turn("a", &["a1"]))).unwrap();
     let turn = runtime.edit_message(&id, a, a1, "  Hello.\n").unwrap();
     assert_eq!(turn, turn_view(&runtime, &id, a));
     assert_eq!(turn.active().content.as_str(), "Hello.");
@@ -402,8 +402,8 @@ fn an_added_message_takes_its_role_and_the_formatting() {
     let id = runtime.create_chat();
     let state = runtime.open_chat(&id).unwrap().state;
     let cases = [
-        (Role::User, "  Hello.\n", state.player.clone(), "Hello.".to_owned()),
-        (Role::Assistant, "{{user}} waves.", state.narrator.clone(), format!("{} waves.", state.player)),
+        (Role::Player, "  Hello.\n", state.player.clone(), "Hello.".to_owned()),
+        (Role::Narrator, "{{player}} waves.", state.narrator.clone(), format!("{} waves.", state.player)),
         (Role::System, "Night falls.", "System".to_owned(), "Night falls.".to_owned()),
     ];
     for (role, text, participant, content) in cases {
@@ -419,7 +419,7 @@ fn an_added_message_takes_its_role_and_the_formatting() {
     }
     runtime.with_chat(&id, |chat| chat.streaming = true).unwrap();
     let before = contents(&runtime.open_chat(&id).unwrap());
-    let error = runtime.add_message(&id, Role::User, "More.").unwrap_err();
+    let error = runtime.add_message(&id, Role::Player, "More.").unwrap_err();
     assert!(matches!(error, Error::Chat(chat::Error::StreamingInProgress)));
     assert_eq!(contents(&runtime.open_chat(&id).unwrap()), before, "refused, nothing changes");
 }
@@ -429,7 +429,7 @@ fn turn_ops() -> (Runtime, String, Bundle) {
     let id = runtime.create_chat();
     runtime
         .with_chat(&id, |chat| {
-            chat.register_turn(user_turn("a", &["a1", "a2", "a3"]));
+            chat.register_turn(player_turn("a", &["a1", "a2", "a3"]));
             chat.register_turn(crate::transcript::turn(Message::model(chat)));
         })
         .unwrap();
@@ -542,7 +542,7 @@ fn record_evicting_reply(runtime: &Runtime, id: &str, evicted: usize, strategy: 
 fn said_turns(runtime: &Runtime, id: &str, count: usize) -> Vec<Uuid> {
     connect(runtime, id);
     for n in 0..count {
-        add_user_turn(runtime, id, &format!("Message {n}."));
+        add_player_turn(runtime, id, &format!("Message {n}."));
     }
     runtime.with_chat(id, |chat| chat.turns.iter().map(|turn| turn.id).collect()).unwrap()
 }
@@ -601,9 +601,9 @@ fn recorded_twice() -> (Runtime, String, String, Uuid) {
     let runtime = scratch::runtime();
     let id = runtime.create_chat();
     connect(&runtime, &id);
-    add_user_turn(&runtime, &id, "Begin.");
+    add_player_turn(&runtime, &id, "Begin.");
     record_reply(&runtime, &id, "Very well.");
-    add_user_turn(&runtime, &id, "Continue.");
+    add_player_turn(&runtime, &id, "Continue.");
     let second = record_reply(&runtime, &id, "As you wish.");
     let name = scratch::saved(&runtime, &id);
     (runtime, id, name, second)
@@ -620,7 +620,7 @@ fn swept() -> (Runtime, String, String, Uuid) {
     runtime.close_chat(&id).unwrap();
     sql(&scratch::backing(), &name, "INSERT INTO record (data) VALUES (?1)", [r#"{"version":0,"items":[]}"#]);
     runtime.open_chat(&id).unwrap();
-    add_user_turn(&runtime, &id, "Onward.");
+    add_player_turn(&runtime, &id, "Onward.");
     (runtime, id, name, second)
 }
 
@@ -651,7 +651,7 @@ fn the_context_gc_task_sweeps_the_records_of_open_chats() {
     let runtime = scratch::runtime();
     let id = runtime.create_chat();
     connect(&runtime, &id);
-    add_user_turn(&runtime, &id, "Begin.");
+    add_player_turn(&runtime, &id, "Begin.");
     let reply = record_reply(&runtime, &id, "Very well.");
     scratch::saved(&runtime, &id);
     let chat = runtime.open_chat(&id).unwrap();

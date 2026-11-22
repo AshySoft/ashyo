@@ -624,9 +624,9 @@ impl Chat {
         }
         if instruct.sequences_as_stop_strings {
             let prefixes = [
-                &instruct.user_prefix,
-                &instruct.assistant_prefix,
-                &instruct.turn_end_assistant_prefix,
+                &instruct.player_prefix,
+                &instruct.narrator_prefix,
+                &instruct.turn_end_narrator_prefix,
                 &instruct.system_prefix,
             ];
             for line in prefixes.into_iter().flat_map(|prefix| prefix.split('\n')) {

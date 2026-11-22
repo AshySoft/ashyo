@@ -67,8 +67,8 @@ pub const COMMANDS: &[Command] = &[
     Command::text(UNHIDE, NUMBERS, "Unhide messages by number or range").held(Chat::busy),
     Command::text(
         SEND,
-        "[from=user|model|system] <text>",
-        "Add a message from the user, the model or the system, without generating",
+        "[from=player|narrator|system] <text>",
+        "Add a message from the Player, the Narrator or the system, without generating",
     )
     .held(Chat::busy),
     Command::bare(INSPECT, INSPECTOR_OFF).in_chat(),
@@ -98,9 +98,9 @@ pub fn argument_hint(commands: &[Command], text: &str) -> Option<String> {
 pub fn sent_from(argument: &str) -> Option<(Role, &str)> {
     let (word, rest) = argument.split_once(char::is_whitespace).unwrap_or((argument, ""));
     let (role, text) = match word.strip_prefix("from=") {
-        None => (Role::User, argument),
-        Some("user") => (Role::User, rest),
-        Some("model") => (Role::Assistant, rest),
+        None => (Role::Player, argument),
+        Some("player") => (Role::Player, rest),
+        Some("narrator") => (Role::Narrator, rest),
         Some("system") => (Role::System, rest),
         Some(_) => return None,
     };

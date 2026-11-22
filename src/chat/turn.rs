@@ -20,7 +20,7 @@ fn swipe(index: usize) -> u16 {
 
 impl Message {
     pub fn human(chat: &Chat, content: String) -> Message {
-        Message::with_participant(Role::User, participant(chat, Role::User), content, &chat.source)
+        Message::with_participant(Role::Player, participant(chat, Role::Player), content, &chat.source)
     }
 
     pub fn with_participant(role: Role, participant: impl Into<Arc<str>>, content: String, source: &Source) -> Message {
@@ -40,7 +40,7 @@ impl Message {
 
     pub fn model(chat: &Chat) -> Message {
         let reply = Some(Box::new(ModelReply { reasoning: Text::empty(), ..ModelReply::default() }));
-        let role = Role::Assistant;
+        let role = Role::Narrator;
         Message { reply, ..Message::with_participant(role, participant(chat, role), String::new(), &chat.source) }
     }
 

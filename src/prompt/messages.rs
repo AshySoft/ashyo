@@ -49,7 +49,7 @@ fn restrict_system_messages(messages: Vec<ChatMessage>) -> Vec<ChatMessage> {
         .enumerate()
         .map(|(index, mut message)| {
             if index > 0 && message.role == Role::System {
-                message.role = Role::User;
+                message.role = Role::Player;
             }
             message
         })
@@ -62,8 +62,8 @@ fn enforce_leading_user_message(mut messages: Vec<ChatMessage>) -> Vec<ChatMessa
         Some(first) if first.role == Role::System => 1,
         _ => 0,
     };
-    if messages.get(position).is_none_or(|next| next.role != Role::User) {
-        messages.insert(position, message(Role::User, STRICT_PLACEHOLDER));
+    if messages.get(position).is_none_or(|next| next.role != Role::Player) {
+        messages.insert(position, message(Role::Player, STRICT_PLACEHOLDER));
     }
     messages
 }
@@ -89,7 +89,7 @@ impl Inputs {
             PromptPostProcessing::SingleUser if messages.is_empty() => messages,
             PromptPostProcessing::SingleUser => {
                 let contents: Vec<&str> = messages.iter().map(|m| m.content.as_str()).collect();
-                vec![message(Role::User, contents.join("\n\n"))]
+                vec![message(Role::Player, contents.join("\n\n"))]
             }
         }
     }

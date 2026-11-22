@@ -52,16 +52,16 @@ impl InstructTemplate {
 
     fn message_parts(&self, inputs: &Inputs, item: Speech) -> (String, String) {
         let name = inputs.speaker_name(item.role, item.participant);
-        let user = (&self.user_prefix, &self.user_suffix);
-        let assistant = (&self.assistant_prefix, &self.assistant_suffix);
-        let system = if self.system_uses_user_format { user } else { (&self.system_prefix, &self.system_suffix) };
-        let (prefix_sequence, suffix_sequence) = item.role.pick([user, assistant, system]);
+        let player = (&self.player_prefix, &self.player_suffix);
+        let narrator = (&self.narrator_prefix, &self.narrator_suffix);
+        let system = if self.system_uses_player_format { player } else { (&self.system_prefix, &self.system_suffix) };
+        let (prefix_sequence, suffix_sequence) = item.role.pick([player, narrator, system]);
         let mut prefix = String::new();
         if !prefix_sequence.is_empty() {
             prefix.push_str(prefix_sequence);
             prefix.push_str(self.separator());
         }
-        if matches!(item.role, Role::User | Role::Assistant) && self.include_names && !name.is_empty() {
+        if matches!(item.role, Role::Player | Role::Narrator) && self.include_names && !name.is_empty() {
             prefix.push_str(name);
             prefix.push_str(": ");
         }
@@ -72,7 +72,7 @@ impl InstructTemplate {
 
     fn message(&self, inputs: &Inputs, item: Speech) -> String {
         let (mut out, suffix) = self.message_parts(inputs, item);
-        out.push_str(if item.role == Role::Assistant { trim_whitespace(item.content) } else { item.content });
+        out.push_str(if item.role == Role::Narrator { trim_whitespace(item.content) } else { item.content });
         out.push_str(&suffix);
         out
     }
@@ -86,10 +86,10 @@ impl InstructTemplate {
     }
 
     pub fn render_filler_message(&self, inputs: &Inputs) -> String {
-        if self.user_filler_message.is_empty() {
+        if self.player_filler_message.is_empty() {
             return String::new();
         }
-        self.message(inputs, Speech { role: Role::User, participant: None, content: &self.user_filler_message })
+        self.message(inputs, Speech { role: Role::Player, participant: None, content: &self.player_filler_message })
     }
 
     pub fn render_messages(&self, inputs: &Inputs, items: &[&Candidate]) -> String {
@@ -110,7 +110,7 @@ impl InstructTemplate {
                     out.push_str(&inputs.chat_start);
                     out.push('\n');
                 }
-                if item.role != Role::User {
+                if item.role != Role::Player {
                     out.push_str(&self.render_filler_message(inputs));
                 }
             }
@@ -128,10 +128,10 @@ impl InstructTemplate {
 
     pub fn render_generation_prefix(&self, inputs: &Inputs) -> String {
         let name = inputs.narrator.as_str();
-        let sequence = if self.turn_end_assistant_prefix.is_empty() {
-            &self.assistant_prefix
+        let sequence = if self.turn_end_narrator_prefix.is_empty() {
+            &self.narrator_prefix
         } else {
-            &self.turn_end_assistant_prefix
+            &self.turn_end_narrator_prefix
         };
         let wrap = self.wrap_sequences_with_newlines;
         let name_separator = match sequence.chars().last() {

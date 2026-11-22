@@ -16,7 +16,7 @@ use chats::{chat, stage_context};
 use estimate::{candidates, full_snapshot, placed};
 use staging::golden;
 use transcript::{
-    SYSTEM_PROMPT, add_model_turn, add_system_turn, add_turn, add_user_turn, model_message,
+    SYSTEM_PROMPT, add_model_turn, add_player_turn, add_system_turn, add_turn, model_message,
     populate_greeting_first_transcript, populate_past_participant_transcript, populate_standard_transcript,
 };
 
@@ -101,10 +101,10 @@ fn a_system_message_takes_the_system_sequences_without_a_name() {
     let mut config = config();
     let mut chat = chat(&mut config, koboldcpp::KEY, Some(SYSTEM_PROMPT));
     set_instruct_value(&chat, &mut config, "include_names", json!(true));
-    add_user_turn(&mut chat, "Hello.");
+    add_player_turn(&mut chat, "Hello.");
     add_system_turn(&mut chat, "The storm passes.");
     let prompt = render(&chat, &config);
-    assert!(prompt.contains("User:\nPlayer: Hello.\n\nSystem:\nThe storm passes.\n\n"), "{prompt}");
+    assert!(prompt.contains("Player:\nPlayer: Hello.\n\nSystem:\nThe storm passes.\n\n"), "{prompt}");
 }
 
 fn render_placed(chat: &Chat, config: &Config, placed: &[Candidate]) -> String {
@@ -118,23 +118,23 @@ fn inserted_items_land_from_either_end_from_top_first_and_join_neighbors_of_one_
     stage_context(&mut config, json!({"chat_start": "---"}));
     let mut chat = chat(&mut config, koboldcpp::KEY, None);
     set_instruct_value(&chat, &mut config, "include_names", json!(true));
-    add_user_turn(&mut chat, "Hello.");
+    add_player_turn(&mut chat, "Hello.");
     add_model_turn(&mut chat, "Welcome.");
-    add_user_turn(&mut chat, "Tell me more.");
+    add_player_turn(&mut chat, "Tell me more.");
     let items = [
         placed(Role::System, Placement::FromBottom(0), "Rain falls."),
-        placed(Role::User, Placement::FromBottom(0), "Ask about the moon."),
+        placed(Role::Player, Placement::FromBottom(0), "Ask about the moon."),
         placed(Role::System, Placement::FromBottom(0), "Night comes."),
         placed(Role::System, Placement::FromTop(5), "Past the end."),
         placed(Role::System, Placement::FromTop(1), "The inn is warm."),
         placed(Role::System, Placement::FromBottom(2), "Earlier."),
         placed(Role::System, Placement::FromBottom(7), "Long ago."),
-        placed(Role::Assistant, Placement::FromTop(0), "Narrator is wary of User."),
+        placed(Role::Narrator, Placement::FromTop(0), "Narrator is wary of Player."),
     ];
-    let expected = "---\nAssistant:\nNarrator: Narrator is wary of User.\n\nSystem:\nLong ago.\n\n\
-                    User:\nPlayer: Hello.\n\nSystem:\nThe inn is warm.\nEarlier.\n\nAssistant:\nNarrator: Welcome.\n\n\
-                    User:\nPlayer: Tell me more.\n\nSystem:\nPast the end.\nRain falls.\n\n\
-                    User:\nPlayer: Ask about the moon.\n\nSystem:\nNight comes.\n\nAssistant:\nNarrator: ";
+    let expected = "---\nNarrator:\nNarrator: Narrator is wary of Player.\n\nSystem:\nLong ago.\n\n\
+                    Player:\nPlayer: Hello.\n\nSystem:\nThe inn is warm.\nEarlier.\n\nNarrator:\nNarrator: Welcome.\n\n\
+                    Player:\nPlayer: Tell me more.\n\nSystem:\nPast the end.\nRain falls.\n\n\
+                    Player:\nPlayer: Ask about the moon.\n\nSystem:\nNight comes.\n\nNarrator:\nNarrator: ";
     assert_eq!(render_placed(&chat, &config, &items), expected);
 }
 
@@ -143,13 +143,13 @@ fn without_history_inserted_items_form_it_from_top_first() {
     let mut config = config();
     stage_context(&mut config, json!({"chat_start": "---"}));
     let chat = chat(&mut config, koboldcpp::KEY, None);
-    set_instruct_value(&chat, &mut config, "user_filler_message", json!("Begin."));
+    set_instruct_value(&chat, &mut config, "player_filler_message", json!("Begin."));
     let items = [
-        placed(Role::User, Placement::FromBottom(0), "Near."),
+        placed(Role::Player, Placement::FromBottom(0), "Near."),
         placed(Role::System, Placement::FromBottom(4), "Deep."),
         placed(Role::System, Placement::FromTop(2), "Top."),
     ];
-    let expected = "---\nUser:\nBegin.\n\nSystem:\nTop.\n\nUser:\nNear.\n\nSystem:\nDeep.\n\nAssistant:\n";
+    let expected = "---\nPlayer:\nBegin.\n\nSystem:\nTop.\n\nPlayer:\nNear.\n\nSystem:\nDeep.\n\nNarrator:\n";
     assert_eq!(render_placed(&chat, &config, &items), expected);
 }
 
@@ -201,10 +201,10 @@ fn merge_consecutive_joins_runs_of_one_role() {
     let context = json!({"prompt_post_processing": "merge_consecutive", "squash_system_messages": false});
     stage_context(&mut config, context);
     add_system_turn(&mut chat, "Night falls.");
-    add_user_turn(&mut chat, "Hello.");
-    add_user_turn(&mut chat, "Anyone?");
+    add_player_turn(&mut chat, "Hello.");
+    add_player_turn(&mut chat, "Anyone?");
     let messages = build_messages(&chat, &config);
-    assert_eq!(roles(&messages), [Role::System, Role::User]);
+    assert_eq!(roles(&messages), [Role::System, Role::Player]);
     assert_eq!(messages[0].content, "Be brief.\n\nNight falls.");
     assert_eq!(messages[1].content, "Hello.\n\nAnyone?");
 }
@@ -214,12 +214,12 @@ fn semi_strict_demotes_later_system_messages() {
     let mut config = config();
     let mut chat = messages_chat(&mut config);
     stage_context(&mut config, json!({"prompt_post_processing": "semi_strict"}));
-    add_user_turn(&mut chat, "A question?");
+    add_player_turn(&mut chat, "A question?");
     add_system_turn(&mut chat, "Night falls.");
     add_model_turn(&mut chat, "Welcome, traveler.");
-    add_user_turn(&mut chat, "Hello.");
+    add_player_turn(&mut chat, "Hello.");
     let messages = build_messages(&chat, &config);
-    assert_eq!(roles(&messages), [Role::System, Role::User, Role::Assistant, Role::User]);
+    assert_eq!(roles(&messages), [Role::System, Role::Player, Role::Narrator, Role::Player]);
     assert_eq!(messages[1].content, "A question?\n\nNight falls.");
 }
 
@@ -229,15 +229,15 @@ fn strict_inserts_a_leading_user_message() {
     let mut chat = messages_chat(&mut config);
     stage_context(&mut config, json!({"prompt_post_processing": "strict"}));
     add_model_turn(&mut chat, "Welcome, traveler.");
-    add_user_turn(&mut chat, "Hello.");
+    add_player_turn(&mut chat, "Hello.");
     let messages = build_messages(&chat, &config);
-    assert_eq!(roles(&messages), [Role::System, Role::User, Role::Assistant, Role::User]);
+    assert_eq!(roles(&messages), [Role::System, Role::Player, Role::Narrator, Role::Player]);
     assert_eq!(messages[1].content, "[Start a new chat]");
 
     let mut chat = messages_chat(&mut config);
-    add_user_turn(&mut chat, "Hello.");
+    add_player_turn(&mut chat, "Hello.");
     let messages = build_messages(&chat, &config);
-    assert_eq!(roles(&messages), [Role::System, Role::User]);
+    assert_eq!(roles(&messages), [Role::System, Role::Player]);
 }
 
 #[test]
@@ -260,7 +260,7 @@ fn single_user_collapses_everything_into_one_user_message_labeled_by_speaker() {
         "Narrator: Rest here.",
     ]
     .join("\n\n");
-    assert_eq!(inputs.build_chat_completions_messages(&items), [ChatMessage { role: Role::User, content }]);
+    assert_eq!(inputs.build_chat_completions_messages(&items), [ChatMessage { role: Role::Player, content }]);
     assert!(inputs.build_chat_completions_messages(&[]).is_empty());
 }
 
@@ -269,11 +269,11 @@ fn each_inserted_item_is_its_own_message_where_it_lands() {
     let mut config = config();
     let mut chat = messages_chat(&mut config);
     stage_context(&mut config, json!({"squash_system_messages": false}));
-    add_user_turn(&mut chat, "Hello.");
+    add_player_turn(&mut chat, "Hello.");
     add_model_turn(&mut chat, "Welcome.");
     let inserted = [
         placed(Role::System, Placement::FromBottom(1), "Rain falls."),
-        placed(Role::User, Placement::FromBottom(1), "User asks Assistant about the moon."),
+        placed(Role::Player, Placement::FromBottom(1), "Player asks Narrator about the moon."),
         placed(Role::System, Placement::FromBottom(1), "Night comes."),
         placed(Role::System, Placement::FromTop(1), "The inn is warm."),
     ];
@@ -282,16 +282,16 @@ fn each_inserted_item_is_its_own_message_where_it_lands() {
     let contents: Vec<(Role, &str)> = messages.iter().map(|message| (message.role, message.content.as_str())).collect();
     let expected = [
         (Role::System, "Be brief."),
-        (Role::User, "Hello."),
+        (Role::Player, "Hello."),
         (Role::System, "The inn is warm."),
         (Role::System, "Rain falls."),
-        (Role::User, "User asks Assistant about the moon."),
+        (Role::Player, "Player asks Narrator about the moon."),
         (Role::System, "Night comes."),
-        (Role::Assistant, "Welcome."),
+        (Role::Narrator, "Welcome."),
     ];
     assert_eq!(contents, expected);
     stage_context(&mut config, json!({"prompt_post_processing": "single_user"}));
-    let waved = [placed(Role::User, Placement::FromBottom(0), "Player: I wave.")];
+    let waved = [placed(Role::Player, Placement::FromBottom(0), "Player: I wave.")];
     let messages = Inputs::freeze(&chat, &config).unwrap().build_chat_completions_messages(&waved);
     assert_eq!(messages[0].content, "Player: I wave.", "the text already carries its speaker label");
 }
@@ -300,12 +300,12 @@ fn each_inserted_item_is_its_own_message_where_it_lands() {
 fn a_system_message_is_sent_in_place() {
     let mut config = config();
     let mut chat = messages_chat(&mut config);
-    add_user_turn(&mut chat, "Hello.");
+    add_player_turn(&mut chat, "Hello.");
     add_system_turn(&mut chat, "The storm passes.");
     add_system_turn(&mut chat, "Night falls.");
     add_model_turn(&mut chat, "Welcome, traveler.");
     let messages = build_messages(&chat, &config);
-    assert_eq!(roles(&messages), [Role::System, Role::User, Role::System, Role::Assistant]);
+    assert_eq!(roles(&messages), [Role::System, Role::Player, Role::System, Role::Narrator]);
     assert_eq!(messages[2].content, "The storm passes.\n\nNight falls.");
 }
 
@@ -313,7 +313,7 @@ fn a_system_message_is_sent_in_place() {
 fn a_reply_s_reasoning_reaches_neither_protocol_s_prompt() {
     let mut config = config();
     let converse = |chat: &mut Chat| {
-        add_user_turn(chat, "Hello.");
+        add_player_turn(chat, "Hello.");
         add_turn(chat, |chat| {
             let mut message = model_message(chat, "Welcome, traveler.");
             message.reply_mut().reasoning = Arc::new("Greet them warmly.".into());

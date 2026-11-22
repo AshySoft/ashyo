@@ -81,8 +81,8 @@ fn meta() -> Meta {
         duration: 3,
         turn_count: 1,
         last_message_excerpt: "Hi.".to_owned(),
-        player: "User".to_owned(),
-        narrator: "Assistant".to_owned(),
+        player: "Player".to_owned(),
+        narrator: "Narrator".to_owned(),
     }
 }
 
@@ -100,8 +100,8 @@ fn state() -> State {
     };
     State {
         selections: selected.into_iter().map(selection).collect(),
-        player: "User".to_owned(),
-        narrator: "Assistant".to_owned(),
+        player: "Player".to_owned(),
+        narrator: "Narrator".to_owned(),
         lore: LoreSettings {
             books: vec!["World".to_owned(), "Kingdoms".to_owned()],
             lore_scan_depth: 4,
@@ -134,7 +134,7 @@ fn generated(content: &str) -> Message {
         reasoning_tokens: 3,
         timing: Timing { generation_duration: 1.75, reply_received_time: Some(ts("2026-08-02T10:04:17.123456Z")) },
     };
-    Message { reply: Some(Box::new(model)), ..human(Role::Assistant, "Assistant", content) }
+    Message { reply: Some(Box::new(model)), ..human(Role::Narrator, "Narrator", content) }
 }
 
 fn turn(hidden: bool, active_message: u16, alternates: Vec<Message>) -> Turn {
@@ -153,10 +153,10 @@ fn full_bundle() -> Bundle {
         meta: meta(),
         state: state(),
         turns: shared(vec![
-            turn(false, 0, vec![human(Role::Assistant, "Assistant", "The scene opens.")]),
-            turn(false, 0, vec![human(Role::User, "User", "Hello.")]),
+            turn(false, 0, vec![human(Role::Narrator, "Narrator", "The scene opens.")]),
+            turn(false, 0, vec![human(Role::Player, "Player", "Hello.")]),
             turn(false, 1, vec![generated("Hi."), generated("Hey there."), generated("Greetings.")]),
-            turn(true, 0, vec![human(Role::User, "Ünïcödé", "日本語のテキスト — ✓ 🍵")]),
+            turn(true, 0, vec![human(Role::Player, "Ünïcödé", "日本語のテキスト — ✓ 🍵")]),
         ]),
         draft: "Half a thought — ✓\n🍵".to_owned(),
         inputs: vec!["Hello.".to_owned(), "/rename Tea — ✓\n🍵".to_owned()],
@@ -202,10 +202,8 @@ fn a_token_count_past_the_largest_a_message_holds_reads_as_the_largest() {
 #[test]
 fn nulls_round_trip() {
     let at = ts("2026-08-02T10:04:15.289931Z");
-    let null_human = Message {
-        time_created: at,
-        ..Message::with_participant(Role::Assistant, "Assistant", String::new(), source())
-    };
+    let null_human =
+        Message { time_created: at, ..Message::with_participant(Role::Narrator, "Narrator", String::new(), source()) };
     let chat = Chat::with_source(None, source().clone());
     let null_model = Message { time_created: at, ..Message::model(&chat) };
     let mut state = state();

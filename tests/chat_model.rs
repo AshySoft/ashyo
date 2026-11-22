@@ -10,7 +10,7 @@ use crate::bundle;
 use crate::json;
 use crate::scratch;
 
-use bundle::{contents, generated, message, name, shared, ts, turn, user, uuid as id};
+use bundle::{contents, generated, message, name, player, shared, ts, turn, uuid as id};
 use json::map;
 
 fn chat(turns: Vec<Turn>) -> Chat {
@@ -20,7 +20,7 @@ fn chat(turns: Vec<Turn>) -> Chat {
 }
 
 fn chat_of(ids: &[&str]) -> Chat {
-    chat(ids.iter().map(|id| turn(id, vec![user(&format!("{id}-m"))], 0)).collect())
+    chat(ids.iter().map(|id| turn(id, vec![player(&format!("{id}-m"))], 0)).collect())
 }
 
 fn stepped(chat: Chat) -> Chat {
@@ -60,10 +60,10 @@ fn constructors_stamp_the_player_and_the_narrator() {
 
     let human = Message::human(&chat, "Hello.".to_owned());
     assert_ne!(human.id, Message::human(&chat, String::new()).id);
-    assert_eq!((human.role, &*human.participant, human.content.as_str()), (Role::User, "Ada", "Hello."));
+    assert_eq!((human.role, &*human.participant, human.content.as_str()), (Role::Player, "Ada", "Hello."));
 
     let reply = Message::model(&chat);
-    assert_eq!((reply.role, &*reply.participant, reply.content.as_str()), (Role::Assistant, "Aria", ""));
+    assert_eq!((reply.role, &*reply.participant, reply.content.as_str()), (Role::Narrator, "Aria", ""));
 }
 
 #[test]
@@ -87,7 +87,7 @@ fn hiding_stamps_the_turn_and_the_chat_with_one_time() {
 }
 
 fn three_alternates() -> Chat {
-    chat(vec![turn("t", ["a", "b", "c"].map(user).to_vec(), 0)])
+    chat(vec![turn("t", ["a", "b", "c"].map(player).to_vec(), 0)])
 }
 
 #[test]
@@ -131,7 +131,7 @@ fn append_message_activates_it() {
 
 #[test]
 fn editing_stamps_the_message_its_turn_and_the_chat_with_one_time() {
-    let mut chat = stepped(chat(vec![turn("t", vec![user("u"), generated("g", 0.0)], 0)]));
+    let mut chat = stepped(chat(vec![turn("t", vec![player("u"), generated("g", 0.0)], 0)]));
     let config = Config::default();
     chat.edit_message(&config, id("t"), id("u"), "As given.").unwrap();
     let message = &chat.turns[0].alternates[0];
@@ -177,15 +177,15 @@ fn rename_collapses_whitespace_and_requires_a_name() {
 #[test]
 fn excerpt_is_the_tail_turns_active_content_collapsed() {
     assert_eq!(Chat::new(None).meta().last_message_excerpt, "");
-    let first = Message { content: Arc::new("first".into()), ..message("a", Role::User, "User") };
-    let active = Message { content: Arc::new("  Hello,\n\n  there. ".into()), ..message("b", Role::User, "User") };
+    let first = Message { content: Arc::new("first".into()), ..message("a", Role::Player, "Player") };
+    let active = Message { content: Arc::new("  Hello,\n\n  there. ".into()), ..message("b", Role::Player, "Player") };
     let chat = chat(vec![turn("s", vec![first.clone()], 0), turn("t", vec![first, active], 1)]);
     assert_eq!(chat.meta().last_message_excerpt, "Hello, there.");
 }
 
 #[test]
 fn only_a_model_message_has_a_duration() {
-    assert_eq!(user("a").duration(), 0.0);
+    assert_eq!(player("a").duration(), 0.0);
     assert_eq!(generated("g", 1.75).duration(), 1.75);
     assert_eq!(Chat::new(None).meta().duration, 0);
 }
@@ -198,7 +198,7 @@ fn a_chats_duration_rounds_the_sum_of_its_active_messages() {
                 .iter()
                 .enumerate()
                 .map(|(i, &d)| turn(&i.to_string(), vec![generated(&format!("m{i}"), d), generated("x", 99.0)], 0))
-                .chain([turn("u", vec![user("u")], 0)])
+                .chain([turn("u", vec![player("u")], 0)])
                 .collect(),
         )
     };
@@ -210,7 +210,7 @@ fn a_chats_duration_rounds_the_sum_of_its_active_messages() {
 #[test]
 fn registering_appends_the_turn_numbered_by_its_place_in_the_list() {
     let mut chat = chat_of(&["a", "b"]);
-    chat.register_turn(turn("c", vec![user("c-m")], 0));
+    chat.register_turn(turn("c", vec![player("c-m")], 0));
     assert_eq!(turn_ids(&chat), ["a", "b", "c"]);
     assert_eq!((chat.turn_position(id("c")).unwrap(), chat.time_modified.is_some()), (2, true));
 }
@@ -269,11 +269,11 @@ fn a_move_in_place_changes_nothing() {
 
 fn transcript() -> Vec<Turn> {
     vec![
-        turn("t1", vec![message("m1", Role::User, "Ada"), user("m2")], 0),
+        turn("t1", vec![message("m1", Role::Player, "Ada"), player("m2")], 0),
         turn(
             "t2",
             vec![
-                message("m3", Role::Assistant, "Aria"),
+                message("m3", Role::Narrator, "Aria"),
                 generated("m4", 0.0),
                 Message { content: Arc::new(" Last\n reply ".into()), ..generated("m5", 2.5) },
             ],
@@ -282,9 +282,9 @@ fn transcript() -> Vec<Turn> {
         turn(
             "t3",
             vec![
-                message("m6", Role::User, "Ada"),
-                message("m7", Role::Assistant, "Narrator"),
-                message("m8", Role::Assistant, "Aria"),
+                message("m6", Role::Player, "Ada"),
+                message("m7", Role::Narrator, "Narrator"),
+                message("m8", Role::Narrator, "Aria"),
             ],
             2,
         ),
@@ -398,7 +398,7 @@ fn loads_without(kind: &str, remove: fn(&mut Value)) {
     "Aria".clone_into(&mut full_state.narrator);
     let loaded_turns = vec![turn(
         "t",
-        vec![message("a", Role::User, "Ada"), message("b", Role::Assistant, "Aria"), generated("c", 1.5)],
+        vec![message("a", Role::Player, "Ada"), message("b", Role::Narrator, "Aria"), generated("c", 1.5)],
         0,
     )];
     let (memory, runtime) = scratch::seeded(&full_config);

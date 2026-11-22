@@ -48,8 +48,8 @@ pub fn message(id: &str, role: Role, participant: &str) -> Message {
     }
 }
 
-pub fn user(id: &str) -> Message {
-    message(id, Role::User, "User")
+pub fn player(id: &str) -> Message {
+    message(id, Role::Player, "Player")
 }
 
 pub fn generated(id: &str, generation_duration: f64) -> Message {
@@ -59,7 +59,7 @@ pub fn generated(id: &str, generation_duration: f64) -> Message {
         timing: Timing { generation_duration, reply_received_time: None },
         ..ModelReply::default()
     };
-    Message { reply: Some(Box::new(model)), ..message(id, Role::Assistant, "Assistant") }
+    Message { reply: Some(Box::new(model)), ..message(id, Role::Narrator, "Narrator") }
 }
 
 pub fn turn(id: &str, alternates: Vec<Message>, active: u16) -> Turn {
@@ -73,8 +73,8 @@ pub fn turn(id: &str, alternates: Vec<Message>, active: u16) -> Turn {
     }
 }
 
-pub fn user_turn(name: &str, messages: &[&str]) -> Turn {
-    turn(name, messages.iter().map(|name| user(name)).collect(), 0)
+pub fn player_turn(name: &str, messages: &[&str]) -> Turn {
+    turn(name, messages.iter().map(|name| player(name)).collect(), 0)
 }
 
 pub fn bundle(id: &str, turns: Vec<Turn>) -> Bundle {

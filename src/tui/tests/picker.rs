@@ -69,7 +69,7 @@ fn a_wide_glyph_cut_by_a_boxs_edge_neither_covers_its_shadow_nor_leaves_a_bare_c
     draw(&mut app, 198, 12);
     let (area, left) = (app.box_areas().0, app.transcript_left());
     let (opening, closing) = ("🙂 left".to_owned(), format!("{}🙂", "x".repeat(usize::from(area.right() - 1 - left))));
-    chat_of(&mut app, &[User(&opening), User(&closing)]);
+    chat_of(&mut app, &[Player(&opening), Player(&closing)]);
     let shown = draw(&mut app, 198, 12);
     let [first, last] = [&opening, &closing].map(|text| row_of(&shown, text));
     command(&mut app, "/chat");
@@ -637,7 +637,7 @@ fn listed() -> (App, String) {
         saved_chat(&app, name);
     }
     let id = app.runtime.create_chat();
-    add_user_turn(&app, &id, "Shall we  have\ntea?");
+    add_player_turn(&app, &id, "Shall we  have\ntea?");
     app.runtime.rename_chat(&id, "Tea party").unwrap();
     app.runtime.close_chat(&id).unwrap();
     app.runtime.flush();
@@ -806,7 +806,7 @@ fn doomed() -> (App, String, String) {
     let shown = new_chat(&mut app);
     let doomed = saved_chat(&app, "Doomed");
     open_chat(&mut app, &doomed);
-    add_user_turn(&app, &doomed, "Not saved yet");
+    add_player_turn(&app, &doomed, "Not saved yet");
     ctrl(&mut app, 's');
     (app, shown, doomed)
 }
@@ -844,7 +844,7 @@ fn still_saving() -> (App, String) {
     saved_chat(&app, "Spare");
     let held = saved_chat(&app, "Held");
     open_chat(&mut app, &held);
-    add_user_turn(&app, &held, "Hello.");
+    add_player_turn(&app, &held, "Hello.");
     command(&mut app, "/new");
     ctrl(&mut app, 's');
     app.runtime.wait_idle();

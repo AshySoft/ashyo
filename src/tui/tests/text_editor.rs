@@ -1,7 +1,7 @@
 use super::*;
 
 fn open_filler(app: &mut App, text: &str) {
-    let values = json!({"user_filler_message": text});
+    let values = json!({"player_filler_message": text});
     app.runtime.save_library_object(Kind::InstructTemplate, None, "Ada", values.as_object().unwrap()).unwrap();
     command(app, "/library");
     highlight_kind(app, Kind::InstructTemplate);
@@ -23,7 +23,7 @@ fn selected(app: &mut App) -> Option<String> {
     written(app).selected_text().map(str::to_owned)
 }
 
-const FILLER: &str = "User filler message";
+const FILLER: &str = "Player filler message";
 
 fn filler(app: &mut App) -> String {
     value_of(app, FILLER, 0).0

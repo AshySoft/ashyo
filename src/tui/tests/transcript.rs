@@ -90,7 +90,7 @@ fn the_composer_draws_the_spaces_a_line_begins_with() {
 #[test]
 fn an_argument_hint_and_the_cursor_after_a_full_row_stay_on_the_composers_shadow() {
     let mut app = composing("/send ");
-    assert_eq!(row(&draw(&mut app, 30, 20), app.layout.text_top()), "   /send  from=user|model|sy");
+    assert_eq!(row(&draw(&mut app, 30, 20), app.layout.text_top()), "   /send  from=player|narrat");
     for (letters, x, y) in [(24, 27, 0), (25, 4, 1)] {
         replace(&mut app, &"a".repeat(letters));
         let buffer = draw(&mut app, 30, 20);
@@ -203,7 +203,7 @@ const FOX: &str = "The quick brown fox jumps over the lazy dog and keeps running
 
 fn fox() -> (App, u16) {
     let (mut app, _events) = start();
-    chat_of(&mut app, &[User(FOX)]);
+    chat_of(&mut app, &[Player(FOX)]);
     let buffer = draw(&mut app, 40, 20);
     let first = row_of(&buffer, "The quick");
     (app, first)
@@ -285,7 +285,7 @@ fn the_composers_selection_waits_behind_a_box_whose_ctrl_c_copies_nothing() {
 #[test]
 fn ctrl_c_copies_the_composers_selection_only_while_the_composer_has_focus() {
     let (mut app, _events) = start();
-    chat_of(&mut app, &[User("the message")]);
+    chat_of(&mut app, &[Player("the message")]);
     app.focus = Focus::Composer;
     type_text(&mut app, "draft");
     chord(&mut app, KeyCode::Left, KeyModifiers::SHIFT);
@@ -304,7 +304,7 @@ fn ctrl_c_copies_the_composers_selection_only_while_the_composer_has_focus() {
 fn a_drag_beside_a_cluster_lands_on_its_edges_and_copies_it_whole() {
     let (mut app, _events) = start();
     let heart = "\u{2665}\u{FE0F}";
-    chat_of(&mut app, &[User(&format!("Say a{heart}b now"))]);
+    chat_of(&mut app, &[Player(&format!("Say a{heart}b now"))]);
     let buffer = draw(&mut app, 40, 20);
     let y = row_of(&buffer, "Say a");
     let x = (0..buffer.area.width).find(|&x| buffer[(x, y)].symbol().starts_with('\u{2665}')).unwrap();
@@ -777,7 +777,7 @@ fn sent_hi() -> (App, String, TurnView) {
     let (mut app, events) = start();
     let id = new_chat(&mut app);
     set_live(&mut app, Generate::Send("Hi.".to_owned()));
-    let sent = add_user_turn(&app, &id, "Hi.");
+    let sent = add_player_turn(&app, &id, "Hi.");
     events.send(turn_event!(Append, &id, sent)).unwrap();
     app.drain_events();
     let reply = add_model_turn(&app, &id, "", "");
@@ -795,7 +795,7 @@ fn under(app: &mut App) -> bool {
 #[test]
 fn a_sent_message_lands_from_its_event_and_a_turn_without_one_stays_unseen() {
     let (mut app, id, _) = sent_hi();
-    add_user_turn(&app, &id, "Unseen.");
+    add_player_turn(&app, &id, "Unseen.");
     app.refresh();
     assert_eq!(transcript(&app), ["Hi."]);
     assert_hides(&mut app, "Unseen.");
@@ -828,7 +828,7 @@ fn a_finished_reply_keeps_a_window_scrolled_into_its_card() {
     let (mut app, _events) = start();
     let id = new_chat(&mut app);
     set_live(&mut app, Generate::Send("Hi.".to_owned()));
-    app.handle_event(turn_event!(Append, &id, add_user_turn(&app, &id, "Hi.")));
+    app.handle_event(turn_event!(Append, &id, add_player_turn(&app, &id, "Hi.")));
     let mut reply = add_model_turn(&app, &id, "", "");
     app.handle_event(turn_event!(Start, &id, reply.clone()));
     let content = (1..=40).map(|n| format!("Line {n}.")).collect::<Vec<_>>().join("\n\n");
@@ -1056,7 +1056,7 @@ fn up_marks_the_message_above_and_the_window_follows() {
 #[test]
 fn a_mark_on_the_last_message_stays_put_as_one_is_appended() {
     let (mut app, id) = marked_thirty();
-    app.handle_event(turn_event!(Append, &id, add_user_turn(&app, &id, "message 30")));
+    app.handle_event(turn_event!(Append, &id, add_player_turn(&app, &id, "message 30")));
     assert_eq!(shown_chat(&app).marked(), Some(29));
 }
 
@@ -1258,7 +1258,7 @@ fn a_transcript_empty_on_entry_marks_nothing_for_delete_until_down_sets_a_mark()
     let (mut app, _events) = start();
     let id = new_chat(&mut app);
     to_transcript(&mut app);
-    app.handle_event(turn_event!(Append, &id, add_user_turn(&app, &id, "Hello.")));
+    app.handle_event(turn_event!(Append, &id, add_player_turn(&app, &id, "Hello.")));
     draw(&mut app, 80, 24);
     press(&mut app, &[KeyCode::Delete]);
     assert!(app.confirmation().is_none() && shown_chat(&app).marked().is_none());
@@ -1472,7 +1472,7 @@ const RUN: &str = "Run:\r\n~~~sh\nls\n~~~";
 fn run_done() -> (App, TurnView) {
     let (mut app, _events) = start();
     let id = app.runtime.create_chat();
-    add_user_turn(&app, &id, RUN);
+    add_player_turn(&app, &id, RUN);
     let reply = add_model_turn(&app, &id, "Done.", "Think.");
     open_chat(&mut app, &id);
     draw(&mut app, 80, 24);
@@ -1685,7 +1685,7 @@ fn h_hides_nothing_while_a_reply_generates() {
 #[test]
 fn i_opens_the_itemization_of_one_generated_message_even_while_a_reply_generates() {
     let (mut app, _events) = start();
-    chat_of(&mut app, &[User("first"), Model("Answer.", "")]);
+    chat_of(&mut app, &[Player("first"), Model("Answer.", "")]);
     draw(&mut app, 80, 24);
     to_transcript(&mut app);
     chord(&mut app, KeyCode::Up, KeyModifiers::SHIFT);
@@ -1705,7 +1705,7 @@ fn i_opens_the_itemization_of_one_generated_message_even_while_a_reply_generates
 #[test]
 fn e_does_nothing_on_a_range_of_two_or_while_a_reply_generates() {
     let (mut app, _events) = start();
-    chat_of(&mut app, &[User("first"), User("second")]);
+    chat_of(&mut app, &[Player("first"), Player("second")]);
     draw(&mut app, 80, 24);
     to_transcript(&mut app);
     chord(&mut app, KeyCode::Up, KeyModifiers::SHIFT);
@@ -1784,7 +1784,7 @@ fn a_message_popup_scrolls_the_window_to_the_mark() {
 #[test]
 fn a_transcript_key_held_with_super_does_nothing() {
     let (mut app, _events) = start();
-    chat_of(&mut app, &[User("first"), Model("Answer.", "")]);
+    chat_of(&mut app, &[Player("first"), Model("Answer.", "")]);
     mark(&mut app, 0);
     chord(&mut app, KeyCode::Char('e'), KeyModifiers::SUPER);
     assert!(shown_chat(&app).edit.is_none(), "super+e opens no edit");
@@ -1792,7 +1792,7 @@ fn a_transcript_key_held_with_super_does_nothing() {
 
 fn editing_first() -> App {
     let (mut app, _events) = start();
-    chat_of(&mut app, &[User("first"), Model("Answer.", "")]);
+    chat_of(&mut app, &[Player("first"), Model("Answer.", "")]);
     mark(&mut app, 0);
     press(&mut app, &[KeyCode::Char('e')]);
     type_text(&mut app, " edited");
@@ -1922,7 +1922,7 @@ fn the_arrows_swipe_the_tail_turn_with_no_text_typed() {
 #[test]
 fn the_transcript_arrows_swipe_only_with_the_last_message_alone_marked() {
     let (mut app, _events) = start();
-    chat_of(&mut app, &[User("Hi."), Model("Hello.", "")]);
+    chat_of(&mut app, &[Player("Hi."), Model("Hello.", "")]);
     mark(&mut app, 0);
     assert_shows(&mut app, "‹ 1/1 ›");
     press(&mut app, &[KeyCode::Right]);
@@ -1937,10 +1937,10 @@ fn the_transcript_arrows_swipe_only_with_the_last_message_alone_marked() {
 }
 
 #[test]
-fn the_arrows_and_the_counter_leave_a_message_sent_as_the_model() {
+fn the_arrows_and_the_counter_leave_a_message_sent_as_the_narrator() {
     let (mut app, _events) = start();
-    chat_of(&mut app, &[User("Hi.")]);
-    command(&mut app, "/send from=model Hello.");
+    chat_of(&mut app, &[Player("Hi.")]);
+    command(&mut app, "/send from=narrator Hello.");
     assert_eq!(transcript(&app), ["Hi.", "Hello."]);
     assert_hides(&mut app, "‹");
     press(&mut app, &[KeyCode::Right]);
@@ -2028,11 +2028,11 @@ fn ruled() -> (App, Buffer, u16) {
     app.ui.show_message_timestamps = false;
     let id = app.runtime.create_chat();
     for n in 0..30 {
-        add_user_turn(&app, &id, &format!("message {n}"));
+        add_player_turn(&app, &id, &format!("message {n}"));
     }
     let named = app.runtime.with_chat(&id, |chat| chat.turns[3].id).unwrap();
     let reply = add_model_turn(&app, &id, "Reply.", "").active().id;
-    let message = Candidate::new(CandidateKind::ChatMessage, Role::User, String::new());
+    let message = Candidate::new(CandidateKind::ChatMessage, Role::Player, String::new());
     let kept = Candidate { parent_id: Some(named.to_string()), ..message };
     let plan = Plan { rejected: vec![EvictionRun::default()], ..Plan::new(vec![kept]) };
     let snapshot = synthetic_snapshot(plan);
@@ -2118,8 +2118,8 @@ fn a_selection_leaves_with_its_chat_while_another_opens() {
 #[test]
 fn a_drag_selects_nothing_once_its_start_is_gone() {
     let (mut app, _events) = start();
-    let parked = chat_of(&mut app, &[User("Parked here")]);
-    let id = chat_of(&mut app, &[User("The quick brown fox")]);
+    let parked = chat_of(&mut app, &[Player("Parked here")]);
+    let id = chat_of(&mut app, &[Player("The quick brown fox")]);
     let y = row_of(&draw(&mut app, 40, 20), "The quick");
     let copies = |app: &mut App| {
         mouse(app, MouseEventKind::Drag(MouseButton::Left), 14, y);
@@ -2627,7 +2627,7 @@ fn each_alternate_keeps_its_timing_choice_and_a_new_swipe_streams_and_finishes_w
 #[test]
 fn a_system_message_shows_its_name_in_the_text_color() {
     let (mut app, _events) = start();
-    chat_of(&mut app, &[User("Hello."), System("The storm passes.")]);
+    chat_of(&mut app, &[Player("Hello."), System("The storm passes.")]);
     let buffer = draw(&mut app, 80, 24);
     let y = row_of(&buffer, "System · #2");
     let x = column_of(&row(&buffer, y), "System");
@@ -2639,7 +2639,7 @@ fn the_send_command_takes_text() {
     let (mut app, _events) = start();
     chat_of(&mut app, &[]);
     command(&mut app, "/send");
-    assert_eq!(refused(&mut app).as_deref(), Some("usage: /send [from=user|model|system] <text>"));
+    assert_eq!(refused(&mut app).as_deref(), Some("usage: /send [from=player|narrator|system] <text>"));
 }
 
 #[test]
@@ -2648,7 +2648,7 @@ fn the_send_command_adds_a_message_under_its_role_its_argument_spanning_lines() 
     let (mut app, _events) = start();
     chat_of(&mut app, &[]);
     command(&mut app, "/send   Hello.  ");
-    command(&mut app, "/send from=model Hi.");
+    command(&mut app, "/send from=narrator Hi.");
     app.focus = Focus::Composer;
     app.handle_input(Event::Paste("/send from=system\nNight\nfalls.".to_owned()));
     press(&mut app, &[KeyCode::Enter]);
@@ -2657,7 +2657,7 @@ fn the_send_command_adds_a_message_under_its_role_its_argument_spanning_lines() 
         .map(|turn| turn.active())
         .map(|message| (message.role, message.content.as_str()))
         .collect();
-    assert_eq!(added, [(Role::User, "Hello."), (Role::Assistant, "Hi."), (Role::System, "Night\nfalls.")]);
+    assert_eq!(added, [(Role::Player, "Hello."), (Role::Narrator, "Hi."), (Role::System, "Night\nfalls.")]);
 }
 
 #[test]
@@ -2755,7 +2755,7 @@ fn the_reasoning_line_reads_thinking_while_reasoning_streams_with_no_reply_text(
 fn a_reply_ends_on_its_upright_thought_line_unless_text_or_an_edit_field_follows_a_blank_row() {
     let (mut app, _events) = start();
     app.ui.show_message_timestamps = false;
-    chat_of(&mut app, &[Model("", "Hmm."), User("Next.")]);
+    chat_of(&mut app, &[Model("", "Hmm."), Player("Next.")]);
     let around = |app: &App| {
         let (chat, look, rows) = (shown_chat(app), app.look(), card_rows(app));
         let blocks = chat.blocks(&look);
@@ -2815,7 +2815,7 @@ fn a_search_matches_message_content_never_its_card() {
         model.timing.generation_duration = 5.0;
         message
     });
-    add_user_turn(&app, &id, "The last word.");
+    add_player_turn(&app, &id, "The last word.");
     open_chat(&mut app, &id);
     app.perform(Action::SetTurnsHidden(vec![figured.id], true));
     draw(&mut app, 80, 24);
@@ -2856,7 +2856,7 @@ fn verbose_mode_searches_each_replys_reasoning_ahead_of_its_text_even_blank_or_e
 fn needle_chat(app: &mut App) -> String {
     let id = app.runtime.create_chat();
     for n in 0..10 {
-        add_user_turn(app, &id, &format!("message {n}"));
+        add_player_turn(app, &id, &format!("message {n}"));
     }
     let lines: Vec<String> = (1..=6).map(|n| format!("Line {n}.")).collect();
     add_model_turn(app, &id, &format!("{}\n\nOne needle.\n\nThe last needle.", lines.join("\n\n")), "A needle.");
@@ -2976,7 +2976,7 @@ fn a_search_finds_every_match_a_full_rendering_holds() {
         "| a | b |\n|---|---|\n| c | d |",
     ];
     for text in texts {
-        add_user_turn(&app, &id, text);
+        add_player_turn(&app, &id, text);
     }
     open_chat(&mut app, &id);
     draw(&mut app, 80, 24);
@@ -3013,10 +3013,10 @@ fn a_match_or_mark_over_an_estimated_tail_stays_in_the_window() {
     let (mut app, _events) = start();
     let id = app.runtime.create_chat();
     for n in 0..8 {
-        add_user_turn(&app, &id, &format!("message {n}"));
+        add_player_turn(&app, &id, &format!("message {n}"));
     }
-    add_user_turn(&app, &id, &"吾輩は猫である。名前はまだ無い。".repeat(9));
-    add_user_turn(&app, &id, &"祇園精舎の鐘の声、諸行無常の響きあり。".repeat(45));
+    add_player_turn(&app, &id, &"吾輩は猫である。名前はまだ無い。".repeat(9));
+    add_player_turn(&app, &id, &"祇園精舎の鐘の声、諸行無常の響きあり。".repeat(45));
     open_chat(&mut app, &id);
     draw(&mut app, 80, 24);
     to_transcript(&mut app);
@@ -3050,7 +3050,7 @@ fn deleted_needle() -> (App, Uuid) {
     let (mut app, _events) = start();
     let id = app.runtime.create_chat();
     for n in 0..5 {
-        add_user_turn(&app, &id, &format!("needle {n}"));
+        add_player_turn(&app, &id, &format!("needle {n}"));
     }
     open_chat(&mut app, &id);
     draw(&mut app, 80, 24);
@@ -3168,9 +3168,9 @@ fn a_match_straddling_a_wrap_is_highlighted_on_both_rows() {
     let (mut app, _events) = start();
     let id = app.runtime.create_chat();
     for n in 0..2 {
-        add_user_turn(&app, &id, &format!("Turn {n} goes on, so {}hides a needle.", "word ".repeat(10)));
+        add_player_turn(&app, &id, &format!("Turn {n} goes on, so {}hides a needle.", "word ".repeat(10)));
     }
-    add_user_turn(&app, &id, "```rust\nlet code = \"hides a needle\";\n```");
+    add_player_turn(&app, &id, "```rust\nlet code = \"hides a needle\";\n```");
     open_chat(&mut app, &id);
     draw(&mut app, 80, 24);
     to_transcript(&mut app);
@@ -3220,7 +3220,7 @@ fn twelve_long() -> (App, String) {
         if n == 5 {
             add_model_turn(&app, &id, &said, "Pondering.\nStill pondering.");
         } else {
-            add_user_turn(&app, &id, &said);
+            add_player_turn(&app, &id, &said);
         }
     }
     app.ui.verbose = true;
@@ -3307,7 +3307,7 @@ fn a_delete_reaching_arrived_turns_before_a_draw_shows_the_chat_as_it_is() {
 
 fn loading() -> (App, String) {
     let (mut app, _events) = start();
-    let id = chat_of(&mut app, &[User("Hello there."), Model("Reply.", "")]);
+    let id = chat_of(&mut app, &[Player("Hello there."), Model("Reply.", "")]);
     shown_chat_mut(&mut app).loading = Some(Loading { read: 3, total: 12_345 });
     (app, id)
 }
@@ -3384,9 +3384,9 @@ fn the_search_line_closes_with_the_chat_it_searches_and_what_shows_next_takes_th
     for parked in [false, true] {
         let (mut app, _events) = start();
         if parked {
-            chat_of(&mut app, &[User("Parked here")]);
+            chat_of(&mut app, &[Player("Parked here")]);
         }
-        let id = chat_of(&mut app, &[User("Hello there.")]);
+        let id = chat_of(&mut app, &[Player("Hello there.")]);
         to_transcript(&mut app);
         press(&mut app, &[KeyCode::Char('/')]);
         type_text(&mut app, "tea");
@@ -3445,7 +3445,7 @@ fn every_change_leaves_the_layout_a_whole_layout_would() {
     for n in 0..40 {
         match n % 3 {
             _ if n == 16 => add_figured_turn(&app, &id, Figures { generation_duration: 1.0, ..Figures::default() }),
-            0 => drop(add_user_turn(&app, &id, &format!("Turn {n} asks.\n\nAt length."))),
+            0 => drop(add_player_turn(&app, &id, &format!("Turn {n} asks.\n\nAt length."))),
             1 => drop(add_model_turn(&app, &id, &format!("Turn {n} answers."), "")),
             _ => drop(add_model_turn(&app, &id, &format!("Turn {n} thinks it over."), &format!("Turn {n} reasons."))),
         }
@@ -3698,7 +3698,7 @@ fn a_narrower_window_grows_every_estimate_as_its_lines_wrap() {
     let (mut app, _events) = start();
     let id = app.runtime.create_chat();
     for n in 0..100 {
-        add_user_turn(
+        add_player_turn(
             &app,
             &id,
             &format!("Turn {n} opens on a line that a narrow terminal has to wrap.\n\nIt closes."),

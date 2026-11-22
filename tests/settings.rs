@@ -34,7 +34,7 @@ fn config_value() -> Value {
         },
         "system_prompts": [{"name": "Neutral", "content": "Be brief."}],
         "context_templates": [{"name": "Story", "chat_start": "---"}],
-        "instruct_templates": [{"name": "Plain", "user_prefix": "U: "}],
+        "instruct_templates": [{"name": "Plain", "player_prefix": "U: "}],
         "lore_books": [{"name": "World"}, {"name": "Kingdoms"}]
     })
 }
@@ -519,7 +519,7 @@ fn stop_sequences_gather_the_sampler_instruct_and_context_stops() {
     *chat.state.overrides_mut(Kind::TextCompletions).unwrap() = map(json!({"stop": ["END", "END", " "]}));
     assert_eq!(
         chat.text_completions_stop_sequences(&config).unwrap(),
-        ["END", "User:", "Assistant:", "System:", "\nPlayer:"]
+        ["END", "Player:", "Narrator:", "System:", "\nPlayer:"]
     );
 
     chat.state.clear_overrides(Kind::TextCompletions);

@@ -24,7 +24,7 @@ pub fn add_turn(chat: &mut Chat, message: impl FnOnce(&Chat) -> Message) -> Uuid
     id
 }
 
-pub fn add_user_turn(chat: &mut Chat, content: &str) -> Uuid {
+pub fn add_player_turn(chat: &mut Chat, content: &str) -> Uuid {
     add_turn(chat, |chat| Message::human(chat, content.to_owned()))
 }
 
@@ -41,15 +41,15 @@ pub fn tail_turn_id(chat: &Chat) -> Uuid {
 }
 
 pub fn populate_standard_transcript(chat: &mut Chat) {
-    add_user_turn(chat, "Hello there. How are you today?");
+    add_player_turn(chat, "Hello there. How are you today?");
     add_model_turn(chat, "I'm doing well, thank you! How can I help?  \n");
-    add_user_turn(chat, "Tell me a story about a naïve café — with an émoji 😀.");
+    add_player_turn(chat, "Tell me a story about a naïve café — with an émoji 😀.");
     add_model_turn(chat, "Once upon a time, a café opened at dawn.\nIts first customer was the sunrise itself.");
 }
 
 pub fn populate_greeting_first_transcript(chat: &mut Chat) {
     add_model_turn(chat, "Welcome, traveler. The fire is warm.");
-    add_user_turn(chat, "Thank you. May I sit?");
+    add_player_turn(chat, "Thank you. May I sit?");
     add_model_turn(chat, "Of course. Rest your feet.");
 }
 
@@ -64,14 +64,14 @@ pub fn populate_past_participant_transcript(chat: &mut Chat) {
         message.participant = "Nyx".into();
         message
     });
-    add_user_turn(chat, "And after the mill?");
+    add_player_turn(chat, "And after the mill?");
     add_model_turn(chat, "A stone bridge, then the village.");
 }
 
 pub fn populate_long_transcript(chat: &mut Chat, pairs: usize) {
     for index in 1..=pairs {
-        add_user_turn(chat, &format!("Question {index} about the road past the old mill."));
+        add_player_turn(chat, &format!("Question {index} about the road past the old mill."));
         add_model_turn(chat, &format!("Answer {index}: it climbs toward the quiet village."));
     }
-    add_user_turn(chat, "And what lies beyond the village?");
+    add_player_turn(chat, "And what lies beyond the village?");
 }

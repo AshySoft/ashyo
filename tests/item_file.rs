@@ -130,7 +130,7 @@ fn an_absent_field_takes_its_type_s_default_and_a_name_is_trimmed_before_it_is_s
     assert_eq!(import(&mut config, &prompt).unwrap(), (Kind::SystemPrompt, "Nyx (2)".to_owned()));
     import(&mut config, &json!({"kind": "instruct_template", "name": "Bare"})).unwrap();
     let bare = config.instruct_templates.iter().find(|template| template.name == "Bare").unwrap();
-    assert!(bare.user_prefix.is_empty(), "the type's default, not the built-in's");
+    assert!(bare.player_prefix.is_empty(), "the type's default, not the built-in's");
 }
 
 #[test]

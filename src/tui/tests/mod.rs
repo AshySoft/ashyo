@@ -694,8 +694,8 @@ fn add_turn(app: &App, id: &str, message: impl FnOnce(&ashyo::chat::Chat) -> Mes
     tail_view(app, id)
 }
 
-fn add_user_turn(app: &App, id: &str, content: &str) -> TurnView {
-    staging::add_user_turn(&app.runtime, id, content);
+fn add_player_turn(app: &App, id: &str, content: &str) -> TurnView {
+    staging::add_player_turn(&app.runtime, id, content);
     tail_view(app, id)
 }
 
@@ -739,25 +739,25 @@ fn transcript(app: &App) -> Vec<String> {
 fn chat_with_turns(app: &mut App, count: usize) -> String {
     let id = app.runtime.create_chat();
     for n in 0..count {
-        add_user_turn(app, &id, &format!("message {n}"));
+        add_player_turn(app, &id, &format!("message {n}"));
     }
     open_chat(app, &id);
     id
 }
 
 enum Said<'a> {
-    User(&'a str),
+    Player(&'a str),
     Model(&'a str, &'a str),
     System(&'a str),
 }
 
-use Said::{Model, System, User};
+use Said::{Model, Player, System};
 
 fn chat_of(app: &mut App, said: &[Said]) -> String {
     let id = app.runtime.create_chat();
     for said in said {
         match *said {
-            User(text) => drop(add_user_turn(app, &id, text)),
+            Player(text) => drop(add_player_turn(app, &id, text)),
             Model(content, reasoning) => drop(add_model_turn(app, &id, content, reasoning)),
             System(text) => staging::populate(&app.runtime, &id, |chat| {
                 add_system_turn(chat, text);
@@ -851,7 +851,7 @@ fn synthetic_snapshot(plan: Plan) -> Snapshot {
 
 fn synthetic_prompt() -> ItemizedPrompt {
     let candidate = |kind, content: &str, tokens| {
-        let mut candidate = Candidate::new(kind, Role::User, content.to_owned());
+        let mut candidate = Candidate::new(kind, Role::Player, content.to_owned());
         candidate.estimate = Estimate::measured(tokens, Method::ByteClasses);
         candidate
     };
@@ -920,7 +920,7 @@ fn synthetic_prompt() -> ItemizedPrompt {
             Item {
                 candidate: candidate(CandidateKind::ChatMessage, &"A long reply. ".repeat(20), 40),
                 presentation: presentation(
-                    "Chat Message · Turn 3 · Assistant · Tuesday, 29 September 2026",
+                    "Chat Message · Turn 3 · Narrator · Tuesday, 29 September 2026",
                     Origin::ChatHistory,
                     Eviction::Overflow,
                 ),
@@ -1184,7 +1184,7 @@ const MEASURED: &str = "Reading prose centers at its measure on any screen wide 
 
 fn measured_chat(app: &mut App) {
     app.ui.show_message_timestamps = false;
-    chat_of(app, &[User("Hello."), User(MEASURED)]);
+    chat_of(app, &[Player("Hello."), Player(MEASURED)]);
     to_transcript(app);
 }
 
@@ -1234,7 +1234,7 @@ fn turn_id(app: &App, said: &str) -> Uuid {
 fn fenced_chat(app: &mut App, count: usize) {
     let id = app.runtime.create_chat();
     for n in 0..count {
-        add_user_turn(app, &id, &format!("Turn {n} opens.\n\n```\ncode\n```\n\nIt closes."));
+        add_player_turn(app, &id, &format!("Turn {n} opens.\n\n```\ncode\n```\n\nIt closes."));
     }
     open_chat(app, &id);
 }

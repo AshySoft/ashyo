@@ -5,8 +5,8 @@ use crate::chat::{Message, Role};
 
 fn role(from: &str) -> Option<Role> {
     match from {
-        "human" | "user" => Some(Role::User),
-        "gpt" | "assistant" | "model" => Some(Role::Assistant),
+        "human" | "user" => Some(Role::Player),
+        "gpt" | "assistant" | "model" => Some(Role::Narrator),
         "system" => Some(Role::System),
         _ => None,
     }

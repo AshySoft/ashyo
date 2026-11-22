@@ -108,17 +108,17 @@ pub enum Direction {
 #[repr(u8)]
 pub enum Role {
     System = 2,
-    User = 0,
-    Assistant = 1,
+    Player = 0,
+    Narrator = 1,
 }
 
 crate::labels!(Role);
 
 impl Role {
-    pub fn pick<T>(self, [user, assistant, system]: [T; 3]) -> T {
+    pub fn pick<T>(self, [player, narrator, system]: [T; 3]) -> T {
         match self {
-            Role::User => user,
-            Role::Assistant => assistant,
+            Role::Player => player,
+            Role::Narrator => narrator,
             Role::System => system,
         }
     }

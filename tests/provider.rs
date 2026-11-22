@@ -29,7 +29,7 @@ use http::{Routes, received};
 use json::map;
 use scratch::{files, runtime};
 use staging::{
-    STUB_ACCOUNT, add_model_turn, add_user_turn, compatible_chat, fixture, golden, koboldcpp_chat, live_chat,
+    STUB_ACCOUNT, add_model_turn, add_player_turn, compatible_chat, fixture, golden, koboldcpp_chat, live_chat,
     llamacpp_chat, open_chat, openrouter_chat, populate, set_connection, stage, stage_account, stage_stub_account,
     staged, test_model_chat,
 };
@@ -193,7 +193,7 @@ fn routing_follows_the_api_shape() {
 fn the_context_size_never_reaches_the_openrouter_request() {
     let runtime = staged();
     let id = test_model_chat(&runtime, Some("Answer in one sentence."), json!({}));
-    add_user_turn(&runtime, &id, "What is the tallest mountain?");
+    add_player_turn(&runtime, &id, "What is the tallest mountain?");
     set_connection(&runtime, &id, json!({"context_size": 32768}));
     let budgeted = freeze(&runtime, &id);
     assert!(budgeted.budget.is_some());
@@ -208,7 +208,7 @@ fn the_context_size_never_reaches_the_openrouter_request() {
 fn openrouter_sends_a_set_reasoning_effort_and_none_turns_reasoning_off() {
     let runtime = staged();
     let id = test_model_chat(&runtime, None, json!({}));
-    add_user_turn(&runtime, &id, "Hello there.");
+    add_player_turn(&runtime, &id, "Hello there.");
     let reasoning = |effort: Value| {
         set_samplers(&runtime, &id, json!({"reasoning_effort": effort}));
         decode(&encode(&runtime, &id)).get("reasoning").cloned()
@@ -290,7 +290,7 @@ fn refusal(status: u16, body: &str) -> TransportError {
 fn each_provider_replans_only_a_refusal_it_reads_as_an_overflow() {
     let runtime = staged();
     let chat = |id: String| {
-        add_user_turn(&runtime, &id, "Hello there.");
+        add_player_turn(&runtime, &id, "Hello there.");
         id
     };
     let openrouter = chat(test_model_chat(&runtime, None, json!({})));
@@ -380,14 +380,14 @@ fn tokenizer(path: &str, body: &str) -> (u16, String) {
     (200, json!({"tokens": vec![1; count]}).to_string())
 }
 
-const COUNTED_PROMPT: &str = "Be brief.\n\nUser:\nHello there.\n\nAssistant:\n";
+const COUNTED_PROMPT: &str = "Be brief.\n\nPlayer:\nHello there.\n\nNarrator:\n";
 
 fn counted() -> (Runtime, http::Requests, String, Uuid, Snapshot) {
     let routes = Routes::default();
     let requests = routes.route("127.0.0.1:5001", character_counter);
     let runtime = routed(&routes);
     let id = koboldcpp_chat(&runtime, Some("Be brief."));
-    let message = add_user_turn(&runtime, &id, "Hello there.");
+    let message = add_player_turn(&runtime, &id, "Hello there.");
     let snapshot = freeze(&runtime, &id);
     (runtime, requests, id, message, snapshot)
 }
@@ -398,8 +398,8 @@ fn a_counting_backend_counts_each_item_and_the_prompt_as_sent() {
     let estimates: Vec<(Option<i64>, Method)> =
         snapshot.plan.candidates.iter().map(|item| (item.estimate.value, item.estimate.method)).collect();
     let system = "Be brief.".chars().count() as i64;
-    let user = "User:\nHello there.\n\n".chars().count() as i64;
-    assert_eq!(estimates, [(Some(system), Method::TokenCount), (Some(user), Method::TokenCount)]);
+    let player = "Player:\nHello there.\n\n".chars().count() as i64;
+    assert_eq!(estimates, [(Some(system), Method::TokenCount), (Some(player), Method::TokenCount)]);
     let measured = COUNTED_PROMPT.chars().count() as i64 + 1;
     assert_eq!(snapshot.measured_count, Some(Estimate::measured(measured, Method::TokenCount)));
 }
@@ -436,7 +436,7 @@ fn llamacpps_tokenizer_adds_special_tokens_only_to_the_prompt() {
     let tokenized = routes.route("127.0.0.1:8080", tokenizer);
     let runtime = routed(&routes);
     let id = llamacpp_chat(&runtime, json!({"context_size": 8192}));
-    add_user_turn(&runtime, &id, "Hello there.");
+    add_player_turn(&runtime, &id, "Hello there.");
     freeze(&runtime, &id);
     let special: Vec<(String, bool)> = (received(&tokenized).into_iter())
         .map(|request| {
@@ -444,7 +444,7 @@ fn llamacpps_tokenizer_adds_special_tokens_only_to_the_prompt() {
             (body["content"].as_str().unwrap().to_owned(), body["add_special"] == true)
         })
         .collect();
-    let asked = ["Be brief.", "Hello there.", "User:\n", "\n\n", COUNTED_PROMPT]
+    let asked = ["Be brief.", "Hello there.", "Player:\n", "\n\n", COUNTED_PROMPT]
         .map(|text| (text.to_owned(), text == COUNTED_PROMPT));
     assert_eq!(special, asked);
 }
@@ -527,7 +527,7 @@ fn inspecting_a_send_shows_its_formatted_content_and_changes_nothing() {
     populate(&runtime, &id, populate_standard_transcript);
     let before = contents(&runtime.open_chat(&id).unwrap());
     let inspection = runtime.inspect(&id, &Generate::Send("  And then?  ".to_owned())).unwrap().prompt;
-    assert!(inspection.artifact.ends_with("User:\nAnd then?\n\nAssistant:\n"));
+    assert!(inspection.artifact.ends_with("Player:\nAnd then?\n\nNarrator:\n"));
     assert_eq!(inspection.items.len(), 6);
     assert_eq!(contents(&runtime.open_chat(&id).unwrap()), before);
     let blank = runtime.inspect(&id, &Generate::Send("   ".to_owned())).unwrap().prompt;
@@ -626,7 +626,7 @@ fn a_remote_provider_prices_every_item_by_its_byte_classes_and_measures_no_promp
         compatible_chat(&runtime, json!({"model": "meta-llama/llama-3.1-8b-instruct"})),
         compatible_chat(&runtime, json!({"model": "meta-llama/llama-3.1-8b", "protocol": "text_completions"})),
     ] {
-        add_user_turn(&runtime, &id, "Hello there.");
+        add_player_turn(&runtime, &id, "Hello there.");
         let snapshot = freeze(&runtime, &id);
         let shape = (snapshot.inputs.provider, snapshot.inputs.protocol);
         assert!(snapshot.plan.candidates.iter().all(|item| item.estimate.method == Method::ByteClasses), "{shape:?}");
@@ -672,7 +672,7 @@ fn openai_compatible_reads_each_models_window_under_any_of_its_keys() {
 fn openai_compatible_counts_a_reply_without_usage_by_its_byte_classes() {
     let runtime = staged();
     let id = compatible_chat(&runtime, json!({"model": "local-model"}));
-    add_user_turn(&runtime, &id, "Hello there.");
+    add_player_turn(&runtime, &id, "Hello there.");
     let adapter = runtime.connection(&id).unwrap();
     let mut message = reply(&runtime, &id);
     message.content = Arc::new("Hello there, traveler.".into());

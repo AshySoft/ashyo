@@ -18,7 +18,7 @@ use ashyo::settings_patch;
 use chats::{chat, stage_context};
 use estimate::{NoCounts, estimator, frame, full_snapshot, tokens};
 use json::map;
-use transcript::{add_model_turn, add_user_turn, tail_turn_id};
+use transcript::{add_model_turn, add_player_turn, tail_turn_id};
 use uuid::Uuid;
 
 fn book_config(entries: &Value) -> Config {
@@ -37,7 +37,7 @@ fn book_chat(entries: &Value, said: &[&str]) -> (Config, Chat) {
     let mut config = book_config(entries);
     let mut chat = world_chat(&mut config, koboldcpp::KEY);
     for line in said {
-        add_user_turn(&mut chat, line);
+        add_player_turn(&mut chat, line);
     }
     (config, chat)
 }
@@ -70,7 +70,7 @@ fn keys_match_by_the_default_matching_rules() {
         keyed("A word of its own.", &["keeper"]),
         keyed("Several words anywhere.", &["old mill"]),
         {"keys": ["river"], "case_sensitive": true, "content": "Case-sensitive."},
-        keyed("A name and its message.", &["{{user}}: The"]),
+        keyed("A name and its message.", &["{{player}}: The"]),
         {"keys": ["mill"], "selective": true, "secondary_keys": ["dragon", "river"], "content": "Both keys."},
         {"keys": ["mill"], "selective": true, "secondary_keys": ["dragon"], "content": "No secondary."},
         {"keys": ["mill"], "selective": true, "secondary_keys": [], "content": "Not selective."},
@@ -85,7 +85,7 @@ fn keys_match_by_the_default_matching_rules() {
         [
             activated("A word of its own.", "Matched “keeper”"),
             activated("Several words anywhere.", "Matched “old mill”"),
-            activated("A name and its message.", "Matched “{{user}}: The”"),
+            activated("A name and its message.", "Matched “{{player}}: The”"),
             activated("Both keys.", "Matched “mill” and “river”"),
             activated("Not selective.", "Matched “mill”"),
             activated("Always.", "Constant"),
@@ -101,7 +101,7 @@ fn dragon() -> (Config, Chat) {
     let entries = json!([keyed("Dragons.", &["dragon"]), {"constant": true, "content": "Always."}]);
     let (config, mut chat) = book_chat(&entries, &["A dragon circles the tower."]);
     add_model_turn(&mut chat, "It lands on the wall.");
-    add_user_turn(&mut chat, "Then?");
+    add_player_turn(&mut chat, "Then?");
     (config, chat)
 }
 
@@ -131,7 +131,7 @@ fn the_scan_window_holds_the_messages_the_prompt_is_built_from() {
     let draft = transcript::turn(Message::human(&chat, "Is the dragon gone?".to_owned()));
     Arc::make_mut(&mut chat.turns).pop();
     let planned = plan((&chat, Some(&draft)), &config, (send, None));
-    assert_eq!(lore(&planned).len(), 2, "the new user message is scanned");
+    assert_eq!(lore(&planned).len(), 2, "the new player message is scanned");
 }
 
 fn messages(config: &Config, chat: &Chat) -> Vec<(Role, String)> {
@@ -143,20 +143,20 @@ fn messages(config: &Config, chat: &Chat) -> Vec<(Role, String)> {
 #[test]
 fn chat_completions_sends_each_entry_as_a_system_message_squashed_into_the_system_prompt() {
     let mut config = book_config(&json!([
-        {"constant": true, "insertion_order": 200, "content": "Second, about {{char}}."},
+        {"constant": true, "insertion_order": 200, "content": "Second, about {{narrator}}."},
         {"constant": true, "insertion_order": 100, "content": "First."},
         {"constant": true, "insertion_order": 200, "content": "Third."},
         {"constant": true, "insertion_order": 10, "content": ""}
     ]));
     let mut chat = chat(&mut config, openrouter::KEY, Some("Be brief."));
     chat.update_settings(&mut config, &settings_patch!(lore_books: Some(vec!["World".to_owned()]))).unwrap();
-    add_user_turn(&mut chat, "Hello.");
+    add_player_turn(&mut chat, "Hello.");
     let system = |content: &str| (Role::System, content.to_owned());
-    let user = (Role::User, "Hello.".to_owned());
-    let squashed = [system("Be brief.\n\nFirst.\n\nSecond, about Narrator.\n\nThird."), user.clone()];
+    let player = (Role::Player, "Hello.".to_owned());
+    let squashed = [system("Be brief.\n\nFirst.\n\nSecond, about Narrator.\n\nThird."), player.clone()];
     assert_eq!(messages(&config, &chat), squashed);
     stage_context(&mut config, json!({"squash_system_messages": false}));
-    let apart = [system("Be brief."), system("First."), system("Second, about Narrator."), system("Third."), user];
+    let apart = [system("Be brief."), system("First."), system("Second, about Narrator."), system("Third."), player];
     assert_eq!(messages(&config, &chat), apart);
 }
 
@@ -173,7 +173,7 @@ fn the_chat_s_books_merge_with_each_book_once() {
     let mut chat = chat(&mut config, koboldcpp::KEY, None);
     let books = Some(["Chat's", "World", "Chat's"].map(str::to_owned).to_vec());
     chat.update_settings(&mut config, &settings_patch!(lore_books: books)).unwrap();
-    add_user_turn(&mut chat, "Hello.");
+    add_player_turn(&mut chat, "Hello.");
     let snapshot = full_snapshot(&chat, &config, GenerationType::Send, None);
     let items = snapshot.plan.candidates.iter().filter(|item| item.kind.is_lore());
     let placed: Vec<(&str, &str)> =
@@ -226,7 +226,7 @@ fn an_entry_s_depth_case_and_whole_word_switches_override_the_chat_s() {
     ]);
     let (mut config, mut chat) = book_chat(&entries, &["A dragon circles."]);
     add_model_turn(&mut chat, "It lands.");
-    add_user_turn(&mut chat, "Then the Tower?");
+    add_player_turn(&mut chat, "Then the Tower?");
     let send = GenerationType::Send;
     let both = ["Own depth.", "Never case-sensitive."];
     let defaults = ["Own depth.", "Chat's case.", "Never case-sensitive."];
@@ -293,7 +293,7 @@ fn framed(chat: &Chat, config: &Config, budget: Option<Budget>) -> Snapshot {
 fn entries_past_the_lore_budget_are_skipped_in_merge_order_and_only_those_ignoring_it_follow() {
     let entry = |comment: &str, order: i64, content: &str| json!({"comment": comment, "constant": true, "insertion_order": order, "content": content});
     let (mill, road, tower) = ("The mill.", "The road.", "The tower fell in the long storm.");
-    let mut wall = entry("Wall", 100, "The {{char}} wall.");
+    let mut wall = entry("Wall", 100, "The {{narrator}} wall.");
     wall["ignore_budget"] = json!(true);
     let entries = json!([
         wall,
@@ -697,7 +697,7 @@ fn too_few_activations_make_no_wider_pass_once_the_lore_budget_overflowed() {
 #[test]
 fn a_scan_depth_of_0_widens_to_one_message() {
     let (mut config, mut chat) = widening();
-    add_user_turn(&mut chat, "A bell tolls.");
+    add_player_turn(&mut chat, "A bell tolls.");
     let from_zero = scan(&mut chat, &mut config, json!({"lore_min_activations": 2, "lore_scan_depth": 0}));
     assert_eq!(from_zero, [activated("Always.", "Constant"), widened(1, "bell", "Bell.")]);
 }
@@ -845,7 +845,7 @@ fn cooldown_and_delay_hold_an_entry_back_and_its_firing_starts_its_periods() {
     };
     assert_eq!(held.lore.timed, cooled);
     for line in ["Three.", "Four.", "Ember and frost."] {
-        add_user_turn(&mut chat, line);
+        add_player_turn(&mut chat, line);
     }
     let rolls = LoreRolls { rolls: preset(&[(5, 90)]).rolls, effects: cooled, ..LoreRolls::default() };
     let fired = rolled(&chat, &config, None, rolls);
@@ -893,7 +893,7 @@ fn a_build_reads_the_state_recorded_by_the_nearest_reply_up_its_path() {
     ]);
     let (config, mut chat) = book_chat(&entries, &[]);
     let reply = |chat: &mut Chat, said: &str| {
-        add_user_turn(chat, said);
+        add_player_turn(chat, said);
         let snapshot = plan((chat, None), &config, (GenerationType::Send, None));
         let id = add_model_turn(chat, "Go on.");
         chat.keep_snapshot(id, snapshot);
@@ -911,7 +911,7 @@ fn an_entry_goes_into_the_history_from_top_or_bottom_at_its_distance_as_its_role
     let entries = json!([
         {"comment": "Rain", "constant": true, "position": "from_bottom", "distance": 4, "insertion_order": 200, "content": "Rain falls."},
         {"comment": "Fog", "constant": true, "content": "Fog rolls in."},
-        {"comment": "Wave", "constant": true, "distance": 2, "role": "user", "content": "{{user}} waves."},
+        {"comment": "Wave", "constant": true, "distance": 2, "role": "player", "content": "{{player}} waves."},
         {"comment": "Empty", "constant": true, "position": "from_bottom", "content": ""}
     ]);
     let (config, chat) = book_chat(&entries, &["One.", "Two.", "Three.", "Four.", "Five."]);
@@ -925,7 +925,7 @@ fn an_entry_goes_into_the_history_from_top_or_bottom_at_its_distance_as_its_role
         placed,
         [
             at("Lore from top 0 (system) · Fog", Placement::FromTop(0), Role::System, "Fog rolls in."),
-            at("Lore from top 2 (user) · Wave", Placement::FromTop(2), Role::User, "Player waves."),
+            at("Lore from top 2 (player) · Wave", Placement::FromTop(2), Role::Player, "Player waves."),
             at("Lore from bottom 4 (system) · Rain", Placement::FromBottom(4), Role::System, "Rain falls."),
         ],
         "lowest insertion order first, from top at distance 0 as system by default, and an empty entry emits nothing"

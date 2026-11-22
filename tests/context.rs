@@ -29,7 +29,7 @@ use estimate::{NoCounts, candidates, estimate_every_item, estimated, estimator, 
 use json::map;
 use staging::{rain_trigger, roll_rain};
 use transcript::{
-    SYSTEM_PROMPT, add_model_turn, add_system_turn, add_user_turn, populate_greeting_first_transcript,
+    SYSTEM_PROMPT, add_model_turn, add_player_turn, add_system_turn, populate_greeting_first_transcript,
     populate_long_transcript, populate_standard_transcript, tail_turn_id,
 };
 
@@ -73,7 +73,7 @@ fn item(kind: CandidateKind) -> Candidate {
 fn an_item_s_header_names_its_turn_participant_and_label() {
     let mut config = config();
     let mut chat = chat(&mut config, koboldcpp::KEY, Some(SYSTEM_PROMPT));
-    add_user_turn(&mut chat, "Hello.");
+    add_player_turn(&mut chat, "Hello.");
     let turn = Some(tail_turn_id(&chat).to_string());
     let message =
         Candidate { participant: Some("Alice".to_owned()), parent_id: turn, ..item(CandidateKind::ChatMessage) };
@@ -134,10 +134,10 @@ fn kinds(candidates: &[Candidate]) -> Vec<CandidateKind> {
 fn collected() -> (Vec<Candidate>, Uuid) {
     let mut config = config();
     let mut chat = chat(&mut config, koboldcpp::KEY, Some(SYSTEM_PROMPT));
-    add_user_turn(&mut chat, "Hello.");
-    let user = tail_turn_id(&chat);
+    add_player_turn(&mut chat, "Hello.");
+    let player = tail_turn_id(&chat);
     add_model_turn(&mut chat, "A reply.");
-    (candidates(&chat, &config), user)
+    (candidates(&chat, &config), player)
 }
 
 #[test]
@@ -152,22 +152,22 @@ fn candidates_are_collected_in_prompt_order_with_their_contents() {
 
 #[test]
 fn a_message_candidate_carries_its_turn_and_speaker() {
-    let (candidates, user) = collected();
+    let (candidates, player) = collected();
     let message = &candidates[1];
     let read = (message.role, message.participant.as_deref(), message.parent_id.clone(), message.content.as_str());
-    assert_eq!(read, (Role::User, Some("Player"), Some(user.to_string()), "Hello."));
-    assert_eq!((candidates[2].role, candidates[2].participant.as_deref()), (Role::Assistant, Some("Narrator")));
+    assert_eq!(read, (Role::Player, Some("Player"), Some(player.to_string()), "Hello."));
+    assert_eq!((candidates[2].role, candidates[2].participant.as_deref()), (Role::Narrator, Some("Narrator")));
 }
 
 #[test]
 fn empty_hidden_and_skipped_items_are_left_out() {
     let mut config = config();
     let mut chat = chat(&mut config, koboldcpp::KEY, Some(""));
-    add_user_turn(&mut chat, "Hello.");
+    add_player_turn(&mut chat, "Hello.");
     let first = tail_turn_id(&chat);
     add_model_turn(&mut chat, "A reply.");
     let second = tail_turn_id(&chat);
-    add_user_turn(&mut chat, "More.");
+    add_player_turn(&mut chat, "More.");
     chat.set_hidden(&[first], true).unwrap();
     let candidates = full_snapshot(&chat, &config, GenerationType::Send, Some(second)).plan.candidates;
     assert_eq!(kinds(&candidates), [CandidateKind::ChatMessage]);
@@ -225,7 +225,7 @@ fn empty(_: &mut Chat, _: &Config) {}
 #[test]
 fn the_estimate_stays_within_a_token_per_entry_of_the_rendered_prompt_under_each_template_option() {
     type Case<'a> = (&'a str, Value, &'a str, fn(&mut Chat, &Config));
-    let filler = || json!({"user_filler_message": "Continue the story."});
+    let filler = || json!({"player_filler_message": "Continue the story."});
     let cases: [Case; 9] = [
         ("the baseline", json!({}), SYSTEM_PROMPT, standard),
         ("wrapped sequences", json!({"wrap_sequences_with_newlines": true}), SYSTEM_PROMPT, standard),
@@ -234,8 +234,8 @@ fn the_estimate_stays_within_a_token_per_entry_of_the_rendered_prompt_under_each
         ("an untriggered filler message", filler(), SYSTEM_PROMPT, standard),
         ("a filler message in an empty chat", filler(), SYSTEM_PROMPT, empty),
         ("an empty system prompt", json!({}), "", standard),
-        ("a turn-end prefix", json!({"turn_end_assistant_prefix": "Assistant (final):\n"}), SYSTEM_PROMPT, standard),
-        ("a system in the user format", json!({"system_uses_user_format": true}), SYSTEM_PROMPT, standard),
+        ("a turn-end prefix", json!({"turn_end_narrator_prefix": "Narrator (final):\n"}), SYSTEM_PROMPT, standard),
+        ("a system in the player format", json!({"system_uses_player_format": true}), SYSTEM_PROMPT, standard),
     ];
     for (label, instruct, system_prompt, populate) in cases {
         let mut config = config();
@@ -251,11 +251,11 @@ fn an_inserted_item_is_priced_as_a_message_of_its_role() {
     let (config, chat) = standard_chat();
     let mut snapshot = full_snapshot(&chat, &config, GenerationType::Send, None);
     let inserted = |content| placed(Role::System, Placement::FromBottom(1), content);
-    snapshot.plan.candidates.splice(1..1, [inserted("Assistant hears rain."), inserted("Night comes.")]);
+    snapshot.plan.candidates.splice(1..1, [inserted("Narrator hears rain."), inserted("Night comes.")]);
     snapshot.plan.selected = (0..snapshot.plan.candidates.len()).collect();
     let estimator = estimator(&NoCounts);
     estimate_every_item(&estimator, &mut snapshot);
-    let message = estimate_token_weight(measure_token_weight("System:\nAssistant hears rain.\n\n"));
+    let message = estimate_token_weight(measure_token_weight("System:\nNarrator hears rain.\n\n"));
     assert_eq!(snapshot.plan.candidates[1].estimate, message);
     let (drift, nodes) = measure_drift(&snapshot);
     assert!(drift <= nodes, "drift {drift} over {nodes} entries");
@@ -293,7 +293,7 @@ fn a_single_user_item_is_priced_with_its_speaker_label_and_stores_its_content_s_
     let mut config = config();
     stage_context(&mut config, json!({"prompt_post_processing": "single_user"}));
     let mut chat = openrouter_chat(&mut config, "test/model-1", Some("Be brief."));
-    add_user_turn(&mut chat, "Hello there.");
+    add_player_turn(&mut chat, "Hello there.");
     let counts = StoringCounts::default();
     let snapshot = estimated(&chat, &config, &counts);
     let weight = measure_token_weight;
@@ -311,7 +311,7 @@ fn an_estimate_is_stored_only_on_a_message_without_a_current_figure_of_its_own()
     let turns = [('u', "Counted."), ('a', "Answered."), ('u', "Edited."), ('a', "Unreported."), ('a', "Reworded.")];
     for (role, content) in turns.into_iter().chain([('u', "Fresh.")]) {
         if role == 'u' {
-            add_user_turn(&mut chat, content)
+            add_player_turn(&mut chat, content)
         } else {
             add_model_turn(&mut chat, content)
         };
@@ -335,8 +335,8 @@ fn chat_completions_overhead_is_a_fixed_envelope_per_message() {
     let mut config = config();
     let mut chat = openrouter_chat(&mut config, "test/model-1", Some("Be brief."));
     add_system_turn(&mut chat, "Night falls.");
-    add_user_turn(&mut chat, "Hello there.");
-    add_user_turn(&mut chat, "Anyone?");
+    add_player_turn(&mut chat, "Hello there.");
+    add_player_turn(&mut chat, "Anyone?");
     let estimate = build_prompt_estimate(&estimated(&chat, &config, &NoCounts));
     assert_eq!(estimate.overhead, [12], "the system message squashed into the system prompt's");
 }
@@ -373,7 +373,7 @@ fn the_overview_s_categories_sum_to_the_estimate_and_the_injections_to_their_kin
     let mut config = lore_config(&json!([{"constant": true, "content": "Rain falls."}]));
     let mut chat = chat(&mut config, koboldcpp::KEY, Some(SYSTEM_PROMPT));
     read_world(&mut chat, &mut config);
-    add_user_turn(&mut chat, "Hello.");
+    add_player_turn(&mut chat, "Hello.");
     let snapshot = estimated(&chat, &config, &NoCounts);
     let estimate = build_prompt_estimate(&snapshot);
     let overview = build_prompt_overview(&snapshot.plan.selected_items(), estimate.total);
@@ -412,7 +412,7 @@ fn measure_budget(budget: Option<Budget>) -> Option<(i64, i64, i64, i64)> {
 fn greeting_chat() -> (Config, Chat) {
     let mut config = config();
     let mut chat = chat(&mut config, koboldcpp::KEY, Some(SYSTEM_PROMPT));
-    add_user_turn(&mut chat, "Hello there.");
+    add_player_turn(&mut chat, "Hello there.");
     (config, chat)
 }
 
@@ -430,7 +430,7 @@ fn the_margin_is_zero_on_the_exact_path() {
 fn the_margin_is_fixed_on_the_estimate_path() {
     let mut config = config();
     let mut chat = openrouter_chat(&mut config, "test/model-1", Some("Be brief."));
-    add_user_turn(&mut chat, "What is the tallest mountain?");
+    add_player_turn(&mut chat, "What is the tallest mountain?");
     set_budget(&mut chat, &config, 32768, Kind::ChatCompletions, 2048);
     assert_eq!(openrouter::KEY.adapter().estimator_margin(), ESTIMATOR_MARGIN);
     assert_eq!(measure_budget(capture_budget(&chat, &config)), Some((32768, 2048, 500, 32768 - 2048 - 500)));
@@ -579,7 +579,7 @@ fn an_absent_budget_plans_nothing() {
 }
 
 #[test]
-fn eviction_pins_the_system_prompt_and_the_last_user_message() {
+fn eviction_pins_the_system_prompt_and_the_last_player_message() {
     let (config, mut chat) = long_chat(config(), 6, Some(1030));
     let snapshot = plan(&chat, &config, &NoCounts);
     assert_eq!(selected_kinds(&snapshot), [CandidateKind::SystemPrompt, CandidateKind::ChatMessage]);
@@ -609,7 +609,7 @@ fn the_floor_refuses_when_the_pinned_set_cannot_fit_but_not_on_the_estimate_path
     assert_eq!(
         message,
         "The prompt does not fit the context budget: 900 tokens against the 76 that fit. The \
-         system prompt and the last user message are never evicted, so raise the context size, \
+         system prompt and the last player message are never evicted, so raise the context size, \
          lower the generation reserve, or shorten them."
     );
 }
@@ -645,11 +645,11 @@ fn a_long_chat_keeps_the_newest_that_fit_and_records_each_run() {
     }
     let counts = DenseCounts::default();
     let snapshot = plan(&chat, &config, &counts);
-    let asides = (35..=100).map(|index| format!("Aside {index}: the mill wheel turns."));
+    let asides = (33..=100).map(|index| format!("Aside {index}: the mill wheel turns."));
     let kept = [SYSTEM_PROMPT, LAST_QUESTION].map(str::to_owned).into_iter().chain(asides);
     assert_eq!(selected_contents(&snapshot), kept.collect::<Vec<_>>());
-    assert_eq!(snapshot.plan.rejected, [budget_run(10, 0), budget_run(34, 0)]);
-    assert_eq!((counts.prompts.get(), snapshot_count(&snapshot)), (2, Some(1012)));
+    assert_eq!(snapshot.plan.rejected, [budget_run(10, 0), budget_run(32, 0)]);
+    assert_eq!((counts.prompts.get(), snapshot_count(&snapshot)), (2, Some(1019)));
 }
 
 fn lore_config(entries: &Value) -> Config {
@@ -838,8 +838,8 @@ fn planning_a_long_text_completions_chat_prices_and_renders_only_what_it_may_sen
     }
     let stale = Arc::make_mut(&mut Arc::make_mut(&mut text.turns)[5]);
     stale.alternates[0].stamp_content_tokens(3, chat::hash("Stale."));
-    let stamps = stored_sum(&text, &config, 0..1_967);
-    let (counts, _) = planned_long(&config, &text, 1_967, stamps, (2, Some(673)));
+    let stamps = stored_sum(&text, &config, 0..1_968);
+    let (counts, _) = planned_long(&config, &text, 1_968, stamps, (2, Some(658)));
     let (items, widest) = (counts.items.get(), counts.widest.get());
     assert!(items < 1_000, "{items} items counted of 2,003");
     assert!(widest < 1_000, "{widest} items rendered as one prompt of 2,003");
@@ -850,8 +850,8 @@ fn planning_a_long_chat_completions_chat_prices_and_stores_only_what_it_may_send
     let mut config = config();
     stage_context(&mut config, json!({"prompt_post_processing": "merge_consecutive"}));
     let mut chat = openrouter_chat(&mut config, "test/model-1", Some(SYSTEM_PROMPT));
-    add_user_turn(&mut chat, "Before the road.");
-    add_user_turn(&mut chat, "Before the mill.");
+    add_player_turn(&mut chat, "Before the road.");
+    add_player_turn(&mut chat, "Before the mill.");
     populate_long_transcript(&mut chat, 1_000);
     for turn in Arc::make_mut(&mut chat.turns)[..10].iter_mut().map(Arc::make_mut) {
         turn.alternates[0].stamp_content_tokens(7, chat::hash("Priced long ago."));
@@ -881,7 +881,7 @@ fn turns_chat(config: &mut Config, provider: ProviderKey, template: &str, fixed:
     chat.set_setting(config, Kind::Connection, "model", &json!("test/model-1")).unwrap();
     for &(role, content) in turns {
         match role {
-            'u' => add_user_turn(&mut chat, content),
+            'u' => add_player_turn(&mut chat, content),
             's' => add_system_turn(&mut chat, content),
             _ => add_model_turn(&mut chat, content),
         };
@@ -895,7 +895,7 @@ fn kept_totals(chat: &Chat, config: &Config) -> (Vec<i64>, i64) {
     let mut snapshot = estimated(chat, config, &NoCounts);
     let candidates = &snapshot.plan.candidates;
     let message = |index: usize| candidates[index].kind == CandidateKind::ChatMessage;
-    let pinned = (0..candidates.len()).rfind(|&index| message(index) && candidates[index].role == Role::User);
+    let pinned = (0..candidates.len()).rfind(|&index| message(index) && candidates[index].role == Role::Player);
     let order: Vec<usize> = (0..candidates.len()).filter(|&index| message(index) && Some(index) != pinned).collect();
     let mut kept = vec![true; candidates.len()];
     for &index in &order {

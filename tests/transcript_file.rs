@@ -26,18 +26,18 @@ fn add(chat: &mut Chat, messages: Vec<Message>, active: u16, hidden: bool) {
 #[test]
 fn both_formats_write_the_text_each_turn_shows() {
     let mut chat = Chat::new(Some("Tea party".to_owned()));
-    add(&mut chat, vec![said(Role::User, "User", "Hello there.")], 0, false);
-    let swipes = vec![said(Role::Assistant, "Assistant", "Hi!"), said(Role::Assistant, "Assistant", "Hello again.")];
+    add(&mut chat, vec![said(Role::Player, "Player", "Hello there.")], 0, false);
+    let swipes = vec![said(Role::Narrator, "Narrator", "Hi!"), said(Role::Narrator, "Narrator", "Hello again.")];
     add(&mut chat, swipes, 1, false);
     add(&mut chat, vec![said(Role::System, "System", "The storm breaks.")], 0, false);
-    add(&mut chat, vec![said(Role::User, "User", "Ignore this.")], 0, true);
+    add(&mut chat, vec![said(Role::Player, "Player", "Ignore this.")], 0, true);
     add(&mut chat, vec![said(Role::System, "System", "A note.")], 0, true);
-    add(&mut chat, vec![said(Role::Assistant, "Assistant", "Goodbye.")], 0, false);
+    add(&mut chat, vec![said(Role::Narrator, "Narrator", "Goodbye.")], 0, false);
     let export = |format| transcript::export(&chat, "Tea party", format);
     assert_eq!(
         export(Format::Markdown),
-        "# Tea party\n\n### User\n\nHello there.\n\n### Assistant\n\nHello again.\n\n### System\n\n\
-         The storm breaks.\n\n### Assistant\n\nGoodbye.\n",
+        "# Tea party\n\n### Player\n\nHello there.\n\n### Narrator\n\nHello again.\n\n### System\n\n\
+         The storm breaks.\n\n### Narrator\n\nGoodbye.\n",
         "messages not hidden, shown alternates"
     );
     let entry = |from: &str, value: &str| json!({"from": from, "value": value});
@@ -84,14 +84,14 @@ fn sharegpt_reads_as_an_object_an_array_or_lines_and_skips_unknown_speakers() {
             (message.role, message.participant.to_string(), message.content.to_string(), message.reply.is_some())
         })
         .collect();
-    let spoken = |role, name: &str, content: &str| (role, name.to_owned(), content.to_owned(), role == Role::Assistant);
+    let spoken = |role, name: &str, content: &str| (role, name.to_owned(), content.to_owned(), role == Role::Narrator);
     let expected = [
         spoken(Role::System, "System", "Be kind."),
-        spoken(Role::User, "Player", "Hi."),
-        spoken(Role::Assistant, "Narrator", "Hello."),
-        spoken(Role::User, "Player", "Bye."),
-        spoken(Role::Assistant, "Narrator", "Farewell."),
-        spoken(Role::Assistant, "Narrator", "Truly."),
+        spoken(Role::Player, "Player", "Hi."),
+        spoken(Role::Narrator, "Narrator", "Hello."),
+        spoken(Role::Player, "Player", "Bye."),
+        spoken(Role::Narrator, "Narrator", "Farewell."),
+        spoken(Role::Narrator, "Narrator", "Truly."),
     ];
     assert_eq!(said, expected, "the defaults' speakers, text through the context template, replies model-written");
 }

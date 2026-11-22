@@ -82,7 +82,7 @@ pub fn chat(
         let content = apply_context_formatting(template, &said.content, false);
         let message = Message::with_participant(said.role, participant(&chat, said.role), content, &chat.source);
         let model = || Box::new(ModelReply { reasoning: Text::empty(), ..ModelReply::default() });
-        let message = Message { time_created: now, reply: (said.role == Role::Assistant).then(model), ..message };
+        let message = Message { time_created: now, reply: (said.role == Role::Narrator).then(model), ..message };
         chat.register_turn(Turn::with_source(message, &chat.source));
     }
     Ok(chat)

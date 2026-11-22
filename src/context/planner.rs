@@ -44,7 +44,8 @@ type Envelopes = Vec<(Role, String, Option<i64>)>;
 
 fn collect_droppable_context_items(snapshot: &Snapshot) -> Vec<usize> {
     let candidates = &snapshot.plan.candidates;
-    let pinned = candidates.iter().rposition(|item| item.kind == CandidateKind::ChatMessage && item.role == Role::User);
+    let pinned =
+        candidates.iter().rposition(|item| item.kind == CandidateKind::ChatMessage && item.role == Role::Player);
     let mut droppable: Vec<usize> =
         (0..candidates.len()).filter(|&index| candidates[index].kind.is_evictable() && Some(index) != pinned).collect();
     droppable.sort_by_key(|&index| {
@@ -140,7 +141,7 @@ impl Estimator<'_> {
         let fixed = snapshot.plan.candidates.len();
         self.estimate_positions(snapshot, 0..fixed);
         let count = transcript.len();
-        let pinned = transcript.last_with_role(crate::chat::Role::User);
+        let pinned = transcript.last_with_role(crate::chat::Role::Player);
         let mut window = Window { fixed, first: count.max(1), pinned };
         if count > 0 {
             snapshot.plan.candidates.push(transcript.candidate(0));

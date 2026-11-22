@@ -1061,7 +1061,7 @@ fn blank(text: &str) -> bool {
 }
 
 fn swipes(message: &Message) -> bool {
-    message.role == Role::Assistant && message.reply.is_some()
+    message.role == Role::Narrator && message.reply.is_some()
 }
 
 impl Chat {
@@ -1445,7 +1445,7 @@ impl Chat {
             return Command::None;
         };
         let message = self.turns[at].active();
-        if message.role == Role::Assistant || message.reply.is_some() {
+        if message.role == Role::Narrator || message.reply.is_some() {
             Command::Do(Action::Itemization(message.id))
         } else {
             Command::None
@@ -1929,7 +1929,7 @@ impl Chat {
             let card = Card { turn, number: block.number, swiping: Some(live), look };
             return self.card(rows, &card);
         }
-        rows.push(Line::from(Self::named(look.ui, &self.narrator, bold(P.assistant), block.number)));
+        rows.push(Line::from(Self::named(look.ui, &self.narrator, bold(P.narrator), block.number)));
         let text = live_text(live, look.now);
         let said = Said { which: (None, false), text: &text, streaming: live.received };
         self.body(rows, said, Shape::new(0, look));
@@ -2031,7 +2031,7 @@ impl Chat {
         let Look { width, focused, now, ui, .. } = *look;
         let message = turn.active();
         let edit = self.edit.as_ref().filter(|edit| edit.turn == turn.id);
-        let role_style = bold(message.role.pick([P.user, P.assistant, P.system]));
+        let role_style = bold(message.role.pick([P.player, P.narrator, P.system]));
         let mut header = Self::named(ui, &message.participant, role_style, number);
         if ui.show_message_timestamps {
             let time = format::time(message.time_modified.unwrap_or(message.time_created));

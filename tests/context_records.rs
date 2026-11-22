@@ -24,7 +24,7 @@ use chats::{chat, config, openrouter_chat, stage_instruct};
 use estimate::{NoCounts, estimator, placed, tokens};
 use json::map;
 use staging::{live_chat, scalar};
-use transcript::{add_model_turn, add_user_turn, model_message};
+use transcript::{add_model_turn, add_player_turn, model_message};
 
 fn save(runtime: &Runtime, chat: &mut Chat) {
     runtime.with_chat(&chat.id, |open| open.clone_from(chat)).unwrap();
@@ -94,7 +94,7 @@ fn generate(runtime: &Runtime, config: &Config, chat: &mut Chat, content: &str) 
 }
 
 fn exchange(runtime: &Runtime, config: &Config, chat: &mut Chat, said: &str, reply: &str) -> Uuid {
-    add_user_turn(chat, said);
+    add_player_turn(chat, said);
     generate(runtime, config, chat, reply)
 }
 
@@ -127,7 +127,7 @@ fn sweep(runtime: &Runtime, store: &Store, chat: &mut Chat) {
 }
 
 fn orphan_text(runtime: &Runtime, chat: &mut Chat, text: &str) -> String {
-    let id = add_user_turn(chat, text);
+    let id = add_player_turn(chat, text);
     save(runtime, chat);
     let turn = chat.message_turn(id).unwrap().id;
     chat.edit_message(&runtime.config(), turn, id, "").unwrap();
@@ -211,7 +211,7 @@ fn the_content_hash_is_xxh3_128() {
 fn every_texts_key_is_its_hash_and_a_load_keeps_that_hash_with_the_message() {
     let (runtime, store, mut chat) = registered(Chat::new(None));
     for said in ["Hello there.", "Hello there.", ""] {
-        add_user_turn(&mut chat, said);
+        add_player_turn(&mut chat, said);
     }
     add_model_turn(&mut chat, "General Kenobi.");
     save(&runtime, &mut chat);
@@ -233,7 +233,7 @@ fn every_texts_key_is_its_hash_and_a_load_keeps_that_hash_with_the_message() {
 #[test]
 fn record_send_first_generation() {
     let (runtime, store, config, mut chat) = storyteller();
-    add_user_turn(&mut chat, "Hello there.");
+    add_player_turn(&mut chat, "Hello there.");
     let message = generate(&runtime, &config, &mut chat, "Well met, traveler.");
     let record = read_record(&store, message);
     assert_eq!(record_ranges(&record), [(1, 2)]);
@@ -277,7 +277,7 @@ fn record_settings_change_forks_affected_items() {
     let first = exchange(&runtime, &config, &mut chat, "Hello there.", "Well met, traveler.");
     let second = exchange(&runtime, &config, &mut chat, "Tell me a story.", "Once upon a time.");
     generate_swipe(&runtime, &config, &mut chat, "In a land far away.");
-    stage_instruct(&mut config, json!({"user_prefix": "### User\n"}));
+    stage_instruct(&mut config, json!({"player_prefix": "### Player\n"}));
     let fourth = generate(&runtime, &config, &mut chat, "The end.");
     let record = read_record(&store, fourth);
     let tail = &chat.turns[3];
@@ -339,14 +339,14 @@ fn gc_blob_scrubs_deleted_message_content() {
 
 fn superseded() -> (Store, Chat, Uuid) {
     let (runtime, store, config, mut chat) = storyteller();
-    let user = add_user_turn(&mut chat, "Hello there.");
+    let player = add_player_turn(&mut chat, "Hello there.");
     generate(&runtime, &config, &mut chat, "Well met, traveler.");
     let second = exchange(&runtime, &config, &mut chat, "Tell me a story.", "Once upon a time.");
     let third = exchange(&runtime, &config, &mut chat, "And then?", "The dragon woke.");
     remove_messages(&runtime, &store, &mut chat, &[second]);
     sweep(&runtime, &store, &mut chat);
-    let turn = chat.message_turn(user).unwrap().id;
-    chat.edit_message(&config, turn, user, "Hello there, friend.").unwrap();
+    let turn = chat.message_turn(player).unwrap().id;
+    chat.edit_message(&config, turn, player, "Hello there, friend.").unwrap();
     sweep(&runtime, &store, &mut chat);
     (store, chat, third)
 }
@@ -380,7 +380,7 @@ fn chronicle() -> (Chronicle, [Uuid; 2]) {
     let (runtime, store, mut config, mut chat) = scratch_chat(Some("You are a terse chronicler."));
     let first = exchange(&runtime, &config, &mut chat, "First question.", "First answer.");
     let second = exchange(&runtime, &config, &mut chat, "Second question.", "Second answer.");
-    stage_instruct(&mut config, json!({"user_prefix": "### User\n"}));
+    stage_instruct(&mut config, json!({"player_prefix": "### Player\n"}));
     let third = exchange(&runtime, &config, &mut chat, "Third question.", "Third answer.");
     (Chronicle { runtime, store, config, chat, third }, [first, second])
 }
@@ -559,11 +559,11 @@ struct Reconfigured {
 
 fn reconfigured() -> Reconfigured {
     let (runtime, store, mut config, mut chat) = storyteller();
-    add_user_turn(&mut chat, "Hello there.");
+    add_player_turn(&mut chat, "Hello there.");
     let first = generate_priced(&runtime, &config, &mut chat, "Well met, traveler.", &NoCounts, None);
-    add_user_turn(&mut chat, "Tell me a story.");
+    add_player_turn(&mut chat, "Tell me a story.");
     let second = generate_priced(&runtime, &config, &mut chat, "Once upon a time.", &NoCounts, None);
-    stage_instruct(&mut config, json!({"user_prefix": "### Instruction:\n", "assistant_prefix": "### Response:\n"}));
+    stage_instruct(&mut config, json!({"player_prefix": "### Instruction:\n", "narrator_prefix": "### Response:\n"}));
     Reconfigured { store, chat, first, second }
 }
 
@@ -600,7 +600,7 @@ fn every_recorded_item_carries_its_byte_class_estimate() {
 #[test]
 fn a_reopened_itemization_renders_an_inserted_item_where_it_was_sent() {
     let (runtime, store, config, mut chat) = storyteller();
-    add_user_turn(&mut chat, "Hello there.");
+    add_player_turn(&mut chat, "Hello there.");
     let mut snapshot = freeze(&chat, &config, GenerationType::Send, None);
     snapshot.plan.candidates.insert(1, placed(Role::System, Placement::FromBottom(1), "Rain falls."));
     snapshot.plan.selected = (0..snapshot.plan.candidates.len()).collect();
@@ -613,13 +613,13 @@ fn a_reopened_itemization_renders_an_inserted_item_where_it_was_sent() {
 #[test]
 fn itemization_marks_content_whose_blob_is_gone() {
     let (runtime, store, config, mut chat) = storyteller();
-    let user = add_user_turn(&mut chat, "Hello there.");
+    let player = add_player_turn(&mut chat, "Hello there.");
     generate(&runtime, &config, &mut chat, "Well met, traveler.");
-    add_user_turn(&mut chat, "Tell me a story.");
+    add_player_turn(&mut chat, "Tell me a story.");
     let (message, snapshot) = generate_priced(&runtime, &config, &mut chat, "Once upon a time.", &NoCounts, None);
     delete_text(&store, &hash_context_content("Hello there."));
-    let turn = chat.message_turn(user).unwrap().id;
-    chat.edit_message(&config, turn, user, "Hello there, friend.").unwrap();
+    let turn = chat.message_turn(player).unwrap().id;
+    chat.edit_message(&config, turn, player, "Hello there, friend.").unwrap();
     assert_eq!(itemized_contents(&store, &chat, message)[1], "[content unavailable: superseded by a later edit]");
     let prompt = itemized(&store, &chat, message);
     assert_eq!(prompt.items.len(), 4);
@@ -632,9 +632,9 @@ fn itemization_marks_content_whose_blob_is_gone() {
 #[test]
 fn itemization_is_unavailable_for_a_human_message() {
     let (runtime, store, config, mut chat) = storyteller();
-    let user = add_user_turn(&mut chat, "Hello there.");
+    let player = add_player_turn(&mut chat, "Hello there.");
     generate(&runtime, &config, &mut chat, "Well met, traveler.");
-    let itemization = itemize(&store, &chat, user);
+    let itemization = itemize(&store, &chat, player);
     assert_eq!(itemization.status, ItemizationStatus::Unavailable);
     assert_eq!(itemization.status.label(), "Not recorded");
     assert!(itemization.prompt.is_none());
@@ -643,7 +643,7 @@ fn itemization_is_unavailable_for_a_human_message() {
 #[test]
 fn itemization_shows_an_unrecorded_prompt_held_in_memory() {
     let (_, store, config, mut chat) = scratch_chat(Some("Temporary."));
-    add_user_turn(&mut chat, "No record for this one.");
+    add_player_turn(&mut chat, "No record for this one.");
     let snapshot = freeze(&chat, &config, GenerationType::Send, None);
     let id = add_model_turn(&mut chat, "Held in memory only.");
     chat.prompt_snapshots.insert(id, snapshot.clone().into());
@@ -658,7 +658,7 @@ fn itemization_shows_an_unrecorded_prompt_held_in_memory() {
 #[test]
 fn itemization_falls_back_to_memory_for_an_unreadable_record() {
     let (runtime, store, config, mut chat) = storyteller();
-    add_user_turn(&mut chat, "Hello there.");
+    add_player_turn(&mut chat, "Hello there.");
     let (message, snapshot) = generate_priced(&runtime, &config, &mut chat, "Well met, traveler.", &NoCounts, None);
     assert_eq!(itemize(&store, &chat, message).status, ItemizationStatus::Recorded);
     let record = read_record(&store, message);
@@ -676,7 +676,7 @@ fn mountain() -> (Runtime, Store, Config, Chat, (Uuid, Snapshot)) {
     let mut config = config();
     let made = openrouter_chat(&mut config, "test/model-1", Some("Answer in one sentence."));
     let (runtime, store, mut chat) = registered(made);
-    add_user_turn(&mut chat, "What is the tallest mountain?");
+    add_player_turn(&mut chat, "What is the tallest mountain?");
     let generated = generate_priced(&runtime, &config, &mut chat, "Mount Everest.", &NoCounts, None);
     (runtime, store, config, chat, generated)
 }
@@ -696,15 +696,15 @@ fn a_chat_completions_record_reads_back_freezing_no_instruct_template() {
 fn a_chat_completions_record_ignores_instruct_edits() {
     let (runtime, store, mut config, mut chat, (message, _)) = mountain();
     let record = read_record(&store, message);
-    add_user_turn(&mut chat, "And the deepest ocean trench?");
-    stage_instruct(&mut config, json!({"assistant_prefix": "### Reply:\n"}));
+    add_player_turn(&mut chat, "And the deepest ocean trench?");
+    stage_instruct(&mut config, json!({"narrator_prefix": "### Reply:\n"}));
     let second = generate(&runtime, &config, &mut chat, "The Mariana Trench.");
     assert_eq!(read_record(&store, second)["inputs_hash"], record["inputs_hash"]);
 }
 
 fn recorded_budget() -> (ItemizedPrompt, PromptBudget) {
     let (runtime, store, config, mut chat) = storyteller();
-    add_user_turn(&mut chat, "Hello there.");
+    add_player_turn(&mut chat, "Hello there.");
     let budget = Some(Budget::new(8192, 512, 0));
     let (message, _) = generate_priced(&runtime, &config, &mut chat, "Well met, traveler.", &NoCounts, budget);
     chat.set_setting(&config, Kind::Connection, "context_size", &json!(2048)).unwrap();
@@ -739,7 +739,7 @@ fn a_recorded_budget_uses_the_prompts_total_and_keeps_the_rest() {
 #[test]
 fn the_measured_count_round_trips_through_the_record() {
     let (runtime, store, config, mut chat) = storyteller();
-    add_user_turn(&mut chat, "Hello there.");
+    add_player_turn(&mut chat, "Hello there.");
     let counts = Counts(4321);
     let (message, _) = generate_priced(&runtime, &config, &mut chat, "A reply.", &counts, None);
     let count = itemized(&store, &chat, message).snapshot.measured_count.unwrap();
@@ -759,7 +759,7 @@ fn lore_items_and_their_evictions_round_trip_through_the_record() {
         registered(chat(&mut config, koboldcpp::KEY, Some("You are a concise storyteller.")));
     let books = Some(vec!["World".to_owned()]);
     chat.update_settings(&mut config, &ashyo::settings_patch!(lore_books: books)).unwrap();
-    add_user_turn(&mut chat, "Tell me about the mill.");
+    add_player_turn(&mut chat, "Tell me about the mill.");
     let total = estimate_total(&freeze_priced(&chat, &config, &NoCounts, None));
     let budget = Budget::new(total + 1024 - 5, 1024, 0);
     let (message, snapshot) = generate_priced(&runtime, &config, &mut chat, "A reply.", &NoCounts, Some(budget));
@@ -784,7 +784,7 @@ fn the_lore_budget_and_the_entries_it_skipped_reach_the_itemization_through_the_
     let cap = used + 1;
     let (books, settings) = (Some(vec!["World".to_owned()]), map(json!({"lore_budget_cap": cap})));
     chat.update_settings(&mut config, &ashyo::settings_patch!(lore_books: books, lore_settings: settings)).unwrap();
-    add_user_turn(&mut chat, "Tell me about the mill.");
+    add_player_turn(&mut chat, "Tell me about the mill.");
     let budget = Some(Budget::new(8192, 512, 0));
     let (message, snapshot) = generate_priced(&runtime, &config, &mut chat, "A reply.", &NoCounts, budget);
     let prompt = itemized(&store, &chat, message);
@@ -806,7 +806,7 @@ fn a_swept_unreadable_record_leaves_its_message_pointing_nowhere() {
 #[test]
 fn a_reply_kept_twice_before_its_write_writes_one_record() {
     let (runtime, store, config, mut chat) = storyteller();
-    add_user_turn(&mut chat, "Hello there.");
+    add_player_turn(&mut chat, "Hello there.");
     let snapshot = freeze(&chat, &config, GenerationType::Send, None);
     let id = add_model_turn(&mut chat, "Well met");
     chat.keep_snapshot(id, snapshot);

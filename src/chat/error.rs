@@ -52,7 +52,7 @@ pub enum Error {
     UnknownContextSize,
     #[error(
         "The prompt does not fit the context budget: {used} tokens against the {limit} \
-         that fit. The system prompt and the last user message are never evicted, so \
+         that fit. The system prompt and the last player message are never evicted, so \
          raise the context size, lower the generation reserve, or shorten them."
     )]
     PromptOverBudget { used: i64, limit: i64 },

@@ -290,7 +290,7 @@ mod tests {
         let root = scratch::dir("reopened");
         let runtime = prepared(disk(&root)).unwrap();
         let id = runtime.create_chat();
-        runtime.add_message(&id, Role::User, "Hello.").unwrap();
+        runtime.add_message(&id, Role::Player, "Hello.").unwrap();
         runtime.close_chat(&id).unwrap();
         assert!(runtime.flush().is_empty());
         let written = runtime.list_chats();
@@ -426,13 +426,13 @@ mod tests {
     #[test]
     fn a_write_goes_through_a_temporary_file_of_its_own() {
         let root = scratch::made("export");
-        let planted = root.join("User.tmp");
+        let planted = root.join("Player.tmp");
         fs::write(&planted, "Mine.").unwrap();
-        write_atomic(&root.join("User.json"), "Yours.", false).unwrap();
+        write_atomic(&root.join("Player.json"), "Yours.", false).unwrap();
         let longest = root.join(format!("{}.json", "é".repeat(125)));
         write_atomic(&longest, "Long.", false).unwrap();
         let (listed, longest) = (names(&root), longest.file_name().unwrap().to_string_lossy().into_owned());
-        assert_eq!(listed, ["User.json", "User.tmp", &longest], "a sibling left alone and no temporary file left");
+        assert_eq!(listed, ["Player.json", "Player.tmp", &longest], "a sibling left alone and no temporary file left");
         assert_eq!(fs::read_to_string(&planted).unwrap(), "Mine.");
     }
 

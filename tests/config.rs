@@ -160,13 +160,13 @@ fn save_writes_pretty_sparse_json() {
 fn a_customized_built_in_is_its_name_plus_changed_fields() {
     let mut config = Config::default();
     config.backend.read_timeout = 60;
-    chatml(&mut config).user_prefix = "<|user|>".to_owned();
+    chatml(&mut config).player_prefix = "<|user|>".to_owned();
     let saved = config.to_value();
     assert_eq!(
         saved,
         json!({
             "version": 0, "backend": {"read_timeout": 60},
-            "instruct_templates": [{"name": "ChatML", "user_prefix": "<|user|>"}]
+            "instruct_templates": [{"name": "ChatML", "player_prefix": "<|user|>"}]
         })
     );
     let loaded = load(&saved.clone()).unwrap();
@@ -203,8 +203,8 @@ fn a_user_item_is_its_required_keys_plus_changed_fields() {
         saved["instruct_templates"],
         json!([{
             "name": "My ChatML", "stop_sequence": "<|im_end|>", "wrap_sequences_with_newlines": true,
-            "user_prefix": "<|im_start|>user", "user_suffix": "<|im_end|>\n",
-            "assistant_prefix": "<|im_start|>assistant", "assistant_suffix": "<|im_end|>\n",
+            "player_prefix": "<|im_start|>user", "player_suffix": "<|im_end|>\n",
+            "narrator_prefix": "<|im_start|>assistant", "narrator_suffix": "<|im_end|>\n",
             "system_prefix": "<|im_start|>system", "system_suffix": "<|im_end|>\n",
             "story_string_prefix": "<|im_start|>system", "story_string_suffix": "<|im_end|>\n"
         }])
@@ -352,7 +352,7 @@ fn duplicate_names_within_a_vector_are_errors() {
     refused! { DuplicateName:
         json!({"system_prompts": [{"name": "Mine"}, {"name": "Mine", "content": "Other."}]})
             => "config.system_prompts[1].name",
-        json!({"instruct_templates": [{"name": "ChatML"}, {"name": "ChatML", "user_prefix": "x"}]})
+        json!({"instruct_templates": [{"name": "ChatML"}, {"name": "ChatML", "player_prefix": "x"}]})
             => "config.instruct_templates[1].name",
     }
     let ok = json!({"system_prompts": [{"name": "Same"}], "context_templates": [{"name": "Same"}]});
@@ -482,7 +482,7 @@ fn an_entry_edit_refuses_a_bad_value_by_its_label_and_an_entry_past_the_end() {
         (0, json!({"position": "middle"}), "Position must be one of: from_top, from_bottom."),
         (0, json!({"scan_depth": 1001}), "Scan depth must be between 0 and 1000."),
         (0, json!({"distance": 10_000}), "Distance must be between 0 and 9999."),
-        (0, json!({"role": "narrator"}), "Role must be one of: system, user, assistant."),
+        (0, json!({"role": "user"}), "Role must be one of: system, player, narrator."),
         (2, json!({"insertion_order": 1}), "This lore book has no entry 3."),
     ] {
         let error = config.update_lore_entry("World", index, &map(values)).unwrap_err();

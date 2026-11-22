@@ -53,7 +53,7 @@ fn the_context_marker_reads_no_record_until_every_turn_has_loaded() {
     let runtime = runtime();
     let id = runtime.create_chat();
     for n in 0..3 {
-        staging::add_user_turn(&runtime, &id, &format!("Message {n}."));
+        staging::add_player_turn(&runtime, &id, &format!("Message {n}."));
     }
     staging::add_model_turn(&runtime, &id, "Reply.");
     assert!(runtime.flush().is_empty());
@@ -74,7 +74,7 @@ fn closed_with_four_messages() -> (Runtime, String, String, Bundle) {
     let ghost = settings_patch!(system_prompt_preset: chat::Patch::Set("Ghost".to_owned()));
     runtime.update_chat_settings(&id, &ghost).unwrap();
     for n in 0..4 {
-        runtime.add_message(&id, chat::Role::User, &format!("Message {n}.")).unwrap();
+        runtime.add_message(&id, chat::Role::Player, &format!("Message {n}.")).unwrap();
     }
     runtime.flush();
     runtime.close_chat(&id).unwrap();
@@ -348,7 +348,7 @@ impl Orphaning {
     fn new() -> Orphaning {
         let runtime = runtime();
         let id = runtime.create_chat();
-        let turn = runtime.add_message(&id, chat::Role::User, "Hello.").unwrap();
+        let turn = runtime.add_message(&id, chat::Role::Player, "Hello.").unwrap();
         let hello = (turn.id, turn.active().id);
         runtime.flush();
         let name = runtime.catalog_entry(&id).unwrap().name;
@@ -384,7 +384,7 @@ fn a_save_that_only_appends_leaves_its_sweep_to_return_free_pages_without_a_scan
     let orphaning = Orphaning::new();
     orphaning.stale();
     orphaning.run("CREATE TABLE junk (data); INSERT INTO junk VALUES (zeroblob(1048576)); DROP TABLE junk;");
-    orphaning.runtime.add_message(&orphaning.id, chat::Role::User, "Again.").unwrap();
+    orphaning.runtime.add_message(&orphaning.id, chat::Role::Player, "Again.").unwrap();
     orphaning.runtime.flush();
     assert!(!orphaning.marked() && orphaning.scalar("PRAGMA freelist_count") > 0, "unmarked, with free pages");
     orphaning.runtime.sweep_open_chats();

@@ -25,7 +25,7 @@ use crate::transcript;
 use bundle::contents;
 use http::{Answer, Gate, Routes, received};
 use staging::{
-    STUB_ACCOUNT, STUB_KEY, add_model_turn, add_user_turn, brief_koboldcpp_chat, fixture, koboldcpp_chat, live_chat,
+    STUB_ACCOUNT, STUB_KEY, add_model_turn, add_player_turn, brief_koboldcpp_chat, fixture, koboldcpp_chat, live_chat,
     open_chat, populate, rain_trigger, roll_rain, scalar, set_connection, stage_book, stage_context,
     stage_stub_account, staged, test_model_chat, turn_view, wait_refreshed,
 };
@@ -212,7 +212,7 @@ struct Sent {
 
 fn sent() -> Sent {
     let (runtime, id, requests) = replying_chat(&["Hello", " there."]);
-    let stale = add_user_turn(&runtime, &id, "Earlier.");
+    let stale = add_player_turn(&runtime, &id, "Earlier.");
     populate(&runtime, &id, |chat| {
         let turn = Arc::make_mut(&mut Arc::make_mut(&mut chat.turns)[0]);
         turn.alternates[0].stamp_content_tokens(99, chat::hash("Once."));
@@ -271,7 +271,7 @@ fn a_reply_is_the_narrators_model_message_with_its_provider_model_counts_and_tim
     let message = tail_model_message(&runtime, &id);
     let model = message.reply.as_deref().unwrap();
     let spoken = (message.content.as_str(), message.role, &*message.participant);
-    assert_eq!(spoken, ("Hello there.", Role::Assistant, narrator.as_str()));
+    assert_eq!(spoken, ("Hello there.", Role::Narrator, narrator.as_str()));
     assert_eq!((model.provider.as_deref(), model.model.as_deref()), (Some("KoboldCPP"), Some("stub-model")));
     let counts = (model.completion_tokens, message.content_tokens, message.content_hash.is_some());
     assert_eq!((counts, model.reasoning_tokens), ((12, Some(12), true), 0));
@@ -385,7 +385,7 @@ fn a_reopened_chat_reads_its_lore_periods_from_the_file_for_previews_and_sends()
     let runtime = staged();
     stage_book(&runtime, &json!([{"keys": ["dragon"], "sticky": 4, "content": "A dragon circles."}]));
     let id = brief_koboldcpp_chat(&runtime);
-    add_user_turn(&runtime, &id, "A dragon lands.");
+    add_player_turn(&runtime, &id, "A dragon lands.");
     record_reply(&runtime, &id, "OK.");
     runtime.close_chat(&id).unwrap();
     assert_eq!(runtime.flush(), Vec::<String>::new());
@@ -395,7 +395,7 @@ fn a_reopened_chat_reads_its_lore_periods_from_the_file_for_previews_and_sends()
     let sticky = "Sticky, 2 more messages";
     let preview = runtime.inspect(&id, &Generate::Send("Hello.".to_owned())).unwrap();
     assert_eq!(rain_trigger(&preview.prompt.snapshot), sticky, "the preview");
-    add_user_turn(&runtime, &id, "Hello.");
+    add_player_turn(&runtime, &id, "Hello.");
     let chat = live_chat(&runtime, &id);
     let connection = Connection::new(&runtime, &chat, &runtime.config()).unwrap();
     let sent = connection.freeze_prompt_snapshot(&chat, GenerationType::Send, None, None).unwrap();
@@ -467,9 +467,9 @@ struct Usages {
 fn usages() -> Usages {
     let runtime = staged();
     let id = brief_koboldcpp_chat(&runtime);
-    add_user_turn(&runtime, &id, "Hello there.");
+    add_player_turn(&runtime, &id, "Hello there.");
     let first = record_reply(&runtime, &id, "Hi.");
-    let asked = add_user_turn(&runtime, &id, "And again, at more length than before.");
+    let asked = add_player_turn(&runtime, &id, "And again, at more length than before.");
     let second = record_reply(&runtime, &id, "Hi.");
     let total = |message: Uuid| itemize(&runtime, &id, message).prompt.map(|prompt| prompt.overview.total);
     let [earlier, latest] = [total(first), total(second)].map(|used| ContextUsage { used, size: Some(8192) });
@@ -546,7 +546,7 @@ fn failed_write() -> FailedWrite {
     let id = brief_koboldcpp_chat(&runtime);
     let name = scratch::saved(&runtime, &id);
     scratch::backing().fail(Name::Chat(&name), Some("unwritable"));
-    add_user_turn(&runtime, &id, "Hi.");
+    add_player_turn(&runtime, &id, "Hi.");
     let reply = record_reply(&runtime, &id, "Kept.");
     let events = staging::stream_events(&runtime);
     let mark = logs::mark();
@@ -609,7 +609,7 @@ fn a_swipe_streams_another_alternate_of_the_tail_turn() {
 fn a_swipe_replies_as_the_narrator_from_a_prompt_without_the_swiped_turn() {
     let (runtime, id, requests, swiped, _, _) = swiped_tail();
     let message = tail_model_message(&runtime, &id);
-    assert_eq!((message.content.as_str(), message.role), ("Another take.", Role::Assistant));
+    assert_eq!((message.content.as_str(), message.role), ("Another take.", Role::Narrator));
     let record = read_record(&runtime, &id, message.id).unwrap();
     assert_eq!((&record["request_type"], &record["skipped_turn_id"]), (&json!("swipe"), &json!(swiped)));
     let prompt = requests.try_iter().find(|request| request.path == "/api/extra/generate/stream").unwrap().body;
@@ -620,11 +620,11 @@ fn a_swipe_replies_as_the_narrator_from_a_prompt_without_the_swiped_turn() {
 fn a_swipe_no_longer_at_the_tail_finishes_unsent() {
     let (runtime, routes) = routed();
     let id = brief_koboldcpp_chat(&runtime);
-    add_user_turn(&runtime, &id, "Hello there.");
+    add_player_turn(&runtime, &id, "Hello there.");
     add_model_turn(&runtime, &id, "First take.");
     let turn = tail_turn(&runtime, &id);
     let generation = runtime.prepare_stream(&id, &Generate::Swipe(turn.id), None).unwrap();
-    add_user_turn(&runtime, &id, "Never mind.");
+    add_player_turn(&runtime, &id, "Never mind.");
     let events = run(&runtime, generation);
     match &events[..] {
         [StreamEvent::Finished { turn: kept, .. }] => {
@@ -640,7 +640,7 @@ fn a_swipe_no_longer_at_the_tail_finishes_unsent() {
 fn moved_chat(runtime: &Runtime) -> String {
     let id = brief_koboldcpp_chat(runtime);
     for said in ["Hello.", "Again."] {
-        add_user_turn(runtime, &id, said);
+        add_player_turn(runtime, &id, said);
         record_reply(runtime, &id, "Hi.");
     }
     assert_eq!(runtime.flush(), Vec::<String>::new());
@@ -829,7 +829,7 @@ fn a_reply_reaching_a_line_the_player_speaks_ends_there_finished_and_aborts_the_
 fn stopping_a_swipe_still_preparing_sends_nothing_and_leaves_the_chat_as_it_was() {
     let (runtime, routes) = routed();
     let id = brief_koboldcpp_chat(&runtime);
-    add_user_turn(&runtime, &id, "Hello there.");
+    add_player_turn(&runtime, &id, "Hello there.");
     add_model_turn(&runtime, &id, "First take.");
     runtime.flush();
     let before = live_chat(&runtime, &id).turns.clone();
@@ -886,7 +886,7 @@ fn stopping_a_send_while_it_plans_its_prompt_sends_nothing_and_discards_it_at_on
         "/api/extra/tokencount" => {
             let body: Value = serde_json::from_str(body).unwrap();
             let prompt = body["prompt"].as_str().unwrap();
-            if prompt.ends_with("Assistant:\n")
+            if prompt.ends_with("Narrator:\n")
                 && let Some(id) = &*stopping.lock().unwrap()
             {
                 stopper.cancel_streaming(id).unwrap();
@@ -909,7 +909,7 @@ fn stopping_a_send_while_it_plans_its_prompt_sends_nothing_and_discards_it_at_on
 fn a_streaming_chat_refuses_another_generation_and_closing() {
     let runtime = staged();
     let id = brief_koboldcpp_chat(&runtime);
-    add_user_turn(&runtime, &id, "Hello there.");
+    add_player_turn(&runtime, &id, "Hello there.");
     add_model_turn(&runtime, &id, "Hi.");
     let turn = tail_turn(&runtime, &id);
     let generation = runtime.prepare_stream(&id, &Generate::Send("Go on.".to_owned()), None).unwrap();
@@ -931,7 +931,7 @@ fn a_streaming_chat_refuses_another_generation_and_closing() {
 #[test]
 fn deleting_a_streaming_chat_stops_it_first() {
     let (runtime, _routes, id, requests, _) = holding_chat(&["Partial."]);
-    add_user_turn(&runtime, &id, "Hello there.");
+    add_player_turn(&runtime, &id, "Hello there.");
     runtime.close_chat(&id).unwrap();
     assert_eq!(runtime.flush(), Vec::<String>::new());
     let refreshed = staging::stream_events(&runtime);

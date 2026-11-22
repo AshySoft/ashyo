@@ -157,8 +157,8 @@ impl Macros {
         };
         let name = body[..end].to_lowercase();
         let value = match (name.as_str(), args.as_slice()) {
-            ("user", []) => Some(self.player.clone()),
-            ("char", []) => Some(self.narrator.clone()),
+            ("player", []) => Some(self.player.clone()),
+            ("narrator", []) => Some(self.narrator.clone()),
             ("random", list) => {
                 let items: Vec<String> = match list {
                     [single] if single.contains("::") => {
@@ -179,7 +179,7 @@ impl Macros {
             _ => None,
         };
         value.unwrap_or_else(|| {
-            let known = "user char random roll newline trim";
+            let known = "player narrator random roll newline trim";
             if known.split(' ').any(|known| known == name) {
                 warn!("Left the macro {{{{{inner}}}}} as written: {name} does not take those arguments");
             }
@@ -232,14 +232,14 @@ mod tests {
     #[test]
     fn a_macro_reads_in_each_form_and_nests_inside_out() {
         for (text, expanded) in [
-            ("{{user}} and {{char}}", "Ada and Nyx"),
-            ("{{ USER }} and {{Char}}", "Ada and Nyx"),
+            ("{{player}} and {{narrator}}", "Ada and Nyx"),
+            ("{{ PLAYER }} and {{Narrator}}", "Ada and Nyx"),
             ("{{roll 1d1}} {{roll:2d1}} {{roll::3d1}} {{roll :: 4d1 }}", "1 2 3 4"),
-            ("{{random::{{user}}}}", "Ada"),
+            ("{{random::{{player}}}}", "Ada"),
             ("{{random:a::a}} {{random:\\,,\\,}} {{random::b,b}}", "a , b"),
-            ("{{{user}}}", "{Ada}"),
-            ("{{unknown::{{user}}}} {{user::x}} {{newline::many}}", "{{unknown::Ada}} {{user::x}} {{newline::many}}"),
-            ("{{random::{{user}}", "{{random::Ada"),
+            ("{{{player}}}", "{Ada}"),
+            ("{{user::{{player}}}} {{player::x}} {{newline::many}}", "{{user::Ada}} {{player::x}} {{newline::many}}"),
+            ("{{random::{{player}}", "{{random::Ada"),
             ("}} {{ }}", "}} {{ }}"),
         ] {
             assert_eq!(expand(text), expanded, "{text}");

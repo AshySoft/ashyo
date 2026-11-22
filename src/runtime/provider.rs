@@ -240,7 +240,7 @@ impl<'a> Connection<'a> {
         }
         candidates.push(Candidate {
             source_id: Some(self.chat.id.clone()),
-            ..Candidate::new(CandidateKind::ChatMessage, Role::User, CONNECTION_TEST_MESSAGE.to_owned())
+            ..Candidate::new(CandidateKind::ChatMessage, Role::Player, CONNECTION_TEST_MESSAGE.to_owned())
         });
         let plan = Plan::new(candidates);
         Ok(Snapshot::with_source(plan, inputs, None, GenerationType::Send, None, &self.chat.source))

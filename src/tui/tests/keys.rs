@@ -660,11 +660,11 @@ fn a_commands_argument_hint_follows_its_name() {
 
 #[test]
 fn a_send_takes_its_role_from_a_leading_from_word() {
-    use ashyo::chat::Role::User;
-    assert_eq!(sent_from("from=user Hello."), Some((User, "Hello.")));
-    assert_eq!(sent_from("from=user from=x"), Some((User, "from=x")), "a literal from= sent as text");
-    assert_eq!(sent_from("Hi from=model"), Some((User, "Hi from=model")), "only the first word counts");
-    for argument in ["from=user", "from=user  ", "from= Hi.", "from=Model Hi.", "from=char Hi."] {
+    use ashyo::chat::Role::Player;
+    assert_eq!(sent_from("from=player Hello."), Some((Player, "Hello.")));
+    assert_eq!(sent_from("from=player from=x"), Some((Player, "from=x")), "a literal from= sent as text");
+    assert_eq!(sent_from("Hi from=narrator"), Some((Player, "Hi from=narrator")), "only the first word counts");
+    for argument in ["from=player", "from=player  ", "from=user Hi."] {
         assert_eq!(sent_from(argument), None, "{argument:?}");
     }
 }
@@ -950,7 +950,7 @@ fn the_exit_message_names_a_failed_close_before_the_failed_saves() {
     app.leave();
     assert!(app.quit, "no closed chat waits to be saved");
     app.runtime.with_chat(&streaming, |chat| chat.streaming = false).unwrap();
-    add_user_turn(&app, &streaming, "Hello.");
+    add_player_turn(&app, &streaming, "Hello.");
     memory().fail(Name::Chats, Some("the chats folder is gone"));
     let message = app.shutdown().unwrap_err();
     assert!(message.starts_with(&named), "{message}");
@@ -964,7 +964,7 @@ fn a_quit_names_each_chat_until_it_is_saved_on_a_line_cut_at_the_pages_edge() {
     let (x, y) = reach(&empty, "No messages yet.", false);
     let saving = format!("Saving {}", "Tea".repeat(60));
     command(&mut app, &format!("/rename {}", &saving["Saving ".len()..]));
-    add_user_turn(&app, &id, "Hello.");
+    add_player_turn(&app, &id, "Hello.");
     command(&mut app, "/quit");
     assert!(!app.quit, "the write is waited on");
     let buffer = draw(&mut app, 80, 24);

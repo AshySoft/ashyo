@@ -32,7 +32,7 @@ const PATHS: [&str; 2] = ["send", "swipe"];
 fn inspecting(path: &str) -> (App, Generate) {
     let (mut app, _events) = start();
     let id = app.runtime.create_chat();
-    add_user_turn(&app, &id, "Go on.");
+    add_player_turn(&app, &id, "Go on.");
     let tail = add_model_turn(&app, &id, "It was late.", "");
     open_chat(&mut app, &id);
     connect(&mut app);

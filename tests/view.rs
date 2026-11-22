@@ -33,7 +33,7 @@ fn config_value() -> Value {
         },
         "system_prompts": [{"name": "Neutral", "content": "Be brief."}],
         "context_templates": [{"name": "Story", "chat_start": "---"}],
-        "instruct_templates": [{"name": "Plain", "user_prefix": "U: ", "include_names": true}],
+        "instruct_templates": [{"name": "Plain", "player_prefix": "U: ", "include_names": true}],
         "lore_books": [{"name": "World"}, {"name": "Kingdoms"}]
     })
 }
@@ -128,7 +128,7 @@ fn every_control_displays_a_value_as_its_one_text() {
         (BannedTokens, json!([]), "None"),
         (TextArea, json!("Line one.\nLine \"two\"."), "Line one.\nLine \"two\"."),
         (TextArea, json!(""), "None"),
-        (Text, json!("\n\"User\":\n"), "↵\"User\":↵"),
+        (Text, json!("\n\"Player\":\n"), "↵\"Player\":↵"),
         (Text, Value::Null, "None"),
         (Number, json!(1.0), "1.0"),
         (Tristate, json!(true), "Yes"),
@@ -246,18 +246,18 @@ fn a_lore_book_s_entries_follow_the_chosen_sort_ties_keeping_book_order() {
 #[test]
 fn an_entry_s_distance_and_role_show_under_either_position() {
     let after_position = |position: &str| {
-        let value = json!({"position": position, "distance": 2, "role": "user"});
+        let value = json!({"position": position, "distance": 2, "role": "player"});
         let entry = lore_entry_fields(&value);
         let at = entry.iter().position(|field| field.key == "position").unwrap();
         let rows = entry[at + 1..].iter().take_while(|field| field.key != "scan_depth");
         rows.map(|field| (field.label.clone(), field.control, field.value.display.clone())).collect::<Vec<_>>()
     };
     let row = |label: &str, control, display: &str| (label.to_owned(), control, display.to_owned());
-    let rows = [row("Distance", Control::Number, "2"), row("Role", Control::Enum, "User")];
+    let rows = [row("Distance", Control::Number, "2"), row("Role", Control::Enum, "Player")];
     assert_eq!((after_position("from_top"), after_position("from_bottom")), (rows.to_vec(), rows.to_vec()));
     let value = json!({"position": "from_top"});
     let roles: Vec<&str> = find(&lore_entry_fields(&value), "role").options.iter().map(|option| option.label).collect();
-    assert_eq!(roles, ["System", "User", "Assistant"]);
+    assert_eq!(roles, ["System", "Player", "Narrator"]);
 }
 
 fn matching_entry() -> Vec<LibraryField<ItemValue>> {
@@ -460,7 +460,8 @@ fn a_chat_view_lists_its_turns_and_their_active_message() {
     let (_, runtime) = seeded(&config_value());
     let id = runtime.create_chat();
     runtime.rename_chat(&id, "Tea").unwrap();
-    let turns = [bundle::user_turn("t1", &["m1"]), bundle::turn("t2", vec![bundle::user("m2"), bundle::user("m3")], 1)];
+    let turns =
+        [bundle::player_turn("t1", &["m1"]), bundle::turn("t2", vec![bundle::player("m2"), bundle::player("m3")], 1)];
     runtime.with_chat(&id, |chat| turns.into_iter().for_each(|turn| chat.register_turn(turn))).unwrap();
     let view = runtime.chat_view(&id).unwrap();
     assert_eq!(view.name, "Tea");
