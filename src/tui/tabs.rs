@@ -1,3 +1,4 @@
+use crossterm::event::{KeyCode, KeyEvent};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Modifier;
@@ -53,8 +54,12 @@ pub fn draw(buffer: &mut Buffer, row: Rect, tabs: &[(&str, bool)], current: usiz
     }
 }
 
-pub fn next(tabs: &[(&str, bool)], current: usize) -> usize {
-    (1..=tabs.len()).map(|n| (current + n) % tabs.len()).find(|&at| tabs[at].1).unwrap_or(current)
+pub fn step(tabs: &[(&str, bool)], current: usize, key: KeyEvent) -> Option<usize> {
+    let mut others = (1..tabs.len()).map(|n| (current + n) % tabs.len()).filter(|&at| tabs[at].1);
+    match key.code {
+        KeyCode::Tab if key.modifiers.is_empty() => others.next(),
+        _ => None,
+    }
 }
 
 pub fn hit(row: Rect, tabs: &[(&str, bool)], current: usize, x: u16, y: u16) -> Option<usize> {

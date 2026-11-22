@@ -157,10 +157,8 @@ impl Pane for Logs {
     fn handle_key(&mut self, key: KeyEvent, window: Rect) -> Command {
         match key.code {
             KeyCode::Esc => return Command::Back,
-            KeyCode::Tab if key.modifiers.is_empty() => {
-                if let Some(level) = self.level {
-                    self.show(tabs::next(&TABS, level as usize - 1));
-                }
+            _ if let Some(at) = self.level.and_then(|level| tabs::step(&TABS, level as usize - 1, key)) => {
+                self.show(at);
             }
             KeyCode::Char('a') if key.modifiers == KeyModifiers::CONTROL => self.reader.select_all(&self.text),
             _ => {

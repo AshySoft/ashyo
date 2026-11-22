@@ -273,7 +273,7 @@ impl Pane for Itemization {
         let visible = usize::from(window.height);
         match key.code {
             KeyCode::Esc => return Command::Back,
-            KeyCode::Tab if key.modifiers.is_empty() => self.show(tabs::next(&self.tabs(), self.current())),
+            _ if let Some(at) = tabs::step(&self.tabs(), self.current(), key) => self.show(at),
             KeyCode::Char('a') if key.modifiers == KeyModifiers::CONTROL && self.view == View::Prompt => {
                 self.select_all();
             }
