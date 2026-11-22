@@ -150,7 +150,6 @@ fn list_entry(
     index: Option<usize>,
     enabled: Option<bool>,
     (text, title): (&str, &str),
-    locked: bool,
     actions: &[EntryAction],
 ) -> ListEntry {
     ListEntry {
@@ -158,7 +157,6 @@ fn list_entry(
         checkbox: enabled.map_or("", |enabled| if enabled { "[x]" } else { "[ ]" }).to_owned(),
         text: text.to_owned(),
         title: title.to_owned(),
-        locked,
         actions: actions.to_vec(),
     }
 }
@@ -171,32 +169,22 @@ fn a_context_templates_rows_list_as_checkbox_entries_under_their_prefixes() {
     assert_eq!((rows.control, rows.value.display.as_str()), (Control::CheckboxList, "1 of 1 enabled"));
     assert_eq!(rows.value.value, json!([{"section": "character", "prefix": "C: ", "enabled": true}]));
     let character =
-        list_entry(Some(0), Some(true), ("Character · C: ", "Character prefix"), false, &[EntryAction::EditPrefix]);
+        list_entry(Some(0), Some(true), ("Character · C: ", "Character prefix"), &[EntryAction::EditPrefix]);
     assert_eq!(rows.value.entries, [character]);
 }
 
 #[test]
-fn a_lore_row_of_a_context_template_is_always_on() {
-    let (_, runtime) = seeded(&config_value());
-    let lore_off = json!({"rows": [{"section": "lore_early", "enabled": false}, {"section": "persona"}]});
-    runtime.save_library_object(Kind::ContextTemplate, Some("Story"), "Story", &map(lore_off)).unwrap();
-    let rows = find(&fields_item(&runtime, Kind::ContextTemplate, Some("Story")), "rows").clone();
-    let checkboxes: Vec<&str> = rows.value.entries.iter().map(|entry| entry.checkbox.as_str()).collect();
-    assert_eq!((rows.value.display.as_str(), checkboxes), ("2 of 2 enabled", vec!["[x]", "[x]"]));
-}
-
-#[test]
-fn the_shipped_templates_rows_move_within_their_order_the_lore_rows_locked() {
+fn the_shipped_templates_rows_move_within_their_order() {
     use EntryAction::{EditPrefix, MoveDown, MoveUp};
     let (_, runtime) = seeded(&config_value());
     let shipped = fields_item(&runtime, Kind::ContextTemplate, None);
     let rows = &find(&shipped, "rows").value.entries;
-    assert_eq!(rows.len(), 5);
+    assert_eq!(rows.len(), 3);
     let system = ("System prompt", "System prompt prefix");
-    assert_eq!(rows[0], list_entry(Some(0), Some(true), system, false, &[MoveDown, EditPrefix]));
-    let lore = ("Lore (early)", "Lore (early) prefix");
-    assert_eq!(rows[1], list_entry(Some(1), Some(true), lore, true, &[MoveUp, MoveDown, EditPrefix]));
-    assert_eq!(rows[4].actions, [MoveUp, EditPrefix]);
+    assert_eq!(rows[0], list_entry(Some(0), Some(true), system, &[MoveDown, EditPrefix]));
+    let persona = ("Persona", "Persona prefix");
+    assert_eq!(rows[1], list_entry(Some(1), Some(true), persona, &[MoveUp, MoveDown, EditPrefix]));
+    assert_eq!(rows[2].actions, [MoveUp, EditPrefix]);
 }
 
 fn aria_with_examples(runtime: &Runtime) -> Vec<LibraryField<ItemValue>> {
@@ -216,9 +204,9 @@ fn a_characters_greetings_list_as_checkbox_entries_with_a_new_one_last() {
     assert_eq!(
         greetings.value.entries,
         [
-            list_entry(Some(0), Some(true), ("Hi.", "Greeting 1"), false, &[EditText, Delete]),
-            list_entry(Some(1), Some(false), ("Hello.", "Greeting 2"), false, &[EditText, Delete]),
-            list_entry(None, Some(false), ("", "Greeting 3"), false, &[]),
+            list_entry(Some(0), Some(true), ("Hi.", "Greeting 1"), &[EditText, Delete]),
+            list_entry(Some(1), Some(false), ("Hello.", "Greeting 2"), &[EditText, Delete]),
+            list_entry(None, Some(false), ("", "Greeting 3"), &[]),
         ]
     );
 }
@@ -234,9 +222,9 @@ fn a_characters_examples_list_whole_as_text_entries_without_a_checkbox() {
     assert_eq!(
         examples.value.entries,
         [
-            list_entry(Some(0), None, ("A: One.\nB: Two.", "Example 1"), false, &[EditText, Delete]),
-            list_entry(Some(1), None, ("Three.", "Example 2"), false, &[EditText, Delete]),
-            list_entry(None, None, (NEW_EXAMPLE, "Example 3"), false, &[]),
+            list_entry(Some(0), None, ("A: One.\nB: Two.", "Example 1"), &[EditText, Delete]),
+            list_entry(Some(1), None, ("Three.", "Example 2"), &[EditText, Delete]),
+            list_entry(None, None, (NEW_EXAMPLE, "Example 3"), &[]),
         ]
     );
 }
@@ -254,9 +242,9 @@ fn a_chats_lore_books_list_as_entries_to_move_or_remove_with_every_book_a_choice
     assert_eq!(
         books.entries,
         [
-            list_entry(Some(0), None, ("World", "Lore book 1"), false, &[MoveDown, Remove]),
-            list_entry(Some(1), None, ("Kingdoms", "Lore book 2"), false, &[MoveUp, Remove]),
-            list_entry(None, None, (ADD_LORE_BOOK, "Lore book 3"), false, &[]),
+            list_entry(Some(0), None, ("World", "Lore book 1"), &[MoveDown, Remove]),
+            list_entry(Some(1), None, ("Kingdoms", "Lore book 2"), &[MoveUp, Remove]),
+            list_entry(None, None, (ADD_LORE_BOOK, "Lore book 3"), &[]),
         ]
     );
 }
@@ -342,18 +330,18 @@ fn a_lore_book_s_entries_follow_the_chosen_sort_ties_keeping_book_order() {
 }
 
 #[test]
-fn an_entry_s_depth_and_role_show_only_at_depth() {
+fn an_entry_s_distance_and_role_show_under_either_position() {
     let after_position = |position: &str| {
-        let value = json!({"position": position, "depth": 2, "role": "user"});
+        let value = json!({"position": position, "distance": 2, "role": "user"});
         let entry = lore_entry_fields(&value, &[]);
         let at = entry.iter().position(|field| field.key == "position").unwrap();
         let rows = entry[at + 1..].iter().take_while(|field| field.key != "scan_depth");
         rows.map(|field| (field.label.clone(), field.control, field.value.display.clone())).collect::<Vec<_>>()
     };
     let row = |label: &str, control, display: &str| (label.to_owned(), control, display.to_owned());
-    assert_eq!(after_position("at_depth"), [row("Depth", Control::Number, "2"), row("Role", Control::Enum, "User")]);
-    assert_eq!(after_position("before_examples"), []);
-    let value = json!({"position": "at_depth"});
+    let rows = [row("Distance", Control::Number, "2"), row("Role", Control::Enum, "User")];
+    assert_eq!((after_position("from_top"), after_position("from_bottom")), (rows.to_vec(), rows.to_vec()));
+    let value = json!({"position": "from_top"});
     let roles: Vec<&str> =
         find(&lore_entry_fields(&value, &[]), "role").options.iter().map(|option| option.label).collect();
     assert_eq!(roles, ["System", "User", "Assistant"]);

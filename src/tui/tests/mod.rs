@@ -857,7 +857,7 @@ fn synthetic_prompt() -> ItemizedPrompt {
     };
     let presentation = |header: &str, origin, eviction| Presentation { origin, eviction, header: header.to_owned() };
     let mut snapshot = synthetic_snapshot(Plan::new(Vec::new()));
-    let dragons = context::EvictedEntry { header: "Lore (early) · Dragons".to_owned(), estimate: 1 };
+    let dragons = context::EvictedEntry { header: "Lore from top 0 (system) · Dragons".to_owned(), estimate: 1 };
     let lore = EvictionRun {
         count: 1,
         estimate_sum: 1,
@@ -872,8 +872,7 @@ fn synthetic_prompt() -> ItemizedPrompt {
     };
     snapshot.plan.rejected =
         vec![examples, EvictionRun { count: 2, estimate_sum: 1500, ..EvictionRun::default() }, lore];
-    let skipped =
-        |label: &str, reason| context::SkippedEntry { kind: CandidateKind::LoreLate, label: label.to_owned(), reason };
+    let skipped = |label: &str, reason| context::SkippedEntry { label: label.to_owned(), reason };
     snapshot.lore.skipped = vec![
         skipped("Wyverns", context::SkipReason::OverBudget { budget: 1920 }),
         skipped("Bells", context::SkipReason::DelayedUntilRecursion { level: 1 }),
@@ -882,10 +881,6 @@ fn synthetic_prompt() -> ItemizedPrompt {
         skipped("Mist", context::SkipReason::LostGroup { group: "Weather".to_owned(), winner: "Rain".to_owned() }),
         skipped("Ember", context::SkipReason::OnCooldown { remaining: 1000 }),
         skipped("Gale", context::SkipReason::Delayed { messages: 10 }),
-        context::SkippedEntry {
-            kind: CandidateKind::LoreAfterExamples,
-            ..skipped("Duel", context::SkipReason::ExamplesNotInPrompt)
-        },
     ];
     let rain = Candidate {
         source_id: Some("World".to_owned()),
@@ -894,7 +889,7 @@ fn synthetic_prompt() -> ItemizedPrompt {
             groups: Vec::new(),
             roll: Some(context::Roll { roll: 23, probability: 30 }),
         },
-        ..candidate(CandidateKind::LoreLate, "Rain falls.", 3)
+        ..candidate(CandidateKind::Lore, "Rain falls.", 3)
     };
     let category = |key, total, count, children| OverviewCategory { key, total, count: Some(count), children };
     ItemizedPrompt {
@@ -939,7 +934,7 @@ fn synthetic_prompt() -> ItemizedPrompt {
             },
             Item {
                 candidate: rain,
-                presentation: presentation("Lore (late) · Rain", Origin::LoreBook, Eviction::Overflow),
+                presentation: presentation("Lore from top 0 (system) · Rain", Origin::LoreBook, Eviction::Overflow),
             },
         ],
     }

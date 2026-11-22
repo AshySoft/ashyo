@@ -151,26 +151,25 @@ fn the_overviews_budget_rows_and_skipped_lore_rows_run_together() {
         "{screen:#?}"
     );
     let skipped = [
-        "  Lore (early) · Dragons: 1 token",
-        "Skipped lore entries (8)",
-        "  Lore (late) · Wyverns: Over the lore budget (1,920 tokens)",
-        "  Lore (late) · Bells: Delayed until recursion",
-        "  Lore (late) · Ships: Delayed until recursion level 2",
-        "  Lore (late) · Fog: Failed its roll: 71 of 30%",
-        "  Lore (late) · Mist: Lost group “Weather” to “Rain”",
-        "  Lore (late) · Ember: On cooldown, 1,000 more messages",
-        "  Lore (late) · Gale: Delayed until the chat holds 10 messages",
-        "  Lore after examples · Duel: The example messages are not in the prompt",
+        "  Lore from top 0 (system) · Dragons: 1 token",
+        "Skipped lore entries (7)",
+        "  Lore · Wyverns: Over the lore budget (1,920 tokens)",
+        "  Lore · Bells: Delayed until recursion",
+        "  Lore · Ships: Delayed until recursion level 2",
+        "  Lore · Fog: Failed its roll: 71 of 30%",
+        "  Lore · Mist: Lost group “Weather” to “Rain”",
+        "  Lore · Ember: On cooldown, 1,000 more messages",
+        "  Lore · Gale: Delayed until the chat holds 10 messages",
     ];
     assert!(consecutive(&screen, &skipped), "after the evicted lore rows, with no token total: {screen:#?}");
 }
 
 #[test]
 fn an_overview_row_as_wide_as_the_box_stays_whole_and_a_wider_one_hangs_its_wrap() {
-    let narrow = draw(&mut recorded("the prompt"), 59, 58);
+    let narrow = draw(&mut recorded("the prompt"), 59, 60);
     assert_eq!(row_of(&narrow, "Chat history (1,000):"), row_of(&narrow, "1,000 tokens (83%)"));
     for (first, next) in [
-        ("  Lore (late) · Wyverns: Over the lore", "    budget (1,920 tokens)"),
+        ("  Lore · Wyverns: Over the lore budget", "    (1,920 tokens)"),
         ("  Evicted oldest-first to fit the", "    context budget."),
     ] {
         assert_eq!(row_of(&narrow, next), row_of(&narrow, first) + 1, "{first:?}");
@@ -385,7 +384,7 @@ fn a_breakdown_too_narrow_for_its_previews_cuts_every_label_4_columns_before_its
         "»▶ Chat M…     4 tokens ",
         " ▶ System…     3 tokens ",
         " ▶ Chat M…    40 tokens ",
-        " ▶ Lore (…     3 tokens ",
+        " ▶ Lore f…     3 tokens ",
     ];
     assert_eq!(items, cut);
     assert_eq!(narrow[(window.right() - 1, row_of(&narrow, "»▶"))].bg, P.accent, "the count stops at the fill's pad");

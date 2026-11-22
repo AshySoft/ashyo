@@ -16,8 +16,6 @@ fn section_kind(section: ContextSection) -> CandidateKind {
         ContextSection::SystemPrompt => CandidateKind::SystemPrompt,
         ContextSection::Persona => CandidateKind::Persona,
         ContextSection::Character => CandidateKind::CharacterDescription,
-        ContextSection::LoreEarly => CandidateKind::LoreEarly,
-        ContextSection::LoreLate => CandidateKind::LoreLate,
     }
 }
 
@@ -42,7 +40,7 @@ impl Inputs {
             .collect();
         let mut units = Vec::new();
         let mut seen = Vec::new();
-        for row in self.rows.iter().filter(|row| row.is_on()) {
+        for row in self.rows.iter().filter(|row| row.enabled) {
             if seen.contains(&row.section) {
                 continue;
             }
@@ -166,7 +164,7 @@ impl InstructTemplate {
         let turns: Vec<&[usize]> = order
             .chunk_by(|&a, &b| {
                 let (a, b) = (items[a], items[b]);
-                !a.placement.is_top() && a.placement == b.placement && a.role == b.role
+                !a.placement.is_top() && !b.placement.is_top() && a.role == b.role
             })
             .collect();
         let mut history_seen = false;

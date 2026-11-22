@@ -419,7 +419,7 @@ fn dragons() -> App {
     set_field(&mut app, "Keys", 0, "dragon, wyrm");
     set_field(&mut app, "Insertion order", 0, "7");
     open_row(&mut app, "Constant");
-    pick(&mut app, "Position", 0, "After character");
+    pick(&mut app, "Position", 0, "From bottom");
     write_field(&mut app, "Content", 0, "Dragons nest on the ridge.");
     app
 }
@@ -432,7 +432,7 @@ fn values(app: &mut App, labels: &[&str]) -> Vec<String> {
 fn a_lore_entrys_board_edits_its_fields() {
     let mut app = dragons();
     let labels = ["Comment", "Keys", "Insertion order", "Constant", "Position", "Content"];
-    let edited = ["Dragons", "dragon, wyrm", "7", "[x]", "After character", "Dragons nest on the ridge."];
+    let edited = ["Dragons", "dragon, wyrm", "7", "[x]", "From bottom", "Dragons nest on the ridge."];
     assert_eq!(values(&mut app, &labels), edited);
 }
 
@@ -857,7 +857,6 @@ fn only_the_parent_of_checkbox_rows_carries_their_field() {
         checkbox: String::new(),
         text: String::new(),
         title: String::new(),
-        locked: false,
         actions: Vec::new(),
     };
     let field = Field::new(Target::GlobalBans, Control::TextList, json!(["Hi."]));

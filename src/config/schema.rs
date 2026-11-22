@@ -31,18 +31,8 @@ crate::labels!(Protocol);
 pub enum ContextSection {
     #[strum(serialize = "System prompt")]
     SystemPrompt,
-    #[strum(serialize = "Lore (early)")]
-    LoreEarly,
     Persona,
     Character,
-    #[strum(serialize = "Lore (late)")]
-    LoreLate,
-}
-
-impl ContextSection {
-    pub fn is_lore(self) -> bool {
-        matches!(self, ContextSection::LoreEarly | ContextSection::LoreLate)
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -439,12 +429,6 @@ impl Default for ContextRow {
     }
 }
 
-impl ContextRow {
-    pub fn is_on(&self) -> bool {
-        self.enabled || self.section.is_lore()
-    }
-}
-
 fields! {
     #[derive(Debug, Clone, PartialEq, Serialize)]
     pub struct ContextTemplate {
@@ -606,16 +590,10 @@ impl Node for Character {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, IntoStaticStr, VariantArray)]
 #[serde(rename_all = "snake_case")]
 pub enum LorePosition {
-    #[strum(serialize = "Before character")]
-    BeforeChar,
-    #[strum(serialize = "After character")]
-    AfterChar,
-    #[strum(serialize = "Before examples")]
-    BeforeExamples,
-    #[strum(serialize = "After examples")]
-    AfterExamples,
-    #[strum(serialize = "At depth")]
-    AtDepth,
+    #[strum(serialize = "From top")]
+    FromTop,
+    #[strum(serialize = "From bottom")]
+    FromBottom,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, IntoStaticStr, VariantArray)]
@@ -678,8 +656,8 @@ fields! {
             cooldown: i64 => Number(0..),
             delay: i64 => Number(0..),
             ignore_budget: bool => Boolean,
-            position: LorePosition = LorePosition::BeforeChar => Enum,
-            depth: i64 = 4 => Number(0..=9999),
+            position: LorePosition = LorePosition::FromTop => Enum,
+            distance: i64 => Number(0..=9999),
             role: LoreRole = LoreRole::System => Enum,
             scan_depth: Option<i64> => Number(0..=1000),
             case_sensitive: Option<bool> => Tristate "Case-sensitive",

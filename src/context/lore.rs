@@ -4,12 +4,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use serde::{Deserialize, Serialize};
 
-use crate::config::{
-    ContextSection, ContextTemplate, GenerationType, LoreBook, LoreEntry, LorePosition, LoreSettings, SelectiveLogic,
-};
-use crate::prompt::{
-    Candidate, CandidateKind, Lore, Macros, Placement, Role, apply_context_formatting, trim_whitespace,
-};
+use crate::config::{ContextTemplate, GenerationType, LoreBook, LoreEntry, LorePosition, LoreSettings, SelectiveLogic};
+use crate::prompt::{Candidate, CandidateKind, Lore, Macros, Placement, apply_context_formatting, trim_whitespace};
 
 use super::timed::Clock;
 use super::{
@@ -32,25 +28,20 @@ pub enum SkipReason {
     LostGroup { group: String, winner: String },
     OnCooldown { remaining: i64 },
     Delayed { messages: i64 },
-    ExamplesNotInPrompt,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct SkippedEntry {
-    pub kind: CandidateKind,
     pub label: String,
     pub reason: SkipReason,
 }
 
 impl SkippedEntry {
-    fn of(entry: &LoreEntry, reason: SkipReason) -> SkippedEntry {
-        SkippedEntry { kind: kind(entry.position), label: entry.label(), reason }
-    }
-
     pub fn header(&self) -> String {
+        let lore = CandidateKind::Lore.label();
         match self.label.as_str() {
-            "" => self.kind.label().to_owned(),
-            label => format!("{} · {label}", self.kind.label()),
+            "" => lore.to_owned(),
+            label => format!("{lore} · {label}"),
         }
     }
 }
@@ -108,15 +99,15 @@ impl<'a> Listed<'a> {
     }
 
     fn skipped(&self, reason: SkipReason) -> SkippedEntry {
-        SkippedEntry::of(self.entry(), reason)
+        SkippedEntry { label: self.entry().label(), reason }
     }
 }
 
-pub(super) struct Fired<'a> {
+struct Fired<'a> {
     book: &'a LoreBook,
     index: usize,
     position: usize,
-    pub(super) content: String,
+    content: String,
     trigger: Trigger,
     groups: Vec<GroupWin>,
     roll: Option<Roll>,
@@ -126,41 +117,11 @@ impl Fired<'_> {
     fn entry(&self) -> &LoreEntry {
         &self.book.entries[self.index]
     }
-
-    pub(super) fn candidate(&self, kind: CandidateKind, role: Role, content: String) -> Candidate {
-        let entry = self.entry();
-        Candidate {
-            source_id: Some(self.book.name.clone()),
-            lore: Some(Lore { label: entry.label(), merge_position: self.position }),
-            provenance: Provenance { trigger: self.trigger.clone(), groups: self.groups.clone(), roll: self.roll },
-            ..Candidate::new(kind, role, content)
-        }
-    }
 }
 
 pub(super) struct Activated<'a> {
     merged: Vec<Fired<'a>>,
     pub(super) report: LoreReport,
-}
-
-impl Activated<'_> {
-    fn placed(&self, position: LorePosition) -> impl Iterator<Item = &Fired<'_>> {
-        self.merged.iter().filter(move |fired| fired.entry().position == position)
-    }
-
-    pub(super) fn unplaced_examples(&self) -> Vec<SkippedEntry> {
-        let beside = [LorePosition::BeforeExamples, LorePosition::AfterExamples];
-        let fired = self.merged.iter().filter(|fired| beside.contains(&fired.entry().position));
-        fired.map(|fired| SkippedEntry::of(fired.entry(), SkipReason::ExamplesNotInPrompt)).collect()
-    }
-
-    pub(super) fn examples(&self, position: LorePosition) -> Vec<&Fired<'_>> {
-        let mut fired: Vec<&Fired> = self.placed(position).collect();
-        if position == LorePosition::BeforeExamples {
-            fired.sort_by_key(|fired| (Reverse(fired.entry().insertion_order), fired.position));
-        }
-        fired
-    }
 }
 
 pub(super) struct Scene<'a> {
@@ -617,16 +578,6 @@ fn lost_group(group: &str, winner: &str) -> SkipReason {
     SkipReason::LostGroup { group: group.to_owned(), winner: winner.to_owned() }
 }
 
-pub(super) fn kind(position: LorePosition) -> CandidateKind {
-    match position {
-        LorePosition::BeforeChar => CandidateKind::LoreEarly,
-        LorePosition::AfterChar => CandidateKind::LoreLate,
-        LorePosition::BeforeExamples => CandidateKind::LoreBeforeExamples,
-        LorePosition::AfterExamples => CandidateKind::LoreAfterExamples,
-        LorePosition::AtDepth => CandidateKind::LoreAtDepth,
-    }
-}
-
 fn lore_budget(settings: &LoreSettings, budget: Budget) -> i64 {
     let room = budget.context_size - budget.generation_reserve;
     let share = (settings.lore_budget_percent * room + 50).div_euclid(100).max(1);
@@ -833,23 +784,20 @@ pub(super) fn activate_lore<'a>(books: &[&'a LoreBook], scene: &Scene, mut rolls
     Activated { merged, report }
 }
 
-pub(super) fn collect_lore_candidates(candidates: &mut Vec<Candidate>, activated: &Activated, section: ContextSection) {
-    let position = match section {
-        ContextSection::LoreEarly => LorePosition::BeforeChar,
-        _ => LorePosition::AfterChar,
-    };
-    for fired in activated.placed(position).filter(|fired| !fired.content.is_empty()) {
-        let content = fired.content.clone();
-        candidates.push(fired.candidate(kind(position), Role::System, content));
-    }
-}
-
-pub(super) fn collect_depth_lore_candidates(candidates: &mut Vec<Candidate>, activated: &Activated) {
-    for fired in activated.placed(LorePosition::AtDepth).filter(|fired| !fired.content.is_empty()) {
+pub(super) fn collect_lore_candidates(candidates: &mut Vec<Candidate>, activated: &Activated) {
+    for fired in activated.merged.iter().filter(|fired| !fired.content.is_empty()) {
         let entry = fired.entry();
-        let content = fired.content.clone();
-        let placement = Placement::Depth(usize::try_from(entry.depth).unwrap_or(0));
-        candidates.push(Candidate { placement, ..fired.candidate(CandidateKind::LoreAtDepth, entry.role, content) });
+        let placement = match entry.position {
+            LorePosition::FromTop => Placement::FromTop(depth(entry.distance)),
+            LorePosition::FromBottom => Placement::FromBottom(depth(entry.distance)),
+        };
+        candidates.push(Candidate {
+            source_id: Some(fired.book.name.clone()),
+            placement,
+            lore: Some(Lore { label: entry.label(), merge_position: fired.position }),
+            provenance: Provenance { trigger: fired.trigger.clone(), groups: fired.groups.clone(), roll: fired.roll },
+            ..Candidate::new(CandidateKind::Lore, entry.role, fired.content.clone())
+        });
     }
 }
 

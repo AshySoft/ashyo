@@ -1,36 +1,21 @@
 use std::borrow::Borrow;
-use std::cmp::Reverse;
 
 use serde::{Deserialize, Serialize};
 
-use super::{Candidate, CandidateKind, Role};
+use super::{Candidate, CandidateKind};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Placement {
     #[default]
     Top,
-    Depth(usize),
+    FromTop(usize),
+    FromBottom(usize),
 }
 
 impl Placement {
     pub fn is_top(&self) -> bool {
         *self == Placement::Top
-    }
-
-    fn depth(self) -> Option<usize> {
-        match self {
-            Placement::Depth(depth) => Some(depth),
-            Placement::Top => None,
-        }
-    }
-}
-
-fn role_order(role: Role) -> u8 {
-    match role {
-        Role::Assistant => 0,
-        Role::User => 1,
-        Role::System => 2,
     }
 }
 
@@ -43,12 +28,15 @@ pub(super) fn arrange_items<C: Borrow<Candidate>>(items: &[C]) -> Vec<usize> {
     let messages: Vec<usize> =
         (0..kept.len()).filter(|&at| item(kept[at]).kind == CandidateKind::ChatMessage).collect();
     let end = messages.last().map_or(kept.len(), |&last| last + 1);
-    let gap = |placement: Placement| match placement.depth() {
-        Some(depth) if depth > 0 && !messages.is_empty() => messages[messages.len().saturating_sub(depth)],
-        _ => end,
+    let gap = |placement: Placement| match placement {
+        Placement::FromTop(distance) => messages.get(distance).copied().unwrap_or(end),
+        Placement::FromBottom(distance) => {
+            messages.get(messages.len().saturating_sub(distance)).copied().unwrap_or(end)
+        }
+        Placement::Top => end,
     };
     let mut placed: Vec<(usize, usize)> = placed.into_iter().map(|index| (gap(item(index).placement), index)).collect();
-    placed.sort_by_key(|&(gap, index)| (gap, Reverse(item(index).placement.depth()), role_order(item(index).role)));
+    placed.sort_by_key(|&(gap, index)| (gap, matches!(item(index).placement, Placement::FromBottom(_))));
     let mut placed = placed.into_iter().peekable();
     let mut arranged = Vec::with_capacity(items.len());
     for at in 0..=kept.len() {

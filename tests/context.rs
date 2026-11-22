@@ -87,13 +87,16 @@ fn an_item_s_header_names_its_turn_participant_and_label() {
     let message = item_with(CandidateKind::ChatMessage, Some("Alice"), Some(&turn));
     assert_eq!(message.presentation(Some(&chat.numbers())).header, "Turn 1 · Alice");
     let lore = |label: &str| Some(Lore { label: label.to_owned(), merge_position: 0 });
-    let named = Candidate { lore: lore("Dragons"), ..item(CandidateKind::LoreLate) };
+    let named = Candidate { lore: lore("Dragons"), ..item(CandidateKind::Lore) };
     let cases = [
         (message, "Turn · Alice"),
         (item_with(CandidateKind::CharacterExampleMessages, Some("User"), None), "Character · Example Messages · User"),
         (item(CandidateKind::CharacterExampleMessages), "Character · Example Messages"),
-        (named.clone(), "Lore (late) · Dragons"),
-        (Candidate { lore: lore(""), ..item(CandidateKind::LoreEarly) }, "Lore (early)"),
+        (named.clone(), "Lore · Dragons"),
+        (
+            Candidate { placement: Placement::FromBottom(4), lore: lore(""), ..item(CandidateKind::Lore) },
+            "Lore from bottom 4 (system)",
+        ),
     ];
     for (candidate, header) in &cases {
         assert_eq!(candidate.header(None), *header);
@@ -109,11 +112,11 @@ fn grouped() -> [Candidate; 7] {
     [
         item(CandidateKind::ChatMessage),
         item(CandidateKind::SystemPrompt),
-        item(CandidateKind::LoreEarly),
+        item(CandidateKind::Lore),
         item(CandidateKind::Persona),
         item(CandidateKind::ChatMessage),
         item(CandidateKind::CharacterDescription),
-        item(CandidateKind::LoreAtDepth),
+        item(CandidateKind::Lore),
     ]
 }
 
@@ -132,13 +135,8 @@ fn the_injections_group_alone_lists_its_kinds_in_their_table_order() {
     let items = grouped();
     let groups = collect_context_item_groups(&items);
     let kinds: Vec<CandidateKind> = groups[1].children.iter().map(|c| c.kind).collect();
-    let table = [
-        CandidateKind::CharacterDescription,
-        CandidateKind::Persona,
-        CandidateKind::LoreEarly,
-        CandidateKind::LoreAtDepth,
-    ];
-    assert_eq!(kinds, table, "lore at depth last");
+    let table = [CandidateKind::CharacterDescription, CandidateKind::Persona, CandidateKind::Lore];
+    assert_eq!(kinds, table, "lore last");
     assert!(groups[0].children.is_empty() && groups[2].children.is_empty());
 }
 
@@ -195,7 +193,6 @@ fn collected() -> (Vec<Candidate>, Uuid) {
     let mut config = config(&json!([
         {"section": "character"},
         {"section": "system_prompt"},
-        {"section": "lore_early"},
         {"section": "persona"},
         {"section": "persona"}
     ]));
@@ -355,7 +352,7 @@ fn the_estimate_stays_within_a_token_per_entry_of_the_rendered_prompt_under_each
 fn an_inserted_item_is_priced_as_a_message_of_its_role() {
     let (config, chat) = standard_chat();
     let mut snapshot = full_snapshot(&chat, &config, GenerationType::Send, None);
-    let inserted = |content| placed(Role::System, Placement::Depth(1), content);
+    let inserted = |content| placed(Role::System, Placement::FromBottom(1), content);
     snapshot.plan.candidates.splice(1..1, [inserted("Assistant hears rain."), inserted("Night comes.")]);
     snapshot.plan.selected = (0..snapshot.plan.candidates.len()).collect();
     let estimator = estimator(&NoCounts);
@@ -749,7 +746,7 @@ fn the_floor_refuses_when_the_pinned_set_cannot_fit_but_not_on_the_estimate_path
 #[test]
 fn an_overflow_retry_evicts_one_margin_deeper_keeping_the_refused_prompts_lore_rolls() {
     let rain = json!([{"constant": true, "probability": 30, "content": "Rain falls."}]);
-    let mut config = lore_config("lore_early", &rain);
+    let mut config = lore_config(&rain);
     let mut chat = openrouter_chat(&mut config, "test/model-1", Some(SYSTEM_PROMPT));
     read_world(&mut chat, &mut config);
     populate_long_transcript(&mut chat, 6);
@@ -817,8 +814,8 @@ fn a_long_chat_keeps_the_newest_that_fit_and_records_each_run() {
     assert!(row_item_estimates_current(&snapshot));
 }
 
-fn lore_config(section: &str, entries: &Value) -> Config {
-    let mut config = config(&json!([{"section": "system_prompt"}, {"section": section}]));
+fn lore_config(entries: &Value) -> Config {
+    let mut config = baseline_config();
     config.create_item(Kind::LoreBook, None, "World", &map(json!({"entries": entries}))).unwrap();
     config
 }
@@ -827,8 +824,8 @@ fn read_world(chat: &mut Chat, config: &mut Config) {
     chat.update_settings(config, &settings_patch!(lore_books: Some(vec!["World".to_owned()]))).unwrap();
 }
 
-fn lore_chat(section: &str, entries: &Value) -> (Config, Chat) {
-    let (mut config, mut chat) = long_chat(lore_config(section, entries), 4, None);
+fn lore_chat(entries: &Value) -> (Config, Chat) {
+    let (mut config, mut chat) = long_chat(lore_config(entries), 4, None);
     read_world(&mut chat, &mut config);
     (config, chat)
 }
@@ -851,7 +848,7 @@ fn lore_outlives_the_chat_history() {
     matched["constant"] = json!(false);
     matched["keys"] = json!(["quiet village"]);
     let entries = json!([entry("First"), matched, entry("Third"), entry("Last")]);
-    let (config, chat) = lore_chat("lore_early", &entries);
+    let (config, chat) = lore_chat(&entries);
     let shrinking: Vec<(usize, usize)> = shrinking_plans(chat, &config)
         .map(|(_, snapshot)| {
             let kinds = selected_kinds(&snapshot);
@@ -871,36 +868,8 @@ fn lore_outlives_the_chat_history() {
 }
 
 #[test]
-fn lore_beside_the_examples_drops_with_them_before_the_history_and_lore_at_depth_after_it() {
-    let content = "User: Any news from the pass?\nAssistant: The caravan turned back at the ridge before the snow.";
-    let deep = "Snow has closed the pass above the quiet village since the last full moon.";
-    let entries = json!([
-        {"comment": "Beside", "constant": true, "position": "after_examples", "ignore_budget": true, "content": content},
-        {"comment": "Deep", "constant": true, "position": "at_depth", "ignore_budget": true, "content": deep}
-    ]);
-    let (config, mut chat) = lore_chat("character", &entries);
-    set_character(&mut chat, &config, "example_messages", &json!(["User: Any rooms left?\nAssistant: One, upstairs."]));
-    let (mut examples_gone_alone, mut history_drained, mut deep_gone) = (false, false, false);
-    for (size, snapshot) in shrinking_plans(chat, &config) {
-        let kinds = selected_kinds(&snapshot);
-        let count = |kind: CandidateKind| kinds.iter().filter(|&&found| found == kind).count();
-        let (messages, beside) = (count(CandidateKind::ChatMessage), count(CandidateKind::LoreAfterExamples));
-        if messages < 9 {
-            assert_eq!(beside + count(CandidateKind::CharacterExampleMessages), 0, "examples first, at {size}");
-        }
-        examples_gone_alone |= beside < 2 && messages == 9;
-        history_drained |= messages == 1;
-        if count(CandidateKind::LoreAtDepth) == 0 {
-            assert!(history_drained, "every message but the pinned one goes before lore at depth, at {size}");
-            deep_gone = true;
-        }
-    }
-    assert!(examples_gone_alone && deep_gone);
-}
-
-#[test]
 fn lore_drops_in_reverse_merge_order() {
-    let mut config = config(&json!([{"section": "system_prompt"}, {"section": "lore_early"}]));
+    let mut config = baseline_config();
     let entry = |comment: &str, order: i64| {
         let content = format!("{comment} remembers the old mill and the long road beyond the village.");
         json!({"comment": comment, "constant": true, "insertion_order": order, "ignore_budget": true, "content": content})
@@ -915,7 +884,7 @@ fn lore_drops_in_reverse_merge_order() {
     let (mut config, mut chat) = long_chat(config, 4, None);
     let books = Some(["First", "Second", "Third"].map(str::to_owned).to_vec());
     chat.update_settings(&mut config, &settings_patch!(lore_books: books)).unwrap();
-    let order = ["Last", "Tied", "Low", "High", "Top"].map(|label| format!("Lore (early) · {label}"));
+    let order = ["Last", "Tied", "Low", "High", "Top"].map(|label| format!("Lore from top 0 (system) · {label}"));
     let mut most_dropped = 0;
     for (size, snapshot) in shrinking_plans(chat, &config) {
         let Some(run) = snapshot.plan.rejected.iter().find(|run| run.strategy == EvictionStrategy::LastListedFirst)
@@ -936,7 +905,7 @@ fn an_entry_too_large_for_the_budget_drops_and_leaves_its_room_to_the_history() 
         {"comment": "Small", "constant": true, "ignore_budget": true, "content": "The mill burned."},
         {"comment": "Huge", "constant": true, "enabled": false, "ignore_budget": true, "content": huge}
     ]);
-    let (mut config, mut chat) = lore_chat("lore_early", &entries);
+    let (mut config, mut chat) = lore_chat(&entries);
     let fitting = estimate_total(&chat, &config);
     set_context_size(&mut chat, &config, fitting + 1024);
     config.update_lore_entry("World", 1, &map(json!({"enabled": true}))).unwrap();
@@ -947,7 +916,10 @@ fn an_entry_too_large_for_the_budget_drops_and_leaves_its_room_to_the_history() 
     let [run] = snapshot.plan.rejected.as_slice() else {
         panic!("one run expected: {:?}", snapshot.plan.rejected);
     };
-    assert_eq!(run.entries.iter().map(|entry| entry.header.as_str()).collect::<Vec<_>>(), ["Lore (early) · Huge"]);
+    assert_eq!(
+        run.entries.iter().map(|entry| entry.header.as_str()).collect::<Vec<_>>(),
+        ["Lore from top 0 (system) · Huge"]
+    );
 }
 
 #[derive(Default)]

@@ -611,7 +611,7 @@ fn a_reopened_itemization_renders_an_inserted_item_where_it_was_sent() {
     let (runtime, store, config, mut chat) = storyteller();
     add_user_turn(&mut chat, "Hello there.");
     let mut snapshot = freeze(&chat, &config, GenerationType::Send, None);
-    snapshot.plan.candidates.insert(1, placed(Role::System, Placement::Depth(1), "Rain falls."));
+    snapshot.plan.candidates.insert(1, placed(Role::System, Placement::FromBottom(1), "Rain falls."));
     snapshot.plan.selected = (0..snapshot.plan.candidates.len()).collect();
     let reply = record_reply(&runtime, &mut chat, "Well met.", &snapshot);
     reopen(&runtime, &mut chat);
@@ -758,11 +758,10 @@ fn the_measured_count_round_trips_through_the_record() {
 #[test]
 fn lore_items_and_their_evictions_round_trip_through_the_record() {
     let mut config = config();
-    stage_context(&mut config, json!({"rows": [{"section": "system_prompt"}, {"section": "lore_late"}]}));
     let road = "The road beyond the village climbs past the quarry, the shrine and the burned watchtower.";
     let entries = json!([
-        {"comment": "Mill", "keys": ["mill"], "position": "after_char", "content": "It burned."},
-        {"comment": "Road", "constant": true, "position": "after_char", "ignore_budget": true, "content": road}
+        {"comment": "Mill", "keys": ["mill"], "position": "from_bottom", "distance": 1, "content": "It burned."},
+        {"comment": "Road", "constant": true, "ignore_budget": true, "content": road}
     ]);
     config.create_item(Kind::LoreBook, None, "World", &map(json!({"entries": entries}))).unwrap();
     let (runtime, store, mut chat) =
@@ -774,8 +773,8 @@ fn lore_items_and_their_evictions_round_trip_through_the_record() {
     let budget = Budget::new(total + 1024 - 5, 1024, 0);
     let (message, snapshot) = generate_priced(&runtime, &config, &mut chat, "A reply.", &NoCounts, Some(budget));
     let prompt = itemized(&store, &chat, message);
-    let item = prompt.items.iter().find(|item| item.candidate.kind == CandidateKind::LoreLate).unwrap();
-    assert_eq!(item.presentation.header, "Lore (late) · Mill");
+    let item = prompt.items.iter().find(|item| item.candidate.kind == CandidateKind::Lore).unwrap();
+    assert_eq!(item.presentation.header, "Lore from bottom 1 (system) · Mill");
     assert_eq!(item.candidate.provenance.trigger.label(), "Matched “mill”");
     assert_eq!(prompt.snapshot.plan.rejected, snapshot.plan.rejected);
 }
@@ -783,7 +782,6 @@ fn lore_items_and_their_evictions_round_trip_through_the_record() {
 #[test]
 fn the_lore_budget_and_the_entries_it_skipped_reach_the_itemization_through_the_record() {
     let mut config = config();
-    stage_context(&mut config, json!({"rows": [{"section": "system_prompt"}, {"section": "lore_early"}]}));
     let entries = json!([
         {"comment": "Mill", "constant": true, "content": "It burned."},
         {"comment": "Tower", "constant": true, "content": "It fell."}

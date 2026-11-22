@@ -22,13 +22,7 @@ use transcript::{add_model_turn, add_user_turn, tail_turn_id};
 use uuid::Uuid;
 
 fn book_config(entries: &Value) -> Config {
-    let rows = json!([
-        {"section": "system_prompt"},
-        {"section": "lore_early", "prefix": "Lore: "},
-        {"section": "character"},
-        {"section": "lore_late", "prefix": "Late: "}
-    ]);
-    let mut config = chats::config(&rows);
+    let mut config = chats::config(&json!([{"section": "system_prompt"}]));
     config.create_item(Kind::LoreBook, None, "World", &map(json!({"entries": entries}))).unwrap();
     config
 }
@@ -140,32 +134,6 @@ fn the_scan_window_holds_the_messages_the_prompt_is_built_from() {
     assert_eq!(lore(&planned).len(), 2, "the new user message is scanned");
 }
 
-fn rendered_book() -> Value {
-    json!([
-        {"constant": true, "insertion_order": 200, "content": "Second, about {{char}}."},
-        {"constant": true, "insertion_order": 100, "content": "First."},
-        {"constant": true, "insertion_order": 200, "content": "Third."},
-        {"constant": true, "insertion_order": 50, "position": "after_char", "content": "Late."},
-        {"constant": true, "insertion_order": 10, "content": ""}
-    ])
-}
-
-#[test]
-fn entries_render_under_their_row_in_order_with_the_prefix_once() {
-    let mut config = book_config(&rendered_book());
-    let rows = json!([
-        {"section": "lore_early", "prefix": "Lore: ", "enabled": false},
-        {"section": "lore_late", "prefix": "Late: ", "enabled": false}
-    ]);
-    stage_context(&mut config, json!({"rows": rows}));
-    let mut chat = world_chat(&mut config, koboldcpp::KEY);
-    add_user_turn(&mut chat, "Hello.");
-    let snapshot = full_snapshot(&chat, &config, GenerationType::Send, None);
-    let prompt = snapshot.inputs.render_text_completions_prompt(&snapshot.plan.candidates);
-    let expected = "Lore: First.\nSecond, about Assistant.\nThird.\nLate: Late.User:\nHello.\n\nAssistant:\n";
-    assert_eq!(prompt.as_deref(), Some(expected), "the Lore rows render although the template turns them off");
-}
-
 fn messages(config: &Config, chat: &Chat) -> Vec<(Role, String)> {
     let candidates: Vec<Candidate> = full_snapshot(chat, config, GenerationType::Send, None).plan.candidates;
     let messages = Inputs::freeze(chat, config).unwrap().build_chat_completions_messages(&candidates);
@@ -173,23 +141,28 @@ fn messages(config: &Config, chat: &Chat) -> Vec<(Role, String)> {
 }
 
 #[test]
-fn chat_completions_sends_each_entry_as_a_system_message() {
-    let mut config = book_config(&rendered_book());
-    stage_context(&mut config, json!({"rows": [{"section": "lore_early", "prefix": "Lore: "}]}));
-    let mut chat = world_chat(&mut config, openrouter::KEY);
+fn chat_completions_sends_each_entry_as_a_system_message_squashed_into_the_system_prompt() {
+    let mut config = book_config(&json!([
+        {"constant": true, "insertion_order": 200, "content": "Second, about {{char}}."},
+        {"constant": true, "insertion_order": 100, "content": "First."},
+        {"constant": true, "insertion_order": 200, "content": "Third."},
+        {"constant": true, "insertion_order": 10, "content": ""}
+    ]));
+    let mut chat = chat(&mut config, openrouter::KEY, Some("Be brief."));
+    chat.update_settings(&mut config, &settings_patch!(lore_books: Some(vec!["World".to_owned()]))).unwrap();
     add_user_turn(&mut chat, "Hello.");
     let system = |content: &str| (Role::System, content.to_owned());
     let user = (Role::User, "Hello.".to_owned());
-    let squashed = [system("Lore: First.\n\nSecond, about Assistant.\n\nThird."), user.clone()];
+    let squashed = [system("Be brief.\n\nFirst.\n\nSecond, about Assistant.\n\nThird."), user.clone()];
     assert_eq!(messages(&config, &chat), squashed);
     stage_context(&mut config, json!({"squash_system_messages": false}));
-    let apart = [system("Lore: First."), system("Second, about Assistant."), system("Third."), user];
+    let apart = [system("Be brief."), system("First."), system("Second, about Assistant."), system("Third."), user];
     assert_eq!(messages(&config, &chat), apart);
 }
 
 #[test]
 fn the_chat_s_books_merge_with_each_book_once() {
-    let mut config = chats::config(&json!([{"section": "lore_early", "prefix": "Lore: "}]));
+    let mut config = chats::config(&json!([]));
     let constant = |order: i64, content: &str| json!({"constant": true, "insertion_order": order, "content": content});
     for (book, entries) in [
         ("World", json!([constant(50, "Earliest."), constant(100, "World.")])),
@@ -380,7 +353,7 @@ fn entries_past_the_lore_budget_are_skipped_in_merge_order_and_only_those_ignori
     let over = SkipReason::OverBudget { budget: cap };
     assert_eq!(
         skipped,
-        [("Lore (early) · Tower".to_owned(), over.clone()), ("Lore (early) · Gate".to_owned(), over)],
+        [("Lore · Tower".to_owned(), over.clone()), ("Lore · Gate".to_owned(), over)],
         "the entry reaching the budget exactly is skipped, and so is a later one that would fit"
     );
 }
@@ -973,86 +946,27 @@ fn a_build_reads_the_state_recorded_by_the_nearest_reply_up_its_path() {
 }
 
 #[test]
-fn an_entry_at_depth_goes_into_the_history_as_its_role() {
+fn an_entry_goes_into_the_history_from_top_or_bottom_at_its_distance_as_its_role() {
     let entries = json!([
-        {"comment": "Rain", "constant": true, "position": "at_depth", "insertion_order": 200, "content": "Rain falls."},
-        {"comment": "Fog", "constant": true, "position": "at_depth", "content": "Fog rolls in."},
-        {"comment": "Wave", "constant": true, "position": "at_depth", "depth": 0, "role": "user", "content": "{{user}} waves."},
-        {"comment": "Empty", "constant": true, "position": "at_depth", "content": ""}
+        {"comment": "Rain", "constant": true, "position": "from_bottom", "distance": 4, "insertion_order": 200, "content": "Rain falls."},
+        {"comment": "Fog", "constant": true, "content": "Fog rolls in."},
+        {"comment": "Wave", "constant": true, "distance": 2, "role": "user", "content": "{{user}} waves."},
+        {"comment": "Empty", "constant": true, "position": "from_bottom", "content": ""}
     ]);
     let (config, chat) = book_chat(&entries, &["One.", "Two.", "Three.", "Four.", "Five."]);
     let snapshot = full_snapshot(&chat, &config, GenerationType::Send, None);
     let placed: Vec<(String, Placement, Role, String)> = (snapshot.plan.candidates.iter())
-        .filter(|item| item.kind == CandidateKind::LoreAtDepth)
+        .filter(|item| item.kind == CandidateKind::Lore)
         .map(|item| (item.header(None), item.placement, item.role, item.content.clone()))
         .collect();
-    let at = |header: &str, depth, role, content: &str| {
-        (header.to_owned(), Placement::Depth(depth), role, content.to_owned())
-    };
+    let at = |header: &str, placement, role, content: &str| (header.to_owned(), placement, role, content.to_owned());
     assert_eq!(
         placed,
         [
-            at("Lore at depth 4 (system) · Fog", 4, Role::System, "Fog rolls in."),
-            at("Lore at depth 0 (user) · Wave", 0, Role::User, "User waves."),
-            at("Lore at depth 4 (system) · Rain", 4, Role::System, "Rain falls."),
+            at("Lore from top 0 (system) · Fog", Placement::FromTop(0), Role::System, "Fog rolls in."),
+            at("Lore from top 2 (user) · Wave", Placement::FromTop(2), Role::User, "User waves."),
+            at("Lore from bottom 4 (system) · Rain", Placement::FromBottom(4), Role::System, "Rain falls."),
         ],
-        "lowest insertion order first, at depth 4 as system by default, and an empty entry emits nothing"
-    );
-}
-
-#[test]
-fn entries_beside_the_examples_split_into_blocks_around_the_character_s_own() {
-    let beside = |comment: &str, position: &str, order: i64, content: &str| json!({"comment": comment, "constant": true, "position": position, "insertion_order": order, "content": content});
-    let entries = json!([
-        beside("Early", "before_examples", 100, "{{user}}: Hi\n{{char}}: Hello"),
-        beside("Earliest", "before_examples", 200, "<START>\n{{user}}: First?<start>Narration only."),
-        beside("Last", "after_examples", 300, "{{char}}: Last."),
-        beside("Late", "after_examples", 100, "{{char}}: Late.")
-    ]);
-    let mut config = book_config(&entries);
-    stage_context(&mut config, json!({"example_separator": "***"}));
-    let mut chat = world_chat(&mut config, koboldcpp::KEY);
-    chat.set_setting(&config, Kind::Character, "example_messages", &json!(["{{user}}: Own?\n{{char}}: Own."])).unwrap();
-    add_user_turn(&mut chat, "Hello.");
-    let snapshot = full_snapshot(&chat, &config, GenerationType::Send, None);
-    let examples: Vec<(String, Role, String)> = (snapshot.plan.candidates.iter())
-        .filter(|item| item.kind.is_example())
-        .map(|item| (item.header(None), item.role, item.content.clone()))
-        .collect();
-    let example = |header: &str, role, content: &str| (header.to_owned(), role, content.to_owned());
-    assert_eq!(
-        examples,
-        [
-            example("Lore before examples · Earliest · User", Role::User, "First?"),
-            example("Lore before examples · Earliest", Role::System, "Narration only."),
-            example("Lore before examples · Early · User", Role::User, "Hi"),
-            example("Lore before examples · Early · Assistant", Role::Assistant, "Hello"),
-            example("Character · Example Messages · User", Role::User, "Own?"),
-            example("Character · Example Messages · Assistant", Role::Assistant, "Own."),
-            example("Lore after examples · Late · Assistant", Role::Assistant, "Late."),
-            example("Lore after examples · Last · Assistant", Role::Assistant, "Last."),
-        ],
-        "before them highest insertion order first, after them lowest first"
-    );
-    let prompt = snapshot.inputs.render_text_completions_prompt(&snapshot.plan.candidates);
-    let blocks = "***\nUser:\nFirst?\n\n***\nSystem:\nNarration only.\n\n***\nUser:\nHi\n\nAssistant:\nHello\n\n\
-                  ***\nUser:\nOwn?\n\nAssistant:\nOwn.\n\n***\nAssistant:\nLate.\n\n***\nAssistant:\nLast.\n\n\
-                  User:\nHello.";
-    assert!(prompt.as_deref().unwrap().contains(blocks), "each block under its own separator: {prompt:?}");
-    stage_context(&mut config, json!({"rows": [{"section": "system_prompt"}]}));
-    let snapshot = full_snapshot(&chat, &config, GenerationType::Send, None);
-    assert!(!snapshot.plan.candidates.iter().any(|item| item.kind.is_example()), "dropped with the Character row");
-    let skipped: Vec<(String, SkipReason)> =
-        snapshot.lore.skipped.iter().map(|skipped| (skipped.header(), skipped.reason.clone())).collect();
-    let unplaced = |header: &str| (header.to_owned(), SkipReason::ExamplesNotInPrompt);
-    assert_eq!(
-        skipped,
-        [
-            unplaced("Lore before examples · Early"),
-            unplaced("Lore after examples · Late"),
-            unplaced("Lore before examples · Earliest"),
-            unplaced("Lore after examples · Last"),
-        ],
-        "but still fired, so they are listed"
+        "lowest insertion order first, from top at distance 0 as system by default, and an empty entry emits nothing"
     );
 }

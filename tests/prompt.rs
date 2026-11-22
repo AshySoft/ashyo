@@ -119,7 +119,7 @@ fn render_placed(chat: &Chat, config: &Config, placed: &[Candidate]) -> String {
 }
 
 #[test]
-fn inserted_items_land_by_depth_from_the_newest_message_and_join_by_role() {
+fn inserted_items_land_from_either_end_from_top_first_and_join_neighbors_of_one_role() {
     let mut config = config();
     stage_context(&mut config, json!({"chat_start": "---"}));
     let mut chat = chat(&mut config, koboldcpp::KEY, None);
@@ -128,29 +128,34 @@ fn inserted_items_land_by_depth_from_the_newest_message_and_join_by_role() {
     add_model_turn(&mut chat, "Welcome.");
     add_user_turn(&mut chat, "Tell me more.");
     let items = [
-        placed(Role::System, Placement::Depth(0), "Rain falls."),
-        placed(Role::Assistant, Placement::Depth(0), "Assistant is wary of User."),
-        placed(Role::User, Placement::Depth(0), "Ask about the moon."),
-        placed(Role::System, Placement::Depth(0), "Night comes."),
-        placed(Role::System, Placement::Depth(2), "The inn is warm."),
-        placed(Role::System, Placement::Depth(3), "Earlier."),
-        placed(Role::System, Placement::Depth(7), "Long ago."),
+        placed(Role::System, Placement::FromBottom(0), "Rain falls."),
+        placed(Role::User, Placement::FromBottom(0), "Ask about the moon."),
+        placed(Role::System, Placement::FromBottom(0), "Night comes."),
+        placed(Role::System, Placement::FromTop(5), "Past the end."),
+        placed(Role::System, Placement::FromTop(1), "The inn is warm."),
+        placed(Role::System, Placement::FromBottom(2), "Earlier."),
+        placed(Role::System, Placement::FromBottom(7), "Long ago."),
+        placed(Role::Assistant, Placement::FromTop(0), "Assistant is wary of User."),
     ];
-    let expected = "---\nSystem:\nLong ago.\n\nSystem:\nEarlier.\n\nUser:\nUser: Hello.\n\n\
-                    System:\nThe inn is warm.\n\nAssistant:\nAssistant: Welcome.\n\nUser:\nUser: Tell me more.\n\n\
-                    Assistant:\nAssistant: Assistant is wary of User.\n\nUser:\nUser: Ask about the moon.\n\n\
-                    System:\nRain falls.\nNight comes.\n\nAssistant:\nAssistant: ";
+    let expected = "---\nAssistant:\nAssistant: Assistant is wary of User.\n\nSystem:\nLong ago.\n\n\
+                    User:\nUser: Hello.\n\nSystem:\nThe inn is warm.\nEarlier.\n\nAssistant:\nAssistant: Welcome.\n\n\
+                    User:\nUser: Tell me more.\n\nSystem:\nPast the end.\nRain falls.\n\n\
+                    User:\nUser: Ask about the moon.\n\nSystem:\nNight comes.\n\nAssistant:\nAssistant: ";
     assert_eq!(render_placed(&chat, &config, &items), expected);
 }
 
 #[test]
-fn without_history_inserted_items_form_it_deepest_first() {
+fn without_history_inserted_items_form_it_from_top_first() {
     let mut config = config();
     stage_context(&mut config, json!({"chat_start": "---"}));
     let chat = chat(&mut config, koboldcpp::KEY, None);
     set_instruct_value(&chat, &mut config, "user_filler_message", json!("Begin."));
-    let items = [placed(Role::User, Placement::Depth(0), "Near."), placed(Role::System, Placement::Depth(4), "Deep.")];
-    let expected = "---\nUser:\nBegin.\n\nSystem:\nDeep.\n\nUser:\nNear.\n\nAssistant:\n";
+    let items = [
+        placed(Role::User, Placement::FromBottom(0), "Near."),
+        placed(Role::System, Placement::FromBottom(4), "Deep."),
+        placed(Role::System, Placement::FromTop(2), "Top."),
+    ];
+    let expected = "---\nUser:\nBegin.\n\nSystem:\nTop.\n\nUser:\nNear.\n\nSystem:\nDeep.\n\nAssistant:\n";
     assert_eq!(render_placed(&chat, &config, &items), expected);
 }
 
@@ -181,11 +186,11 @@ fn disabled_and_empty_rows_render_nothing() {
     let mut config = config();
     let rows = json!([
         {"section": "system_prompt"},
-        {"section": "persona", "prefix": "Persona: ", "enabled": false},
-        {"section": "character", "prefix": "Character: ", "enabled": false},
-        {"section": "lore_late", "prefix": "Late: "}
+        {"section": "persona", "prefix": "Persona: "},
+        {"section": "character", "prefix": "Character: ", "enabled": false}
     ]);
     let mut chat = rows_chat(&mut config, &rows);
+    chat.set_setting(&config, Kind::Persona, "description", &json!("")).unwrap();
     add_user_turn(&mut chat, "Hello.");
     assert_eq!(render(&chat, &config), golden("instruct/rows.disabled-and-empty-rows-emit-nothing"));
 }
@@ -413,9 +418,10 @@ fn each_inserted_item_is_its_own_message_where_it_lands() {
     add_user_turn(&mut chat, "Hello.");
     add_model_turn(&mut chat, "Welcome.");
     let inserted = [
-        placed(Role::System, Placement::Depth(1), "Rain falls."),
-        placed(Role::User, Placement::Depth(1), "User asks Assistant about the moon."),
-        placed(Role::System, Placement::Depth(1), "Night comes."),
+        placed(Role::System, Placement::FromBottom(1), "Rain falls."),
+        placed(Role::User, Placement::FromBottom(1), "User asks Assistant about the moon."),
+        placed(Role::System, Placement::FromBottom(1), "Night comes."),
+        placed(Role::System, Placement::FromTop(1), "The inn is warm."),
     ];
     let items = [&inserted[..], &candidates(&chat, &config)].concat();
     let messages = Inputs::freeze(&chat, &config).unwrap().build_chat_completions_messages(&items);
@@ -423,14 +429,15 @@ fn each_inserted_item_is_its_own_message_where_it_lands() {
     let expected = [
         (Role::System, "Be brief."),
         (Role::User, "Hello."),
-        (Role::User, "User asks Assistant about the moon."),
+        (Role::System, "The inn is warm."),
         (Role::System, "Rain falls."),
+        (Role::User, "User asks Assistant about the moon."),
         (Role::System, "Night comes."),
         (Role::Assistant, "Welcome."),
     ];
     assert_eq!(contents, expected);
     stage_context(&mut config, json!({"prompt_post_processing": "single_user"}));
-    let waved = [placed(Role::User, Placement::Depth(0), "User: I wave.")];
+    let waved = [placed(Role::User, Placement::FromBottom(0), "User: I wave.")];
     let messages = Inputs::freeze(&chat, &config).unwrap().build_chat_completions_messages(&waved);
     assert_eq!(messages[0].content, "User: I wave.", "the text already carries its speaker label");
 }

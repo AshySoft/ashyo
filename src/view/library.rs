@@ -155,13 +155,11 @@ fn checkbox_entries(value: &Value, options: &[LabeledOption]) -> Vec<ListEntry> 
 
 pub fn lore_entry_fields(entry: &Value, characters: &[String]) -> Vec<LibraryField<ItemValue>> {
     let selective = entry["selective"] == Value::Bool(true);
-    let position = entry.get("position").and_then(Value::as_str).unwrap_or_default();
     let mut fields = Vec::new();
     for field in shown(LoreEntry::FIELDS) {
         let value = entry.get(field.key).cloned().unwrap_or(Value::Null);
         match (field.key, field.control) {
             ("selective_logic", _) if !selective => {}
-            ("depth" | "role", _) if position != "at_depth" => {}
             (_, Control::Characters) => fields.extend(character_filter_fields(field, &value, characters)),
             (key, control) => {
                 let display = match (key, &value) {
@@ -186,12 +184,11 @@ fn context_row_entries(value: &Value) -> (Value, Vec<ListEntry>) {
             let text = if row.prefix.is_empty() { label.to_owned() } else { format!("{label} · {}", row.prefix) };
             let mut actions: Vec<EntryAction> = moves(index, last).collect();
             actions.push(EntryAction::EditPrefix);
-            let entry = ListEntry::new(Some(index), text, format!("{label} prefix"), actions).checked(row.is_on());
-            ListEntry { locked: row.section.is_lore(), ..entry }
+            ListEntry::new(Some(index), text, format!("{label} prefix"), actions).checked(row.enabled)
         })
         .collect();
     let value = (rows.iter())
-        .map(|row| json!({"section": row.section, "prefix": row.prefix, "enabled": row.is_on()}))
+        .map(|row| json!({"section": row.section, "prefix": row.prefix, "enabled": row.enabled}))
         .collect();
     (value, entries)
 }

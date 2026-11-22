@@ -197,16 +197,14 @@ fn a_value_set_back_to_its_default_disappears() {
 #[test]
 fn rows_are_written_whole_when_they_differ() {
     let mut config = Config::default();
-    config.context_templates[0].rows[2].prefix = "{{user}}:\n".to_owned();
-    config.context_templates[0].rows[4].enabled = false;
+    config.context_templates[0].rows[1].prefix = "{{user}}:\n".to_owned();
+    config.context_templates[0].rows[2].enabled = false;
     assert_eq!(
         config.to_value()["context_templates"],
         json!([{"name": "Default", "rows": [
             {"section": "system_prompt"},
-            {"section": "lore_early"},
             {"section": "persona", "prefix": "{{user}}:\n"},
-            {"section": "character"},
-            {"section": "lore_late", "enabled": false}
+            {"section": "character", "enabled": false}
         ]}])
     );
     assert_eq!(load(&config.to_value()).unwrap(), config);
@@ -582,13 +580,9 @@ fn an_entry_edit_refuses_a_bad_value_by_its_label_and_an_entry_past_the_end() {
     let mut config = one_two();
     for (index, values, refused) in [
         (0, json!({"insertion_order": "high"}), "Insertion order must be an integer."),
-        (
-            0,
-            json!({"position": "middle"}),
-            "Position must be one of: before_char, after_char, before_examples, after_examples, at_depth.",
-        ),
+        (0, json!({"position": "middle"}), "Position must be one of: from_top, from_bottom."),
         (0, json!({"scan_depth": 1001}), "Scan depth must be between 0 and 1000."),
-        (0, json!({"depth": 10_000}), "Depth must be between 0 and 9999."),
+        (0, json!({"distance": 10_000}), "Distance must be between 0 and 9999."),
         (0, json!({"role": "narrator"}), "Role must be one of: system, user, assistant."),
         (2, json!({"insertion_order": 1}), "This lore book has no entry 3."),
     ] {
@@ -599,7 +593,7 @@ fn an_entry_edit_refuses_a_bad_value_by_its_label_and_an_entry_past_the_end() {
 
 fn two_books() -> Config {
     let mut config = Config::default();
-    let entries = json!([{"comment": "Mill", "keys": ["mill"], "insertion_order": 3, "position": "after_char"}, {}]);
+    let entries = json!([{"comment": "Mill", "keys": ["mill"], "insertion_order": 3, "position": "from_bottom"}, {}]);
     config.create_item(Kind::LoreBook, None, "World", &map(json!({"entries": entries}))).unwrap();
     let held = json!([{"uid": 4, "content": "Held."}]);
     config.create_item(Kind::LoreBook, None, "Kingdoms", &map(json!({"next_uid": 9, "entries": held}))).unwrap();

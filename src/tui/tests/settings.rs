@@ -1735,23 +1735,6 @@ fn an_account_the_provider_lacks_shows_an_inert_credential_row() {
     assert!(on_rows(&mut app));
 }
 
-#[test]
-fn a_locked_context_rows_checkbox_is_muted() {
-    let mut app = prompt();
-    let drawn = drawn_rows(&mut app);
-    let at = drawn.iter().position(|row| row.contains("Rows ")).unwrap();
-    let checkboxes: Vec<&str> =
-        drawn[at + 1..at + 6].iter().map(|row| row.trim_start_matches('»').trim_start()).collect();
-    let buffer = draw(&mut app, 120, 30);
-    let muted: Vec<bool> = (checkboxes.iter())
-        .map(|text| {
-            let y = row_of(&buffer, text);
-            fg_at(&buffer, column_of(&row(&buffer, y), text), y) == P.muted
-        })
-        .collect();
-    assert_eq!(muted, [false, true, false, false, true]);
-}
-
 fn context_rows() -> App {
     let mut app = prompt();
     open_row(&mut app, "Rows");
@@ -1776,7 +1759,7 @@ fn enter_toggles_a_context_rows_checkbox() {
     let mut app = context_rows();
     press(&mut app, &[KeyCode::Down, KeyCode::Enter]);
     assert_eq!(sections(&mut app)[0], ("[ ]".to_owned(), "System prompt".to_owned()));
-    assert_eq!(value_of(&mut app, "Rows", 0).0, "4 of 5 enabled");
+    assert_eq!(value_of(&mut app, "Rows", 0).0, "2 of 3 enabled");
 }
 
 #[test]
@@ -1799,7 +1782,7 @@ fn moved_down() -> App {
 fn a_moved_context_row_keeps_the_highlight() {
     let mut app = moved_down();
     let texts: Vec<String> = sections(&mut app).into_iter().map(|(_, text)| text).take(2).collect();
-    assert_eq!(texts, ["Lore (early)", "System prompt"]);
+    assert_eq!(texts, ["Persona", "System prompt"]);
     assert_eq!(entry_text(&mut app).as_deref(), Some("System prompt"));
 }
 
@@ -1830,15 +1813,4 @@ fn a_context_rows_prefix_editor_is_prefilled() {
     let mut app = prefixed();
     run_act(&mut app, "Edit prefix");
     assert_eq!(written(&mut app).text(), "S:\n");
-}
-
-#[test]
-fn enter_on_a_locked_context_row_leaves_its_checkbox_but_tab_offers_its_actions() {
-    let mut app = moved_down();
-    press(&mut app, &[KeyCode::Up]);
-    assert_eq!(footer(&mut app), "tab: actions, esc: close");
-    press(&mut app, &[KeyCode::Enter]);
-    assert!(on_rows(&mut app) && sections(&mut app)[0].0 == "[x]");
-    press(&mut app, &[KeyCode::Tab]);
-    assert_eq!(asked(&app).2, ["Move down".to_owned(), "Edit prefix".to_owned()]);
 }

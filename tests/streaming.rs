@@ -367,7 +367,7 @@ fn a_draft_sent_from_the_preview_stamps_the_chat_when_it_is_sent() {
 #[test]
 fn a_preview_frozen_without_a_window_is_planned_again_within_it_keeping_its_lore_rolls() {
     let (runtime, _, _) = replying_chat(&["OK."]);
-    stage_rows(&runtime, &json!([{"section": "system_prompt"}, {"section": "lore_early"}]));
+    stage_rows(&runtime, &json!([{"section": "system_prompt"}]));
     stage_book(&runtime, &json!([{"constant": true, "probability": 30, "content": "Rain falls."}]));
     let id = koboldcpp_chat(&runtime, Some("Be brief."));
     let send = Generate::Send("Hi.".to_owned());
@@ -384,7 +384,7 @@ fn a_preview_frozen_without_a_window_is_planned_again_within_it_keeping_its_lore
 #[test]
 fn a_reopened_chat_reads_its_lore_periods_from_the_file_for_previews_and_sends() {
     let runtime = staged();
-    stage_rows(&runtime, &json!([{"section": "system_prompt"}, {"section": "lore_early"}]));
+    stage_rows(&runtime, &json!([{"section": "system_prompt"}]));
     stage_book(&runtime, &json!([{"keys": ["dragon"], "sticky": 4, "content": "A dragon circles."}]));
     let id = brief_koboldcpp_chat(&runtime);
     add_user_turn(&runtime, &id, "A dragon lands.");

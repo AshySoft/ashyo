@@ -4,12 +4,9 @@ use strum::IntoStaticStr;
 use uuid::Uuid;
 
 use super::Budget;
-use super::lore::{
-    Activated, LoreReport, LoreRolls, Scene, activate_lore, collect_depth_lore_candidates, collect_lore_candidates,
-    kind,
-};
+use super::lore::{LoreReport, LoreRolls, Scene, activate_lore, collect_lore_candidates};
 use crate::chat::{self, Chat, Message, Result, Turn};
-use crate::config::{Config, ContextSection, ContextTemplate, GenerationType, Kind, LoreBook, LorePosition};
+use crate::config::{Config, ContextSection, ContextTemplate, GenerationType, Kind, LoreBook};
 use crate::prompt::{Candidate, CandidateKind, Inputs, Macros, Role, apply_context_formatting, trim_whitespace};
 
 crate::labels!(ScanSource);
@@ -206,21 +203,6 @@ fn parse_example_message_block(block: &str, persona: &str, character: &str) -> V
     messages
 }
 
-fn example_messages(block: &str, persona: &str, character: &str) -> Vec<(Role, String, Option<String>)> {
-    let messages = parse_example_message_block(block, persona, character);
-    if messages.is_empty() {
-        return match trim_whitespace(block) {
-            "" => Vec::new(),
-            _ => vec![(Role::System, block.to_owned(), None)],
-        };
-    }
-    let speaker = |role| match role {
-        Role::User => persona.to_owned(),
-        _ => character.to_owned(),
-    };
-    messages.into_iter().map(|(role, content)| (role, content, Some(speaker(role)))).collect()
-}
-
 fn collect_example_message_candidates(
     candidates: &mut Vec<Candidate>,
     (template, macros): (&ContextTemplate, &Macros),
@@ -231,52 +213,21 @@ fn collect_example_message_candidates(
     let blocks = blocks.as_array().into_iter().flatten().filter_map(Value::as_str);
     for (index, block) in blocks.enumerate() {
         let expanded = apply_context_formatting(template, &macros.expand(block), false);
-        for (role, content, participant) in example_messages(&expanded, persona, character) {
+        let messages = parse_example_message_block(&expanded, persona, character);
+        let narration =
+            (messages.is_empty() && !trim_whitespace(&expanded).is_empty()).then_some((Role::System, expanded));
+        for (role, content) in messages.into_iter().chain(narration) {
+            let participant = match role {
+                Role::User => Some(persona),
+                Role::Assistant => Some(character),
+                Role::System => None,
+            };
             candidates.push(Candidate {
                 source_id: Some(character.to_owned()),
-                participant,
+                participant: participant.map(str::to_owned),
                 parent_id: Some(format!("example-block-{index}")),
                 ..Candidate::new(CandidateKind::CharacterExampleMessages, role, content)
             });
-        }
-    }
-}
-
-const EXAMPLE_MARKER: &str = "<START>";
-
-fn example_blocks(text: &str) -> Vec<&str> {
-    let mut blocks = Vec::new();
-    let mut rest = text;
-    loop {
-        let index = (rest.as_bytes().windows(EXAMPLE_MARKER.len()))
-            .position(|window| window.eq_ignore_ascii_case(EXAMPLE_MARKER.as_bytes()));
-        let block = trim_whitespace(&rest[..index.unwrap_or(rest.len())]);
-        if !block.is_empty() {
-            blocks.push(block);
-        }
-        match index {
-            Some(index) => rest = &rest[index + EXAMPLE_MARKER.len()..],
-            None => return blocks,
-        }
-    }
-}
-
-fn collect_example_lore_candidates(
-    candidates: &mut Vec<Candidate>,
-    activated: &Activated,
-    position: LorePosition,
-    (persona, character): (&str, &str),
-) {
-    for fired in activated.examples(position) {
-        for block in example_blocks(&fired.content) {
-            let parent_id = format!("lore-example-block-{}", candidates.len());
-            for (role, content, participant) in example_messages(block, persona, character) {
-                candidates.push(Candidate {
-                    participant,
-                    parent_id: Some(parent_id.clone()),
-                    ..fired.candidate(kind(position), role, content)
-                });
-            }
         }
     }
 }
@@ -285,15 +236,14 @@ fn collect_context_row_candidates(
     candidates: &mut Vec<Candidate>,
     (chat, config): (&Chat, &Config),
     inputs: &Inputs,
-    (formats, activated): ((&ContextTemplate, &Macros), &Activated),
+    formats: (&ContextTemplate, &Macros),
     fields: &[(ScanSource, String)],
-) -> Result<bool> {
+) -> Result<()> {
     let field = |source: ScanSource| {
         fields.iter().find(|(scanned, _)| *scanned == source).map_or("", |(_, text)| text.as_str())
     };
-    let names = (inputs.persona.as_str(), inputs.character.as_str());
     let mut seen = Vec::new();
-    for row in inputs.rows.iter().filter(|row| row.is_on()) {
+    for row in inputs.rows.iter().filter(|row| row.enabled) {
         if seen.contains(&row.section) {
             continue;
         }
@@ -312,18 +262,12 @@ fn collect_context_row_candidates(
             ContextSection::Character => {
                 collect(candidates, CandidateKind::CharacterDescription, ScanSource::CharacterDescription);
                 let blocks = chat.state.setting(config, Kind::Character, "example_messages")?.value;
-                collect_example_lore_candidates(candidates, activated, LorePosition::BeforeExamples, names);
-                collect_example_message_candidates(candidates, formats, &blocks, names.0, names.1);
-                collect_example_lore_candidates(candidates, activated, LorePosition::AfterExamples, names);
-            }
-            ContextSection::LoreEarly | ContextSection::LoreLate => {
-                collect_lore_candidates(candidates, activated, row.section);
+                collect_example_message_candidates(candidates, formats, &blocks, &inputs.persona, &inputs.character);
             }
             ContextSection::SystemPrompt => {}
         }
     }
-    collect_depth_lore_candidates(candidates, activated);
-    Ok(seen.contains(&ContextSection::Character))
+    Ok(())
 }
 
 pub struct Transcript<'a> {
@@ -419,11 +363,8 @@ pub(crate) fn collect_fixed_candidates(
     let activated = activate_lore(&books, &scene, rolls);
     let mut candidates = Vec::new();
     collect_system_prompt_candidate(&mut candidates, chat, config, macros)?;
-    let collecting = ((template, macros), &activated);
-    let examples = collect_context_row_candidates(&mut candidates, (chat, config), inputs, collecting, &fields)?;
-    let unplaced = if examples { Vec::new() } else { activated.unplaced_examples() };
+    collect_context_row_candidates(&mut candidates, (chat, config), inputs, (template, macros), &fields)?;
+    collect_lore_candidates(&mut candidates, &activated);
     inputs.expand_row_prefixes(macros);
-    let mut lore = activated.report;
-    lore.skipped.extend(unplaced);
-    Ok(Collected { candidates, lore })
+    Ok(Collected { candidates, lore: activated.report })
 }

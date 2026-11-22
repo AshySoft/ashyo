@@ -458,7 +458,6 @@ fn overview(prompt: &ItemizedPrompt, width: usize) -> Vec<Line<'static>> {
                 SkipReason::Delayed { messages } => {
                     format!("Delayed until the chat holds {} messages", grouped(messages))
                 }
-                SkipReason::ExamplesNotInPrompt => "The example messages are not in the prompt".to_owned(),
             };
             lines.extend(row(&format!("  {}", entry.header()), reason));
         }

@@ -531,15 +531,7 @@ fn row_line(row: &Row, nested: bool, columns: usize) -> Line<'static> {
                 Span::styled(line[end..].to_owned(), fg(P.muted)),
             ]);
         }
-        if !entry.locked {
-            return Line::raw(line);
-        }
-        let lead = line.floor_char_boundary(name.len() - entry.checkbox.len());
-        return Line::from(vec![
-            Span::raw(line[..lead].to_owned()),
-            Span::styled(line[lead..end].to_owned(), fg(P.muted)),
-            Span::raw(line[end..].to_owned()),
-        ]);
+        return Line::raw(line);
     }
     let Some(value) = &row.value else {
         let style = row.color.map_or_else(|| bold(P.text), fg);
@@ -915,9 +907,6 @@ impl Board {
                 Some(&action) => self.run_entry(action, None),
                 None => Command::None,
             };
-        }
-        if entry.locked {
-            return Command::None;
         }
         let flip = |list: &mut Vec<Value>, index: usize| {
             let enabled = list[index]["enabled"] == Value::Bool(true);
@@ -1335,8 +1324,6 @@ impl Pane for Board {
             Mode::Rows => {
                 let keys = if !self.on_rows {
                     "← →: switch pane"
-                } else if self.entry().is_some_and(|(entry, _)| entry.locked) {
-                    "tab: actions"
                 } else if !self.actions().is_empty() {
                     "enter: change, tab: actions"
                 } else if (self.field()).is_some_and(|field| !lists(field.control) || self.entry().is_some())

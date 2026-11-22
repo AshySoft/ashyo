@@ -28,43 +28,19 @@ pub enum CandidateKind {
     CharacterDescription,
     #[strum(serialize = "Character · Example Messages", props(overview = "Example messages"))]
     CharacterExampleMessages,
-    #[strum(serialize = "Lore (early)", props(overview = "Lore (early)"))]
-    LoreEarly,
-    #[strum(serialize = "Lore (late)", props(overview = "Lore (late)"))]
-    LoreLate,
-    #[strum(serialize = "Lore before examples", props(overview = "Lore before examples"))]
-    LoreBeforeExamples,
-    #[strum(serialize = "Lore after examples", props(overview = "Lore after examples"))]
-    LoreAfterExamples,
-    #[strum(serialize = "Lore at depth", props(overview = "Lore at depth"))]
-    LoreAtDepth,
+    #[strum(props(overview = "Lore"))]
+    Lore,
     #[strum(serialize = "Turn", props(overview = "Chat Message"))]
     ChatMessage,
 }
 
 impl CandidateKind {
     pub fn is_lore(self) -> bool {
-        matches!(
-            self,
-            CandidateKind::LoreEarly
-                | CandidateKind::LoreLate
-                | CandidateKind::LoreBeforeExamples
-                | CandidateKind::LoreAfterExamples
-                | CandidateKind::LoreAtDepth
-        )
+        self == CandidateKind::Lore
     }
 
     pub fn is_example(self) -> bool {
-        matches!(
-            self,
-            CandidateKind::CharacterExampleMessages
-                | CandidateKind::LoreBeforeExamples
-                | CandidateKind::LoreAfterExamples
-        )
-    }
-
-    pub fn outlives_history(self) -> bool {
-        self.is_lore() && !self.is_example()
+        self == CandidateKind::CharacterExampleMessages
     }
 }
 
@@ -112,13 +88,6 @@ impl Candidate {
     }
 
     pub fn is_context_row(&self) -> bool {
-        matches!(
-            self.kind,
-            CandidateKind::SystemPrompt
-                | CandidateKind::Persona
-                | CandidateKind::CharacterDescription
-                | CandidateKind::LoreEarly
-                | CandidateKind::LoreLate
-        )
+        matches!(self.kind, CandidateKind::SystemPrompt | CandidateKind::Persona | CandidateKind::CharacterDescription)
     }
 }

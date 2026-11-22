@@ -37,7 +37,7 @@ pub enum Eviction {
 #[derive(Clone, Copy)]
 enum Fact {
     Label,
-    Depth,
+    Placement,
     Ordinal,
     Participant,
     Entry,
@@ -47,7 +47,7 @@ impl Fact {
     fn separator(self) -> &'static str {
         match self {
             Fact::Label => "",
-            Fact::Depth | Fact::Ordinal => " ",
+            Fact::Placement | Fact::Ordinal => " ",
             Fact::Participant | Fact::Entry => " · ",
         }
     }
@@ -55,10 +55,14 @@ impl Fact {
     fn resolve(self, item: &Candidate, numbers: Option<&HashMap<Uuid, usize>>) -> Option<String> {
         match self {
             Fact::Label => Some(item.kind.label().to_owned()),
-            Fact::Depth => match item.placement {
-                Placement::Depth(depth) => Some(format!("{depth} ({})", item.role.label().to_lowercase())),
-                Placement::Top => None,
-            },
+            Fact::Placement => {
+                let (end, distance) = match item.placement {
+                    Placement::FromTop(distance) => ("top", distance),
+                    Placement::FromBottom(distance) => ("bottom", distance),
+                    Placement::Top => return None,
+                };
+                Some(format!("from {end} {distance} ({})", item.role.label().to_lowercase()))
+            }
             Fact::Ordinal => {
                 let parent = Uuid::try_parse(item.parent_id.as_deref()?).ok()?;
                 Some(numbers?.get(&parent)?.to_string())
@@ -79,28 +83,17 @@ struct Entry {
 
 const LABEL_HEADER: &[Fact] = &[Fact::Label];
 
-const LORE_HEADER: &[Fact] = &[Fact::Label, Fact::Entry];
-
-const EXAMPLE_LORE_HEADER: &[Fact] = &[Fact::Label, Fact::Entry, Fact::Participant];
-
 impl CandidateKind {
     fn entry(self) -> Entry {
-        use CandidateKind::{
-            CharacterDescription, CharacterExampleMessages, ChatMessage, LoreAfterExamples, LoreAtDepth,
-            LoreBeforeExamples, LoreEarly, LoreLate, Persona, SystemPrompt,
-        };
+        use CandidateKind::{CharacterDescription, CharacterExampleMessages, ChatMessage, Lore, Persona, SystemPrompt};
         use Category::Injections;
         use Origin::{ContextTemplate, LoreBook};
         let (category, order, evictable, header, origin): (Category, u8, bool, &'static [Fact], Origin) = match self {
             SystemPrompt => (Category::SystemPrompt, 0, false, LABEL_HEADER, ContextTemplate),
             CharacterDescription => (Injections, 0, false, LABEL_HEADER, ContextTemplate),
             CharacterExampleMessages => (Injections, 1, true, &[Fact::Label, Fact::Participant], ContextTemplate),
-            LoreBeforeExamples => (Injections, 2, true, EXAMPLE_LORE_HEADER, LoreBook),
-            LoreAfterExamples => (Injections, 3, true, EXAMPLE_LORE_HEADER, LoreBook),
-            Persona => (Injections, 4, false, LABEL_HEADER, ContextTemplate),
-            LoreEarly => (Injections, 5, true, LORE_HEADER, LoreBook),
-            LoreLate => (Injections, 6, true, LORE_HEADER, LoreBook),
-            LoreAtDepth => (Injections, 7, true, &[Fact::Label, Fact::Depth, Fact::Entry], LoreBook),
+            Persona => (Injections, 2, false, LABEL_HEADER, ContextTemplate),
+            Lore => (Injections, 3, true, &[Fact::Label, Fact::Placement, Fact::Entry], LoreBook),
             ChatMessage => {
                 (Category::ChatHistory, 0, true, &[Fact::Label, Fact::Ordinal, Fact::Participant], Origin::ChatHistory)
             }

@@ -50,7 +50,7 @@ fn collect_droppable_context_items(snapshot: &Snapshot) -> Vec<usize> {
     droppable.sort_by_key(|&index| {
         let item = &candidates[index];
         let merged = item.lore.as_ref().map_or(0, |lore| lore.merge_position);
-        (item.kind.outlives_history(), !item.kind.is_example(), Reverse(merged))
+        (item.kind.is_lore(), !item.kind.is_example(), Reverse(merged))
     });
     droppable
 }
@@ -203,7 +203,7 @@ impl Estimator<'_> {
         effective: i64,
     ) -> (Vec<usize>, usize) {
         let droppable = collect_droppable_context_items(snapshot);
-        let lore = |snapshot: &Snapshot, index: usize| snapshot.plan.candidates[index].kind.outlives_history();
+        let lore = |snapshot: &Snapshot, index: usize| snapshot.plan.candidates[index].kind.is_lore();
         let history = droppable.iter().take_while(|&&index| !lore(snapshot, index)).count();
         let cut = search_drop_count(snapshot, &droppable, history..droppable.len(), effective);
         let doomed = droppable[history..cut].to_vec();
