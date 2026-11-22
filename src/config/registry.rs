@@ -36,7 +36,6 @@ pub enum Control {
     Secret,
     Text,
     TextArea,
-    TextList,
     Tristate,
 }
 

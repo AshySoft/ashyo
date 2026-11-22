@@ -675,12 +675,8 @@ impl Chat {
         if context.names_as_stop_strings {
             collect_stop(&mut strings, &format!("\n{}:", state.speaker(config, Kind::Persona)));
         }
-        if context.separators_as_stop_strings {
-            for separator in [&context.chat_start, &context.example_separator] {
-                if !separator.is_empty() {
-                    collect_stop(&mut strings, &format!("\n{separator}"));
-                }
-            }
+        if context.chat_start_as_stop_string {
+            collect_stop(&mut strings, &format!("\n{}", context.chat_start));
         }
         Ok(strings)
     }

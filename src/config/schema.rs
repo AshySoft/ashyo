@@ -439,9 +439,8 @@ fields! {
             rows: Vec<ContextRow> => CheckboxList,
             squash_system_messages: bool = true => Boolean,
             prompt_post_processing: PromptPostProcessing => Enum "Prompt post-processing",
-            example_separator: String => Text,
             chat_start: String => Text,
-            separators_as_stop_strings: bool => Boolean,
+            chat_start_as_stop_string: bool => Boolean "Chat start as a stop string",
             names_as_stop_strings: bool = true => Boolean,
             strip_character_name: bool = true => Boolean "Strip the character's name from replies"
                 "Remove a leading “Name:” from the character's replies.",
@@ -564,7 +563,6 @@ fields! {
             description: String => TextArea,
             #[serde(deserialize_with = "v::swipe_list")]
             greetings: Vec<Greeting> => CheckboxList,
-            example_messages: Vec<String> => TextList,
         }
     }
 }

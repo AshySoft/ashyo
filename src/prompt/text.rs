@@ -168,16 +168,8 @@ impl InstructTemplate {
             })
             .collect();
         let mut history_seen = false;
-        let mut previous_example_parent: Option<&str> = None;
         for turn in turns {
             let item = items[turn[0]];
-            if item.kind.is_example() {
-                if !inputs.example_separator.is_empty() && item.parent_id.as_deref() != previous_example_parent {
-                    out.push_str(&inputs.example_separator);
-                    out.push('\n');
-                }
-                previous_example_parent = item.parent_id.as_deref();
-            }
             if (item.kind == CandidateKind::ChatMessage || !item.placement.is_top()) && !history_seen {
                 history_seen = true;
                 if !inputs.chat_start.is_empty() {

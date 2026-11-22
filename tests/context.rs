@@ -34,10 +34,6 @@ use transcript::{
     populate_long_transcript, populate_standard_transcript, tail_turn_id,
 };
 
-fn set_character(chat: &mut Chat, config: &Config, key: &str, value: &Value) {
-    chat.set_setting(config, Kind::Character, key, value).unwrap();
-}
-
 #[derive(Default)]
 struct StubCounts {
     item: Option<i64>,
@@ -74,24 +70,19 @@ fn item(kind: CandidateKind) -> Candidate {
     Candidate::new(kind, Role::System, String::new())
 }
 
-fn item_with(kind: CandidateKind, participant: Option<&str>, parent: Option<&str>) -> Candidate {
-    Candidate { participant: participant.map(str::to_owned), parent_id: parent.map(str::to_owned), ..item(kind) }
-}
-
 #[test]
 fn an_item_s_header_names_its_turn_participant_and_label() {
     let mut config = config(&json!([{"section": "system_prompt"}]));
     let mut chat = chat(&mut config, koboldcpp::KEY, Some(SYSTEM_PROMPT));
     add_user_turn(&mut chat, "Hello.");
-    let turn = tail_turn_id(&chat).to_string();
-    let message = item_with(CandidateKind::ChatMessage, Some("Alice"), Some(&turn));
+    let turn = Some(tail_turn_id(&chat).to_string());
+    let message =
+        Candidate { participant: Some("Alice".to_owned()), parent_id: turn, ..item(CandidateKind::ChatMessage) };
     assert_eq!(message.presentation(Some(&chat.numbers())).header, "Turn 1 · Alice");
     let lore = |label: &str| Some(Lore { label: label.to_owned(), merge_position: 0 });
     let named = Candidate { lore: lore("Dragons"), ..item(CandidateKind::Lore) };
     let cases = [
         (message, "Turn · Alice"),
-        (item_with(CandidateKind::CharacterExampleMessages, Some("User"), None), "Character · Example Messages · User"),
-        (item(CandidateKind::CharacterExampleMessages), "Character · Example Messages"),
         (named.clone(), "Lore · Dragons"),
         (
             Candidate { placement: Placement::FromBottom(4), lore: lore(""), ..item(CandidateKind::Lore) },
@@ -140,53 +131,8 @@ fn the_injections_group_alone_lists_its_kinds_in_their_table_order() {
     assert!(groups[0].children.is_empty() && groups[2].children.is_empty());
 }
 
-fn examples_chat(blocks: &Value) -> (Config, Chat) {
-    let mut config = character_config();
-    let mut chat = chat(&mut config, koboldcpp::KEY, Some(SYSTEM_PROMPT));
-    set_character(&mut chat, &config, "example_messages", blocks);
-    (config, chat)
-}
-
 fn kinds(candidates: &[Candidate]) -> Vec<CandidateKind> {
     candidates.iter().map(|candidate| candidate.kind).collect()
-}
-
-fn examples(candidates: &[Candidate]) -> Vec<&Candidate> {
-    candidates.iter().filter(|candidate| candidate.kind == CandidateKind::CharacterExampleMessages).collect()
-}
-
-#[test]
-fn example_blocks_become_role_messages() {
-    let blocks = json!(["{{user}}: Hi there\nand another line\n{{char}}: Hello back", "{{user}}: Second block?"]);
-    let (config, mut chat) = examples_chat(&blocks);
-    add_user_turn(&mut chat, "Hello.");
-    let candidates = candidates(&chat, &config);
-    let items = examples(&candidates);
-    assert_eq!(items.iter().map(|item| item.role).collect::<Vec<_>>(), [Role::User, Role::Assistant, Role::User]);
-    let contents: Vec<&str> = items.iter().map(|item| item.content.as_str()).collect();
-    assert_eq!(contents, ["Hi there\nand another line", "Hello back", "Second block?"]);
-    let participants: Vec<Option<&str>> = items.iter().map(|item| item.participant.as_deref()).collect();
-    assert_eq!(participants, [Some("User"), Some("Assistant"), Some("User")]);
-    let parents: Vec<Option<&str>> = items.iter().map(|item| item.parent_id.as_deref()).collect();
-    assert_eq!(parents, [Some("example-block-0"), Some("example-block-0"), Some("example-block-1")]);
-}
-
-#[test]
-fn example_lines_before_the_first_marker_drop() {
-    let (config, chat) = examples_chat(&json!(["narration first\n{{user}}: A question"]));
-    let candidates = candidates(&chat, &config);
-    assert_eq!(examples(&candidates).iter().map(|item| item.content.as_str()).collect::<Vec<_>>(), ["A question"]);
-}
-
-#[test]
-fn an_unattributed_example_block_is_a_system_item() {
-    let (config, chat) = examples_chat(&json!(["Pure narration with no speakers.", "  \n "]));
-    let candidates = candidates(&chat, &config);
-    let items = examples(&candidates);
-    assert_eq!(items.len(), 1);
-    assert_eq!(items[0].role, Role::System);
-    assert_eq!(items[0].content, "Pure narration with no speakers.");
-    assert_eq!(items[0].participant, None);
 }
 
 fn collected() -> (Vec<Candidate>, Uuid) {
@@ -197,7 +143,6 @@ fn collected() -> (Vec<Candidate>, Uuid) {
         {"section": "persona"}
     ]));
     let mut chat = chat(&mut config, koboldcpp::KEY, Some(SYSTEM_PROMPT));
-    set_character(&mut chat, &config, "example_messages", &json!(["{{user}}: Hi?"]));
     add_user_turn(&mut chat, "Hello.");
     let user = tail_turn_id(&chat);
     add_model_turn(&mut chat, "A reply.");
@@ -212,22 +157,21 @@ fn candidates_are_collected_in_prompt_order_with_their_contents() {
         [
             CandidateKind::SystemPrompt,
             CandidateKind::CharacterDescription,
-            CandidateKind::CharacterExampleMessages,
             CandidateKind::Persona,
             CandidateKind::ChatMessage,
             CandidateKind::ChatMessage
         ]
     );
-    assert_eq!((candidates[0].content.as_str(), candidates[3].content.as_str()), (SYSTEM_PROMPT, "A curious human."));
+    assert_eq!((candidates[0].content.as_str(), candidates[2].content.as_str()), (SYSTEM_PROMPT, "A curious human."));
 }
 
 #[test]
 fn a_message_candidate_carries_its_turn_and_speaker() {
     let (candidates, user) = collected();
-    let message = &candidates[4];
+    let message = &candidates[3];
     let read = (message.role, message.participant.as_deref(), message.parent_id.clone(), message.content.as_str());
     assert_eq!(read, (Role::User, Some("User"), Some(user.to_string()), "Hello."));
-    assert_eq!((candidates[5].role, candidates[5].participant.as_deref()), (Role::Assistant, Some("Assistant")));
+    assert_eq!((candidates[4].role, candidates[4].participant.as_deref()), (Role::Assistant, Some("Assistant")));
 }
 
 #[test]
@@ -250,15 +194,12 @@ fn empty_disabled_hidden_and_skipped_items_are_left_out() {
 
 #[test]
 fn collected_content_is_formatted_as_the_context_template_sets() {
-    let mut config = config(&json!([{"section": "system_prompt"}, {"section": "character"}]));
+    let mut config = baseline_config();
     config
         .update_item(Kind::ContextTemplate, "Default", &map(json!({"trim_spaces": true, "normalize_whitespace": true})))
         .unwrap();
-    let mut chat = chat(&mut config, koboldcpp::KEY, Some("  Be\n\n\n\nbrief.  "));
-    set_character(&mut chat, &config, "example_messages", &json!(["  Narration.\n\n\n\nEnd.  "]));
-    let candidates = candidates(&chat, &config);
-    assert_eq!(candidates[0].content, "Be\n\nbrief.");
-    assert_eq!(examples(&candidates)[0].content, "Narration.\n\nEnd.");
+    let chat = chat(&mut config, koboldcpp::KEY, Some("  Be\n\n\n\nbrief.  "));
+    assert_eq!(candidates(&chat, &config)[0].content, "Be\n\nbrief.");
 }
 
 #[test]
@@ -299,12 +240,6 @@ fn greeting_first(chat: &mut Chat, _: &Config) {
 
 fn empty(_: &mut Chat, _: &Config) {}
 
-fn injected(chat: &mut Chat, config: &Config) {
-    let examples = json!(["{{user}}: Any rooms left?\n{{char}}: One, upstairs."]);
-    set_character(chat, config, "example_messages", &examples);
-    populate_standard_transcript(chat);
-}
-
 #[test]
 fn the_estimate_stays_within_a_token_per_entry_of_the_rendered_prompt_under_each_template_option() {
     type Case<'a> = (&'a str, Value, Value, &'a str, fn(&mut Chat, &Config));
@@ -327,7 +262,7 @@ fn the_estimate_stays_within_a_token_per_entry_of_the_rendered_prompt_under_each
         ("a triggered filler message", baseline(), filler(), SYSTEM_PROMPT, greeting_first),
         ("an untriggered filler message", baseline(), filler(), SYSTEM_PROMPT, standard),
         ("a filler message in an empty chat", baseline(), filler(), SYSTEM_PROMPT, empty),
-        ("injection rows", injections, json!({}), SYSTEM_PROMPT, injected),
+        ("injection rows", injections, json!({}), SYSTEM_PROMPT, standard),
         ("disabled rows", disabled, json!({}), SYSTEM_PROMPT, standard),
         ("an empty system prompt", baseline(), json!({}), "", standard),
         (
@@ -491,7 +426,8 @@ fn a_measured_count_keeps_the_estimated_envelope_and_shares_the_rest_among_the_b
 
 #[test]
 fn the_overview_s_categories_sum_to_the_estimate_and_the_injections_to_their_kinds() {
-    let (config, mut chat) = examples_chat(&json!(["{{user}}: An example?"]));
+    let mut config = character_config();
+    let mut chat = chat(&mut config, koboldcpp::KEY, Some(SYSTEM_PROMPT));
     add_user_turn(&mut chat, "Hello.");
     let snapshot = estimated(&chat, &config, &NoCounts);
     let estimate = build_prompt_estimate(&snapshot);
@@ -688,14 +624,6 @@ fn estimate_total(chat: &Chat, config: &Config) -> i64 {
     build_prompt_estimate(&plan(chat, config, &NoCounts)).total
 }
 
-fn row_item_estimates_current(snapshot: &Snapshot) -> bool {
-    let selected = snapshot.plan.selected_items();
-    (0..selected.len()).filter(|&index| selected[index].is_context_row()).all(|index| {
-        let weight = measure_context_row_item_weight(&snapshot.inputs, &selected, index);
-        selected[index].estimate.value == estimate_token_weight(weight).value
-    })
-}
-
 #[test]
 fn an_absent_budget_plans_nothing() {
     let (config, chat) = long_chat(baseline_config(), 6, None);
@@ -727,7 +655,7 @@ fn an_evicted_run_totals_each_message_s_saved_count_or_else_its_server_s_complet
     both.stamp_content_tokens(4, chat::hash("Answer 2: it climbs toward the quiet village."));
     both.reply_mut().completion_tokens = 20;
     let snapshot = plan(&chat, &config, &NoCounts);
-    assert_eq!(snapshot.plan.rejected, [budget_run(12, 5 + 9 + 4, EvictionStrategy::OldestFirst)]);
+    assert_eq!(snapshot.plan.rejected, [budget_run(12, 5 + 9 + 4)]);
 }
 
 #[test]
@@ -766,36 +694,13 @@ fn character_config() -> Config {
     config(&json!([{"section": "system_prompt"}, {"section": "character"}]))
 }
 
-#[test]
-fn example_messages_drop_before_messages() {
-    let (config, mut chat) = long_chat(character_config(), 4, None);
-    let block = "User: Any rooms left?\nAssistant: One, upstairs, with a window over the pass. It \
-                 creaks in the wind, but the stove is good and the blankets are thick. Take it before \
-                 the caravan arrives and the common room fills with wet coats and louder voices.";
-    set_character(&mut chat, &config, "example_messages", &json!([block]));
-    let total = estimate_total(&chat, &config);
-    set_context_size(&mut chat, &config, total + 1024 - 20);
-    let snapshot = plan(&chat, &config, &NoCounts);
-    let kinds = selected_kinds(&snapshot);
-    assert!(!kinds.contains(&CandidateKind::CharacterExampleMessages));
-    assert!(kinds.contains(&CandidateKind::CharacterDescription));
-    let messages = kinds.iter().filter(|&&kind| kind == CandidateKind::ChatMessage).count();
-    assert_eq!(messages, 9);
-    let [run] = snapshot.plan.rejected.as_slice() else {
-        panic!("one run expected: {:?}", snapshot.plan.rejected);
-    };
-    assert_eq!((run.count, run.strategy), (2, EvictionStrategy::BeforeAnyChatMessage));
-    assert!(row_item_estimates_current(&snapshot));
-}
-
-fn budget_run(count: usize, estimate_sum: i64, strategy: EvictionStrategy) -> EvictionRun {
-    EvictionRun { count, estimate_sum, strategy, entries: Vec::new() }
+fn budget_run(count: usize, estimate_sum: i64) -> EvictionRun {
+    EvictionRun { count, estimate_sum, ..EvictionRun::default() }
 }
 
 #[test]
 fn a_long_chat_keeps_the_newest_that_fit_and_records_each_run() {
     let (config, mut chat) = long_chat(character_config(), 5, Some(2048));
-    set_character(&mut chat, &config, "example_messages", &json!(["User: Any rooms left?\nAssistant: One, upstairs."]));
     for index in 1..=100 {
         add_model_turn(&mut chat, &format!("Aside {index}: the mill wheel turns."));
     }
@@ -804,14 +709,13 @@ fn a_long_chat_keeps_the_newest_that_fit_and_records_each_run() {
     let asides = (37..=100).map(|index| format!("Aside {index}: the mill wheel turns."));
     let kept = [SYSTEM_PROMPT, DESCRIPTION, LAST_QUESTION].map(str::to_owned).into_iter().chain(asides);
     assert_eq!(selected_contents(&snapshot), kept.collect::<Vec<_>>());
-    let rejected = [
-        budget_run(2, 16, EvictionStrategy::BeforeAnyChatMessage),
-        budget_run(10, 0, EvictionStrategy::OldestFirst),
-        budget_run(36, 0, EvictionStrategy::OldestFirst),
-    ];
-    assert_eq!(snapshot.plan.rejected, rejected);
+    assert_eq!(snapshot.plan.rejected, [budget_run(10, 0), budget_run(36, 0)]);
     assert_eq!((counts.prompts.get(), snapshot_count(&snapshot)), (2, Some(1011)));
-    assert!(row_item_estimates_current(&snapshot));
+    let selected = snapshot.plan.selected_items();
+    assert!((0..selected.len()).filter(|&index| selected[index].is_context_row()).all(|index| {
+        let weight = measure_context_row_item_weight(&snapshot.inputs, &selected, index);
+        selected[index].estimate.value == estimate_token_weight(weight).value
+    }));
 }
 
 fn lore_config(entries: &Value) -> Config {
@@ -986,7 +890,7 @@ fn planned_long(
     let kept = chat.turns[first_kept..].iter().map(|turn| turn.active().content.to_string());
     let contents: Vec<String> = fixed.iter().copied().map(str::to_owned).chain(kept).collect();
     assert_eq!(selected_contents(&snapshot), contents);
-    assert_eq!(snapshot.plan.rejected, [budget_run(first_kept, sum, EvictionStrategy::OldestFirst)]);
+    assert_eq!(snapshot.plan.rejected, [budget_run(first_kept, sum)]);
     assert_eq!((counts.dense.prompts.get(), snapshot_count(&snapshot)), measured);
     (counts, snapshot)
 }
@@ -1042,10 +946,8 @@ fn turns_chat(config: &mut Config, provider: ProviderKey, template: &str, fixed:
     let patch = settings_patch!(instruct_template: Patch::Set(template.to_owned()));
     chat.update_settings(config, &patch).unwrap();
     chat.set_setting(config, Kind::Connection, "model", &json!("test/model-1")).unwrap();
-    let examples = json!(["User: Any rooms?\nAssistant: One, upstairs.\nUser: Thanks."]);
-    set_character(&mut chat, config, "example_messages", &examples);
     if !fixed {
-        set_character(&mut chat, config, "description", &json!(""));
+        chat.set_setting(config, Kind::Character, "description", &json!("")).unwrap();
     }
     for &(role, content) in turns {
         match role {
@@ -1064,10 +966,7 @@ fn kept_totals(chat: &Chat, config: &Config) -> (Vec<i64>, i64) {
     let candidates = &snapshot.plan.candidates;
     let message = |index: usize| candidates[index].kind == CandidateKind::ChatMessage;
     let pinned = (0..candidates.len()).rfind(|&index| message(index) && candidates[index].role == Role::User);
-    let examples =
-        (0..candidates.len()).filter(|&index| candidates[index].kind == CandidateKind::CharacterExampleMessages);
-    let order: Vec<usize> =
-        examples.chain((0..candidates.len()).filter(|&index| message(index) && Some(index) != pinned)).collect();
+    let order: Vec<usize> = (0..candidates.len()).filter(|&index| message(index) && Some(index) != pinned).collect();
     let mut kept = vec![true; candidates.len()];
     for &index in &order {
         kept[index] = false;

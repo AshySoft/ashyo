@@ -664,11 +664,11 @@ fn a_reopened_chats_context_marker_waits_for_its_record_and_reads_it() {
 }
 
 #[test]
-fn a_prompt_that_evicted_example_messages_alone_sets_no_context_marker() {
+fn a_prompt_that_evicted_lore_alone_sets_no_context_marker() {
     let runtime = scratch::runtime();
     let id = runtime.create_chat();
     said_turns(&runtime, &id, 4);
-    record_evicting_reply(&runtime, &id, 1, EvictionStrategy::BeforeAnyChatMessage);
+    record_evicting_reply(&runtime, &id, 1, EvictionStrategy::LastListedFirst);
     assert_eq!(runtime.context_marker(&id), None);
 }
 

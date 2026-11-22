@@ -40,10 +40,6 @@ fn set_instruct_value(chat: &Chat, config: &mut Config, key: &str, value: Value)
     config.update_item(Kind::InstructTemplate, &name, &values).unwrap();
 }
 
-fn set_examples(chat: &mut Chat, config: &Config, blocks: &[&str]) {
-    chat.set_setting(config, Kind::Character, "example_messages", &json!(blocks)).unwrap();
-}
-
 fn render(chat: &Chat, config: &Config) -> String {
     let snapshot = full_snapshot(chat, config, GenerationType::Send, None);
     snapshot.inputs.render_text_completions_prompt(&snapshot.plan.candidates).unwrap()
@@ -177,7 +173,6 @@ fn rows_render_in_row_order_with_prefixes_and_expanded_tokens() {
     ]);
     let mut chat = rows_chat(&mut config, &rows);
     add_user_turn(&mut chat, "Hello.");
-    set_examples(&mut chat, &config, &["{{user}}: Any rooms left?\n{{char}}: One, upstairs."]);
     assert_eq!(render(&chat, &config), golden("instruct/rows.injection-order-and-newlines"));
 }
 
@@ -193,26 +188,6 @@ fn disabled_and_empty_rows_render_nothing() {
     chat.set_setting(&config, Kind::Persona, "description", &json!("")).unwrap();
     add_user_turn(&mut chat, "Hello.");
     assert_eq!(render(&chat, &config), golden("instruct/rows.disabled-and-empty-rows-emit-nothing"));
-}
-
-#[test]
-fn separators_precede_each_example_block_and_the_chat() {
-    let mut config = config();
-    stage_context(
-        &mut config,
-        json!({
-            "rows": [{"section": "system_prompt"}, {"section": "character"}],
-            "example_separator": "***",
-            "chat_start": "---"
-        }),
-    );
-    let mut chat = chat(&mut config, koboldcpp::KEY, None);
-    add_user_turn(&mut chat, "Hello.");
-    set_examples(&mut chat, &config, &["{{user}}: One?\n{{char}}: Two.", "Narration."]);
-    let expected = "The assistant gives helpful, detailed, and polite answers to the human's \
-                    questions.***\nUser:\nOne?\n\nAssistant:\nTwo.\n\n***\nSystem:\nNarration.\
-                    \n\n---\nUser:\nHello.\n\nAssistant:\n";
-    assert_eq!(render(&chat, &config), expected);
 }
 
 fn instruct_template(config: &Config, name: &str) -> InstructTemplate {
@@ -284,8 +259,6 @@ fn build_messages(chat: &Chat, config: &Config) -> Vec<ChatMessage> {
     snapshot.inputs.build_chat_completions_messages(&snapshot.plan.candidates)
 }
 
-const NARRATION: &str = "Pure narration with no speakers.";
-
 #[test]
 fn squashing_merges_the_leading_system_messages() {
     let mut config = config();
@@ -300,18 +273,6 @@ fn squashing_merges_the_leading_system_messages() {
         "Be brief.\n\nA curious human.\n\nThe assistant gives helpful, detailed, and polite \
          answers to the human's questions."
     );
-}
-
-#[test]
-fn squashing_leaves_example_messages_apart() {
-    let mut config = config();
-    let rows = json!([{"section": "system_prompt"}, {"section": "character"}]);
-    let mut chat = messages_chat(&mut config, &rows);
-    add_user_turn(&mut chat, "Hello.");
-    set_examples(&mut chat, &config, &[NARRATION]);
-    let messages = build_messages(&chat, &config);
-    assert_eq!(roles(&messages), [Role::System, Role::System, Role::User]);
-    assert_eq!(messages[1].content, "Pure narration with no speakers.");
 }
 
 #[test]
@@ -338,30 +299,30 @@ fn row_candidates_take_their_row_prefix_with_expanded_tokens() {
 #[test]
 fn merge_consecutive_joins_runs_of_one_role() {
     let mut config = config();
-    let rows = json!([{"section": "system_prompt"}, {"section": "character"}]);
-    let mut chat = messages_chat(&mut config, &rows);
-    stage_context(&mut config, json!({"prompt_post_processing": "merge_consecutive"}));
+    let mut chat = messages_chat(&mut config, &json!([{"section": "system_prompt"}]));
+    let context = json!({"prompt_post_processing": "merge_consecutive", "squash_system_messages": false});
+    stage_context(&mut config, context);
+    add_system_turn(&mut chat, "Night falls.");
     add_user_turn(&mut chat, "Hello.");
     add_user_turn(&mut chat, "Anyone?");
-    set_examples(&mut chat, &config, &[NARRATION]);
     let messages = build_messages(&chat, &config);
     assert_eq!(roles(&messages), [Role::System, Role::User]);
-    assert!(messages[0].content.ends_with("\n\nPure narration with no speakers."));
+    assert_eq!(messages[0].content, "Be brief.\n\nNight falls.");
     assert_eq!(messages[1].content, "Hello.\n\nAnyone?");
 }
 
 #[test]
 fn semi_strict_demotes_later_system_messages() {
     let mut config = config();
-    let rows = json!([{"section": "system_prompt"}, {"section": "character"}]);
-    let mut chat = messages_chat(&mut config, &rows);
+    let mut chat = messages_chat(&mut config, &json!([{"section": "system_prompt"}]));
     stage_context(&mut config, json!({"prompt_post_processing": "semi_strict"}));
+    add_user_turn(&mut chat, "A question?");
+    add_system_turn(&mut chat, "Night falls.");
     add_model_turn(&mut chat, "Welcome, traveler.");
     add_user_turn(&mut chat, "Hello.");
-    set_examples(&mut chat, &config, &["{{user}}: A question?", NARRATION]);
     let messages = build_messages(&chat, &config);
     assert_eq!(roles(&messages), [Role::System, Role::User, Role::Assistant, Role::User]);
-    assert_eq!(messages[1].content, "A question?\n\nPure narration with no speakers.");
+    assert_eq!(messages[1].content, "A question?\n\nNight falls.");
 }
 
 #[test]
@@ -384,9 +345,8 @@ fn strict_inserts_a_leading_user_message() {
 #[test]
 fn single_user_collapses_everything_into_one_user_message_labeled_by_speaker() {
     let mut config = config();
-    let mut chat = messages_chat(&mut config, &json!([{"section": "system_prompt"}, {"section": "character"}]));
+    let mut chat = messages_chat(&mut config, &json!([{"section": "system_prompt"}]));
     stage_context(&mut config, json!({"prompt_post_processing": "single_user"}));
-    set_examples(&mut chat, &config, &["{{user}}: Any rooms?\n{{char}}: One, upstairs.", NARRATION]);
     populate_past_participant_transcript(&mut chat);
     add_system_turn(&mut chat, "Night falls.");
     add_model_turn(&mut chat, "Assistant: Rest here.");
@@ -394,10 +354,6 @@ fn single_user_collapses_everything_into_one_user_message_labeled_by_speaker() {
     let inputs = Inputs::freeze(&chat, &config).unwrap();
     let content = [
         "Be brief.",
-        "The assistant gives helpful, detailed, and polite answers to the human's questions.",
-        "User: Any rooms?",
-        "Assistant: One, upstairs.",
-        NARRATION,
         "Wanderer: The road forks ahead.",
         "Nyx: Take the left path, past the old mill.",
         "User: And after the mill?",

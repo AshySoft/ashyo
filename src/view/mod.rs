@@ -13,8 +13,8 @@ pub use field::{
     tristate_options, ungrouped,
 };
 pub use library::{
-    ADD_LORE_BOOK, ItemValue, LibraryConnection, LibraryField, LibraryItem, LibraryKind, NEW_ENTRY, NEW_EXAMPLE,
-    library_kinds, lore_entry_fields,
+    ADD_LORE_BOOK, ItemValue, LibraryConnection, LibraryField, LibraryItem, LibraryKind, NEW_ENTRY, library_kinds,
+    lore_entry_fields,
 };
 pub use sampler::UNSET;
 pub use settings::{ChatSettings, ChatStatus, ConnectionPresetOption, CredentialRow, setting_value};

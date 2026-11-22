@@ -1,5 +1,5 @@
 use ashyo::config::LoreEntrySortBy;
-use ashyo::view::{NEW_ENTRY, NEW_EXAMPLE};
+use ashyo::view::NEW_ENTRY;
 
 use super::*;
 
@@ -326,64 +326,6 @@ fn the_blank_greeting_row_adds_an_enabled_greeting_with_its_text_open() {
     ctrl(&mut app, 's');
     let added = checked(&[("[x]", "Hi."), ("[x]", "Hello."), ("[x]", "Welcome."), ("[ ]", "")]);
     assert_eq!(sub_rows(&mut app, "Greetings"), added);
-}
-
-fn examples() -> App {
-    let (mut app, _events) = start();
-    let examples = json!({"example_messages": ["A: One.\nB: Two."]});
-    app.runtime.save_library_object(Kind::Character, Some("Aria"), "Aria", examples.as_object().unwrap()).unwrap();
-    command(&mut app, "/library");
-    highlight_kind(&mut app, Kind::Character);
-    board(&mut app).show(Kind::Character, "Aria".to_owned());
-    app.refresh();
-    app
-}
-
-fn example_texts(app: &mut App) -> Vec<String> {
-    sub_rows(app, "Example messages").into_iter().map(|(_, text)| text).collect()
-}
-
-#[test]
-fn a_characters_examples_are_drawn_whole_over_a_muted_add_row() {
-    let mut app = examples();
-    let drawn = drawn_rows(&mut app);
-    let at = drawn.iter().position(|row| row.contains("Example messages ")).unwrap();
-    assert_eq!(drawn[at + 1..at + 3], ["   A: One. B: Two.", &format!("   {NEW_EXAMPLE}")], "{}", drawn.join("\n"));
-    let buffer = draw(&mut app, 120, 30);
-    let y = row_of(&buffer, NEW_EXAMPLE);
-    assert_eq!(fg_at(&buffer, column_of(&row(&buffer, y), NEW_EXAMPLE), y), P.muted);
-}
-
-#[test]
-fn the_example_lists_own_row_opens_nothing_and_its_entries_take_actions() {
-    let mut app = examples();
-    open_row(&mut app, "Example messages");
-    assert!(on_rows(&mut app));
-    assert_eq!(footer(&mut app), "← →: switch pane, esc: close");
-    press(&mut app, &[KeyCode::Down]);
-    assert_eq!(footer(&mut app), "enter: change, tab: actions, esc: close");
-}
-
-#[test]
-fn an_example_is_edited_whole_in_the_text_editor() {
-    let mut app = examples();
-    select_row(&mut app, "Example messages", 0);
-    press(&mut app, &[KeyCode::Down, KeyCode::Enter]);
-    assert_eq!((box_title(&mut app), written(&mut app).text()), ("Example 1".to_owned(), "A: One.\nB: Two."));
-    press(&mut app, &[KeyCode::Enter]);
-    type_text(&mut app, "C: Three.");
-    ctrl(&mut app, 's');
-    assert_eq!(example_texts(&mut app), ["A: One.\nB: Two.\nC: Three.", NEW_EXAMPLE]);
-}
-
-#[test]
-fn the_add_row_adds_a_blank_example_with_its_text_open() {
-    let mut app = examples();
-    select_row(&mut app, "Example messages", 0);
-    press(&mut app, &[KeyCode::Down, KeyCode::Down, KeyCode::Enter]);
-    assert_eq!((box_title(&mut app), written(&mut app).text()), ("Example 2".to_owned(), ""));
-    press(&mut app, &[KeyCode::Esc]);
-    assert_eq!(example_texts(&mut app), ["A: One.\nB: Two.", "", NEW_EXAMPLE]);
 }
 
 fn world_entries() -> App {
@@ -839,7 +781,7 @@ fn only_the_parent_of_checkbox_rows_carries_their_field() {
         title: String::new(),
         actions: Vec::new(),
     };
-    let field = Field::new(Target::GlobalBans, Control::TextList, json!(["Hi."]));
+    let field = Field::new(Target::GlobalBans, Control::CheckboxList, json!(["Hi."]));
     let rows = Row::field("Greetings", "", field.clone()).with_entries(&[entry.clone(), entry]);
     assert_eq!(rows.into_iter().map(|row| row.field).collect::<Vec<_>>(), [Some(field), None, None]);
 }

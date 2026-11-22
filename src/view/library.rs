@@ -13,8 +13,6 @@ use crate::config::{
     Config, ContextRow, ContextSection, Greeting, Kind, LoreEntry, LoreEntrySortBy, Protocol, Provider, ProviderKey, Ui,
 };
 
-pub const NEW_EXAMPLE: &str = "New example";
-
 pub const NEW_ENTRY: &str = "New entry";
 
 pub const ADD_LORE_BOOK: &str = "Add lore book";
@@ -53,7 +51,7 @@ pub struct ItemValue {
     pub choices: Option<Vec<String>>,
 }
 
-const TEXT_ONLY: &[&str] = &["example_separator", "chat_start", "separators_as_stop_strings", "names_as_stop_strings"];
+const TEXT_ONLY: &[&str] = &["chat_start", "chat_start_as_stop_string", "names_as_stop_strings"];
 
 const CHAT_ONLY: &[&str] = &["squash_system_messages", "prompt_post_processing"];
 
@@ -90,7 +88,6 @@ fn item_value(config: &Config, fields: &Map<String, Value>, field: &LibraryField
             return lore_entries(config, book, &value);
         }
         (Control::CheckboxList, _) => greeting_entries(&value),
-        (Control::TextList, _) => example_entries(&value),
         _ => (value, Vec::new()),
     };
     ItemValue { display: display(&value, field.control, &field.options), value, entries, choices: None }
@@ -214,17 +211,6 @@ fn greeting_entries(value: &Value) -> (Value, Vec<ListEntry>) {
     let value =
         (greetings.iter()).map(|greeting| json!({"text": greeting.text, "enabled": greeting.enabled})).collect();
     (value, entries)
-}
-
-fn example_entries(value: &Value) -> (Value, Vec<ListEntry>) {
-    let examples: Vec<String> = loaded("example messages", serde_json::from_value(value.clone()));
-    let actions = vec![EntryAction::EditText, EntryAction::Delete];
-    let title = |index: usize| format!("Example {}", index + 1);
-    let mut entries: Vec<ListEntry> = (examples.iter().enumerate())
-        .map(|(index, example)| ListEntry::new(Some(index), example.clone(), title(index), actions.clone()))
-        .collect();
-    entries.push(ListEntry::new(None, NEW_EXAMPLE.to_owned(), title(examples.len()), Vec::new()));
-    (json!(examples), entries)
 }
 
 #[derive(Debug, Clone, PartialEq)]

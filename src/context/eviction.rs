@@ -10,8 +10,6 @@ crate::labels!(EvictionStrategy);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, IntoStaticStr)]
 #[serde(rename_all = "snake_case")]
 pub enum EvictionStrategy {
-    #[strum(serialize = "Evicted before any chat message to fit the context budget.")]
-    BeforeAnyChatMessage,
     #[strum(serialize = "Evicted last-listed first to fit the context budget.")]
     LastListedFirst,
     #[default]
@@ -35,19 +33,14 @@ pub struct EvictionRun {
 }
 
 impl EvictionRun {
-    pub fn new(items: &[&Candidate], strategy: EvictionStrategy) -> EvictionRun {
+    pub fn lore(items: &[&Candidate]) -> EvictionRun {
         EvictionRun {
             count: items.len(),
             estimate_sum: sum_context_estimates(items.iter().map(|item| item.estimate)),
-            strategy,
-            entries: Vec::new(),
+            strategy: EvictionStrategy::LastListedFirst,
+            entries: (items.iter())
+                .map(|item| EvictedEntry { header: item.header(None), estimate: item.estimate.value.unwrap_or(0) })
+                .collect(),
         }
-    }
-
-    pub fn lore(items: &[&Candidate]) -> EvictionRun {
-        let entries = (items.iter())
-            .map(|item| EvictedEntry { header: item.header(None), estimate: item.estimate.value.unwrap_or(0) })
-            .collect();
-        EvictionRun { entries, ..EvictionRun::new(items, EvictionStrategy::LastListedFirst) }
     }
 }

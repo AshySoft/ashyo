@@ -480,7 +480,7 @@ fn name_spans(row: &Row, name: String) -> Vec<Span<'static>> {
 }
 
 fn lists(control: Control) -> bool {
-    matches!(control, Control::CheckboxList | Control::Checkboxes | Control::TextList | Control::LoreBooks)
+    matches!(control, Control::CheckboxList | Control::Checkboxes | Control::LoreBooks)
 }
 
 fn toggle(field: &Field, index: usize) -> Option<Action> {
@@ -492,13 +492,6 @@ fn toggle(field: &Field, index: usize) -> Option<Action> {
         .cloned()
         .collect();
     Some(Action::Set(field.target.clone(), Value::Array(checked)))
-}
-
-fn put(item: &mut Value, key: &str, text: String) {
-    match item {
-        Value::String(held) => *held = text,
-        item => item[key] = Value::String(text),
-    }
 }
 
 fn text_title(row: &Row, field: &Field) -> String {
@@ -890,9 +883,8 @@ impl Board {
         }
         if entry.index.is_none() {
             let mut list = field.value.as_array().cloned().unwrap_or_default();
-            let blank = match (&field.target, field.control) {
-                (Target::Item(Kind::LoreBook, ..), _) => json!({}),
-                (_, Control::TextList) => json!(""),
+            let blank = match &field.target {
+                Target::Item(Kind::LoreBook, ..) => json!({}),
                 _ => json!({"text": "", "enabled": true}),
             };
             list.push(blank);
@@ -914,8 +906,7 @@ impl Board {
     fn run_entry(&mut self, action: EntryAction, back: Option<usize>) -> Command {
         let text = |key: &str| {
             let (entry, field) = self.entry()?;
-            let item = field.value.get(entry.index?)?;
-            let value = if item.is_string() { item } else { item.get(key)? };
+            let value = field.value.get(entry.index?)?.get(key)?;
             Some(value.as_str().unwrap_or_default().to_owned())
         };
         match action {
@@ -1211,7 +1202,7 @@ impl Board {
     fn save(&self, text: &TextEditor) -> Command {
         let written = text.text().to_owned();
         if let Some(key) = text.key {
-            let set = self.set_entry(|list, index| put(&mut list[index], key, written));
+            let set = self.set_entry(|list, index| list[index][key] = Value::String(written));
             return set.map_or(Command::None, Command::Do);
         }
         let Some(field) = self.field() else {

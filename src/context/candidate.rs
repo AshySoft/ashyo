@@ -1,12 +1,11 @@
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use uuid::Uuid;
 
 use super::Budget;
 use super::lore::{LoreReport, LoreRolls, Scene, activate_lore, collect_lore_candidates};
 use crate::chat::{self, Chat, Message, Result, Turn};
 use crate::config::{Config, ContextSection, ContextTemplate, GenerationType, Kind, LoreBook};
-use crate::prompt::{Candidate, CandidateKind, Inputs, Macros, Role, apply_context_formatting, trim_whitespace};
+use crate::prompt::{Candidate, CandidateKind, Inputs, Macros, Role, apply_context_formatting};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -156,75 +155,12 @@ fn push_system_candidate(candidates: &mut Vec<Candidate>, kind: CandidateKind, s
     }
 }
 
-fn parse_example_message_block(block: &str, persona: &str, character: &str) -> Vec<(Role, String)> {
-    let user_marker = format!("{persona}:");
-    let assistant_marker = format!("{character}:");
-    let lines: Vec<&str> = block.split('\n').collect();
-    let mut messages = Vec::new();
-    let mut role = None;
-    let mut buffer: Vec<&str> = Vec::new();
-    let mut flush = |role: Option<Role>, buffer: &mut Vec<&str>| {
-        if let Some(role) = role {
-            let content = trim_whitespace(&buffer.join("\n")).to_owned();
-            if !content.is_empty() {
-                messages.push((role, content));
-            }
-        }
-        buffer.clear();
-    };
-    for line in lines {
-        if let Some(rest) = line.strip_prefix(&user_marker) {
-            flush(role, &mut buffer);
-            role = Some(Role::User);
-            buffer.push(rest);
-        } else if let Some(rest) = line.strip_prefix(&assistant_marker) {
-            flush(role, &mut buffer);
-            role = Some(Role::Assistant);
-            buffer.push(rest);
-        } else if role.is_some() {
-            buffer.push(line);
-        }
-    }
-    flush(role, &mut buffer);
-    messages
-}
-
-fn collect_example_message_candidates(
-    candidates: &mut Vec<Candidate>,
-    (template, macros): (&ContextTemplate, &Macros),
-    blocks: &Value,
-    persona: &str,
-    character: &str,
-) {
-    let blocks = blocks.as_array().into_iter().flatten().filter_map(Value::as_str);
-    for (index, block) in blocks.enumerate() {
-        let expanded = apply_context_formatting(template, &macros.expand(block), false);
-        let messages = parse_example_message_block(&expanded, persona, character);
-        let narration =
-            (messages.is_empty() && !trim_whitespace(&expanded).is_empty()).then_some((Role::System, expanded));
-        for (role, content) in messages.into_iter().chain(narration) {
-            let participant = match role {
-                Role::User => Some(persona),
-                Role::Assistant => Some(character),
-                Role::System => None,
-            };
-            candidates.push(Candidate {
-                source_id: Some(character.to_owned()),
-                participant: participant.map(str::to_owned),
-                parent_id: Some(format!("example-block-{index}")),
-                ..Candidate::new(CandidateKind::CharacterExampleMessages, role, content)
-            });
-        }
-    }
-}
-
 fn collect_context_row_candidates(
     candidates: &mut Vec<Candidate>,
     (chat, config): (&Chat, &Config),
     inputs: &Inputs,
-    formats: (&ContextTemplate, &Macros),
+    (template, macros): (&ContextTemplate, &Macros),
 ) -> Result<()> {
-    let (template, macros) = formats;
     let description = |kind: Kind| -> Result<String> {
         let text = text_setting(chat, config, kind, "description")?;
         Ok(apply_context_formatting(template, &macros.expand(&text), false))
@@ -242,8 +178,6 @@ fn collect_context_row_candidates(
             ContextSection::Character => {
                 let text = description(Kind::Character)?;
                 push_system_candidate(candidates, CandidateKind::CharacterDescription, &inputs.character, text);
-                let blocks = chat.state.setting(config, Kind::Character, "example_messages")?.value;
-                collect_example_message_candidates(candidates, formats, &blocks, &inputs.persona, &inputs.character);
             }
             ContextSection::SystemPrompt => {}
         }

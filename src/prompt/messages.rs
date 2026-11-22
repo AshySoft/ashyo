@@ -117,10 +117,7 @@ impl Inputs {
             let item = &selected[index];
             let mut content = self.render_speaker_label(item).unwrap_or_default();
             content.push_str(&chat_completions_content(&units, selected, index));
-            (
-                self.squash_system_messages && item.role == Role::System && !item.kind.is_example(),
-                message(item.role, content),
-            )
+            (self.squash_system_messages && item.role == Role::System, message(item.role, content))
         });
         self.post_process(squash(messages))
     }

@@ -182,12 +182,13 @@ fn setting_rejects_invalid_values_unknown_fields_names_and_templates() {
 fn resetting_removes_one_override() {
     let mut config = config();
     let mut chat = Chat::new(None);
-    let overrides = json!({"description": "Kind.", "display_name": "Ivy", "example_messages": ["Tea."]});
+    let overrides =
+        json!({"description": "Kind.", "display_name": "Ivy", "greetings": [{"text": "Tea.", "enabled": true}]});
     *chat.state.overrides_mut(Kind::Character).unwrap() = map(overrides);
     let reset = |key: &str| settings_patch!(character_resets: vec![key.to_owned()]);
     update(&mut chat, &mut config, &reset("description")).unwrap();
     let kept = chat.state.overrides(Kind::Character).unwrap();
-    assert_eq!(kept.keys().collect::<Vec<_>>(), ["display_name", "example_messages"], "the others in their order");
+    assert_eq!(kept.keys().collect::<Vec<_>>(), ["display_name", "greetings"], "the others in their order");
     let error = update(&mut chat, &mut config, &reset("nope")).unwrap_err();
     assert_eq!(error_path(&error), "state.character.overrides.nope");
     assert!(matches!(
@@ -847,15 +848,14 @@ fn stop_sequences_gather_the_sampler_instruct_and_context_stops() {
 
     let context = &mut config.context_templates[0];
     context.names_as_stop_strings = false;
-    context.separators_as_stop_strings = true;
+    context.chat_start_as_stop_string = true;
     context.chat_start = "---".to_owned();
-    context.example_separator = "***".to_owned();
     let instruct = config.instruct_templates.iter_mut().find(|template| template.name == "ChatML").unwrap();
     instruct.sequences_as_stop_strings = false;
     instruct.stop_sequence = Some(StopSequence::List(vec!["A".to_owned(), "B".to_owned(), "A".to_owned()]));
-    assert_eq!(chat.text_completions_stop_sequences(&config).unwrap(), ["A", "B", "\n---", "\n***"]);
+    assert_eq!(chat.text_completions_stop_sequences(&config).unwrap(), ["A", "B", "\n---"]);
     config.instruct_templates.iter_mut().find(|template| template.name == "ChatML").unwrap().stop_sequence = None;
-    config.context_templates[0].separators_as_stop_strings = false;
+    config.context_templates[0].chat_start_as_stop_string = false;
     assert!(chat.text_completions_stop_sequences(&config).unwrap().is_empty());
 }
 
@@ -1242,13 +1242,13 @@ fn library_objects_are_created_or_renamed_and_updated() {
         .unwrap();
     assert_eq!(name, "Nyx");
     let name = runtime
-        .save_library_object(Kind::Character, Some("Nyx"), "Nyx 2", &map(json!({"example_messages": ["Sly."]})))
+        .save_library_object(Kind::Character, Some("Nyx"), "Nyx 2", &map(json!({"greetings": ["Sly."]})))
         .unwrap();
     assert_eq!(name, "Nyx 2");
     let saved = saved_config(&memory);
     let nyx = saved.characters.iter().find(|character| character.name == "Nyx 2").unwrap();
-    let read = (nyx.description.as_str(), nyx.display_name.as_str(), nyx.example_messages.as_slice());
-    assert_eq!(read, ("Cat.", "Night", &["Sly.".to_owned()][..]));
+    let read = (nyx.description.as_str(), nyx.display_name.as_str(), nyx.greetings[0].text.as_str());
+    assert_eq!(read, ("Cat.", "Night", "Sly."));
 }
 
 #[test]

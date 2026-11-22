@@ -127,8 +127,6 @@ fn a_recorded_itemizations_overview_lists_its_counts_and_evictions() {
         "Chat history (1,000): 1,000 tokens (83%)",
         "  Persona description: 200",
         "Total tokens in prompt: 1,200",
-        "Evicted messages (2): 60 tokens",
-        "  Evicted before any chat message to fit the context budget.",
         "Evicted messages (2): 1,500 tokens",
         "  Evicted oldest-first to fit the context budget.",
         "Evicted lore entries (1): 1 token",

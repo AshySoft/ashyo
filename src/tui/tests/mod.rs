@@ -835,7 +835,6 @@ fn synthetic_inputs() -> Inputs {
         extra_fields: Map::new(),
         instruct: None,
         rows: Vec::new(),
-        example_separator: String::new(),
         chat_start: String::new(),
         squash_system_messages: false,
         prompt_post_processing: PromptPostProcessing::None,
@@ -864,14 +863,7 @@ fn synthetic_prompt() -> ItemizedPrompt {
         strategy: context::EvictionStrategy::LastListedFirst,
         entries: vec![dragons],
     };
-    let examples = EvictionRun {
-        count: 2,
-        estimate_sum: 60,
-        strategy: context::EvictionStrategy::BeforeAnyChatMessage,
-        ..EvictionRun::default()
-    };
-    snapshot.plan.rejected =
-        vec![examples, EvictionRun { count: 2, estimate_sum: 1500, ..EvictionRun::default() }, lore];
+    snapshot.plan.rejected = vec![EvictionRun { count: 2, estimate_sum: 1500, ..EvictionRun::default() }, lore];
     let skipped = |label: &str, reason| context::SkippedEntry { label: label.to_owned(), reason };
     snapshot.lore.skipped = vec![
         skipped("Wyverns", context::SkipReason::OverBudget { budget: 1920 }),

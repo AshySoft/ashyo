@@ -26,8 +26,6 @@ pub enum CandidateKind {
     Persona,
     #[strum(serialize = "Character · Description", props(overview = "Character description"))]
     CharacterDescription,
-    #[strum(serialize = "Character · Example Messages", props(overview = "Example messages"))]
-    CharacterExampleMessages,
     #[strum(props(overview = "Lore"))]
     Lore,
     #[strum(serialize = "Turn", props(overview = "Chat Message"))]
@@ -37,10 +35,6 @@ pub enum CandidateKind {
 impl CandidateKind {
     pub fn is_lore(self) -> bool {
         self == CandidateKind::Lore
-    }
-
-    pub fn is_example(self) -> bool {
-        self == CandidateKind::CharacterExampleMessages
     }
 }
 

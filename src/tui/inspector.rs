@@ -433,7 +433,7 @@ fn overview(prompt: &ItemizedPrompt, width: usize) -> Vec<Line<'static>> {
     for run in &snapshot.plan.rejected {
         let heading = match run.strategy {
             EvictionStrategy::LastListedFirst => "Evicted lore entries",
-            EvictionStrategy::BeforeAnyChatMessage | EvictionStrategy::OldestFirst => "Evicted messages",
+            EvictionStrategy::OldestFirst => "Evicted messages",
         };
         let label = format!("{heading} ({})", grouped(run.count));
         lines.extend(row(&label, tokens(run.estimate_sum)));

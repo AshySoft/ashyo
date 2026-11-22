@@ -9,7 +9,7 @@ use crate::config::{Config, GenerationType, PromptPostProcessing};
 use crate::prompt::{Candidate, CandidateKind, Inputs, Macros, Role};
 
 use super::{
-    CHAT_MESSAGE_OVERHEAD_TOKENS, Estimator, EvictionRun, EvictionStrategy, LoreRolls, Replan, Snapshot, Transcript,
+    CHAT_MESSAGE_OVERHEAD_TOKENS, Estimator, EvictionRun, LoreRolls, Replan, Snapshot, Transcript,
     build_prompt_estimate, estimate_token_weight, freeze_context_budget, measure_token_weight, read_timed_effects,
 };
 
@@ -50,7 +50,7 @@ fn collect_droppable_context_items(snapshot: &Snapshot) -> Vec<usize> {
     droppable.sort_by_key(|&index| {
         let item = &candidates[index];
         let merged = item.lore.as_ref().map_or(0, |lore| lore.merge_position);
-        (item.kind.is_lore(), !item.kind.is_example(), Reverse(merged))
+        (item.kind.is_lore(), Reverse(merged))
     });
     droppable
 }
@@ -292,11 +292,7 @@ impl Estimator<'_> {
         envelopes: &mut Envelopes,
     ) -> EvictionRun {
         let estimates = run.clone().map(|index| self.estimate_evicted(inputs, transcript.message(index), envelopes));
-        EvictionRun {
-            count: run.len(),
-            estimate_sum: estimates.sum(),
-            ..EvictionRun::new(&[], EvictionStrategy::OldestFirst)
-        }
+        EvictionRun { count: run.len(), estimate_sum: estimates.sum(), ..EvictionRun::default() }
     }
 
     fn record_context_evictions(
@@ -306,14 +302,11 @@ impl Estimator<'_> {
         window: &Window,
         evicted: &[usize],
     ) {
-        let items = evicted.iter().map(|&index| &snapshot.plan.candidates[index]);
-        let examples: Vec<&Candidate> =
-            items.clone().filter(|item| item.kind == CandidateKind::CharacterExampleMessages).collect();
-        let lore: Vec<&Candidate> = items.filter(|item| item.kind.is_lore()).collect();
+        let lore: Vec<&Candidate> = (evicted.iter())
+            .map(|&index| &snapshot.plan.candidates[index])
+            .filter(|item| item.kind.is_lore())
+            .collect();
         let mut rejected = Vec::new();
-        if !examples.is_empty() {
-            rejected.push(EvictionRun::new(&examples, EvictionStrategy::BeforeAnyChatMessage));
-        }
         let mut envelopes = Envelopes::new();
         if let Some(last) = evicted.iter().filter_map(|&position| window.index(position)).max() {
             let mut start = 0;

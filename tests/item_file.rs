@@ -141,7 +141,7 @@ fn an_absent_field_takes_its_type_s_default_and_a_display_name_the_file_s_own_na
     let character = json!({"kind": "character", "name": " Nyx ", "description": "Cat."});
     assert_eq!(import(&mut config, &character).unwrap(), (Kind::Character, "Nyx (2)".to_owned()));
     let nyx = config.characters.iter().find(|character| character.name == "Nyx (2)").unwrap();
-    assert_eq!((nyx.display_name.as_str(), nyx.example_messages.len()), ("Nyx", 0), "the file's own name");
+    assert_eq!(nyx.display_name, "Nyx", "the file's own name");
     import(&mut config, &json!({"kind": "context_template", "name": "Bare"})).unwrap();
     let bare = config.context_templates.iter().find(|template| template.name == "Bare").unwrap();
     assert!(bare.rows.is_empty(), "the type's default, not the built-in's");

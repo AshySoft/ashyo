@@ -5,8 +5,8 @@ use ashyo::runtime::{Error, Runtime};
 use ashyo::settings_patch;
 use ashyo::view::{
     ADD_LORE_BOOK, ChatSettings, Control, CredentialRow, EntryAction, Group, ItemValue, LabeledOption, LibraryField,
-    LibraryItem, ListEntry, NEW_ENTRY, NEW_EXAMPLE, NamedOption, Number, ViewField, display, lore_entry_fields,
-    ui_fields, ungrouped,
+    LibraryItem, ListEntry, NEW_ENTRY, NamedOption, Number, ViewField, display, lore_entry_fields, ui_fields,
+    ungrouped,
 };
 use serde_json::{Value, json};
 
@@ -119,13 +119,12 @@ fn every_control_displays_a_value_as_its_one_text() {
     use Control::*;
     let names = [LabeledOption { value: "always".to_owned(), label: "Always" }];
     let rows = json!([{"section": "persona", "enabled": true}, {"section": "character", "enabled": false}]);
-    let cases: [(Control, Value, &str); 18] = [
+    let cases: [(Control, Value, &str); 17] = [
         (Enum, json!("always"), "Always"),
         (Enum, json!("never"), "never"),
         (Boolean, json!(false), "[ ]"),
-        (TextList, json!([]), "None"),
-        (TextList, json!(["Hi."]), "1 entry"),
-        (TextList, json!(["Hi.", "Hey."]), "2 entries"),
+        (LoreBooks, json!([]), "None"),
+        (LoreBooks, json!(["World"]), "1 book"),
         (CheckboxList, rows, "1 of 2 enabled"),
         (ModelProviderPicker, json!([]), "Any provider"),
         (ModelProviderPicker, Value::Null, "Any provider"),
@@ -185,17 +184,11 @@ fn the_shipped_templates_rows_move_within_their_order() {
     assert_eq!(rows[2].actions, [MoveUp, EditPrefix]);
 }
 
-fn aria_with_examples(runtime: &Runtime) -> Vec<LibraryField<ItemValue>> {
-    let examples = json!({"example_messages": ["A: One.\nB: Two.", "Three."]});
-    runtime.save_library_object(Kind::Character, Some("Aria"), "Aria", examples.as_object().unwrap()).unwrap();
-    fields_item(runtime, Kind::Character, Some("Aria"))
-}
-
 #[test]
 fn a_characters_greetings_list_as_checkbox_entries_with_a_new_one_last() {
     use EntryAction::{Delete, EditText};
     let (_, runtime) = seeded(&config_value());
-    let item = aria_with_examples(&runtime);
+    let item = fields_item(&runtime, Kind::Character, Some("Aria"));
     let greetings = find(&item, "greetings");
     assert_eq!((greetings.control, greetings.value.display.as_str()), (Control::CheckboxList, "1 of 2 enabled"));
     assert_eq!(greetings.value.value, json!([{"text": "Hi.", "enabled": true}, {"text": "Hello.", "enabled": false}]));
@@ -205,24 +198,6 @@ fn a_characters_greetings_list_as_checkbox_entries_with_a_new_one_last() {
             list_entry(Some(0), Some(true), ("Hi.", "Greeting 1"), &[EditText, Delete]),
             list_entry(Some(1), Some(false), ("Hello.", "Greeting 2"), &[EditText, Delete]),
             list_entry(None, Some(false), ("", "Greeting 3"), &[]),
-        ]
-    );
-}
-
-#[test]
-fn a_characters_examples_list_whole_as_text_entries_without_a_checkbox() {
-    use EntryAction::{Delete, EditText};
-    let (_, runtime) = seeded(&config_value());
-    let item = aria_with_examples(&runtime);
-    let examples = find(&item, "example_messages");
-    assert_eq!((examples.control, examples.value.display.as_str()), (Control::TextList, "2 entries"));
-    assert_eq!(examples.value.value, json!(["A: One.\nB: Two.", "Three."]), "each example whole");
-    assert_eq!(
-        examples.value.entries,
-        [
-            list_entry(Some(0), None, ("A: One.\nB: Two.", "Example 1"), &[EditText, Delete]),
-            list_entry(Some(1), None, ("Three.", "Example 2"), &[EditText, Delete]),
-            list_entry(None, None, (NEW_EXAMPLE, "Example 3"), &[]),
         ]
     );
 }

@@ -141,22 +141,17 @@ pub fn tristate_options() -> [(Value, &'static str); 3] {
     [(Value::Null, DEFAULT), (Value::Bool(true), "Yes"), (Value::Bool(false), "No")]
 }
 
-fn counted(value: &Value, none: &str, one: &str, many: &str) -> String {
-    match value.as_array().map_or(0, Vec::len) {
-        0 => none.to_owned(),
-        1 => format!("1 {one}"),
-        count => format!("{count} {many}"),
-    }
-}
-
 pub fn display(value: &Value, control: Control, options: &[LabeledOption]) -> String {
     match (control, value) {
         (Control::Enum, _) if !options.is_empty() => options
             .iter()
             .find(|option| value.as_str() == Some(option.value.as_str()))
             .map_or_else(|| plain(value), |option| option.label.to_owned()),
-        (Control::TextList, _) => counted(value, "None", "entry", "entries"),
-        (Control::LoreBooks, _) => counted(value, "None", "book", "books"),
+        (Control::LoreBooks, _) => match value.as_array().map_or(0, Vec::len) {
+            0 => "None".to_owned(),
+            1 => "1 book".to_owned(),
+            count => format!("{count} books"),
+        },
         (Control::Tristate, _) => (tristate_options().into_iter())
             .find(|(option, _)| option == value)
             .map_or_else(|| plain(value), |(_, label)| label.to_owned()),
