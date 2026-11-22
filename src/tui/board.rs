@@ -14,7 +14,7 @@ use strum::IntoStaticStr;
 
 use super::app::{Action, Command, Failure, logged};
 use super::completion::{Choice, LOADING_MODELS, no_models};
-use super::editor::{Editor, inserted, line_breaks};
+use super::editor::{Editing, Editor, inserted, line_breaks};
 use super::field::{self, Field, Row, Section, Target};
 use super::format::{self, width};
 use super::frame::Footer;

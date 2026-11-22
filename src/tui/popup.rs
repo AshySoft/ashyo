@@ -5,7 +5,7 @@ use ratatui::style::Color;
 use ratatui::text::Line;
 
 use super::composer::Composer;
-use super::editor::{EditKind, Editor, inserted};
+use super::editor::{EditKind, Editing, Editor, inserted};
 use super::format::{cut, truncate, width, wrap_words};
 use super::scroll::{PAD, cover, draw_list, follow_row, list_columns};
 use super::theme::{P, bold, fg, highlight};
@@ -50,9 +50,7 @@ impl Popup {
     }
 
     pub fn field(title: impl Into<String>, text: impl Into<String>) -> Popup {
-        let mut field = Composer::default();
-        field.editor = Editor::new(text);
-        Popup { field: Some(field), ..Popup::choice(title, None, Vec::new()) }
+        Popup { field: Some(Composer::new(text)), ..Popup::choice(title, None, Vec::new()) }
     }
 
     pub fn keys(&self) -> &'static str {
@@ -156,19 +154,18 @@ pub fn paste_line(editor: &mut Editor, text: &str) {
     editor.insert_str(&text.replace(['\r', '\n'], " "));
 }
 
-pub fn ignored_by_line(key: &KeyEvent) -> bool {
-    matches!(key.code, KeyCode::Tab | KeyCode::BackTab) || inserted(key) == Some('\n')
+pub fn line_key(field: &mut impl Editing, key: KeyEvent) -> bool {
+    let ignored = matches!(key.code, KeyCode::Tab | KeyCode::BackTab) || inserted(&key) == Some('\n');
+    !ignored && field.handle_key(key).is_some()
 }
 
-pub fn field_key(field: &mut Composer, key: KeyEvent) -> Outcome {
+fn field_key(field: &mut Composer, key: KeyEvent) -> Outcome {
     let plain = key.modifiers.is_empty();
     match key.code {
         KeyCode::Enter if plain => Outcome::Gave(field.text().to_owned()),
         KeyCode::Esc if plain => Outcome::Back,
         _ => {
-            if !ignored_by_line(&key) && !field.step_key(&key) {
-                field.handle_key(key);
-            }
+            line_key(field, key);
             Outcome::None
         }
     }

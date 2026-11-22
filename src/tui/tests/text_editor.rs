@@ -156,31 +156,22 @@ fn the_text_editors_cursor_starts_at_the_end_and_shift_home_selects_to_the_lines
 }
 
 #[test]
-fn ctrl_home_goes_to_the_texts_start_and_shift_end_selects_to_the_lines_end() {
+fn ctrl_home_and_ctrl_end_leave_the_text_editors_cursor_where_it_is() {
     let (mut app, _) = forty_lines();
-    chord(&mut app, KeyCode::Home, KeyModifiers::CONTROL);
-    assert_eq!((cursor(&mut app), selected(&mut app)), (0, None));
-    chord(&mut app, KeyCode::End, KeyModifiers::SHIFT);
-    assert_eq!(selected(&mut app).as_deref(), Some("line 0"));
-}
-
-#[test]
-fn ctrl_shift_end_and_home_select_to_the_texts_ends() {
-    let (mut app, text) = forty_lines();
-    chord(&mut app, KeyCode::Home, KeyModifiers::CONTROL);
-    chord(&mut app, KeyCode::End, KeyModifiers::CONTROL | KeyModifiers::SHIFT);
-    assert_eq!(selected(&mut app), Some(text.clone()));
-    press(&mut app, &[KeyCode::Home]);
-    assert_eq!((cursor(&mut app), selected(&mut app)), (text.len() - "line 39".len(), None));
-    chord(&mut app, KeyCode::Home, KeyModifiers::CONTROL | KeyModifiers::SHIFT);
-    assert_eq!(selected(&mut app).map(|text| text.len()), Some(text.len() - "line 39".len()));
+    press(&mut app, &[KeyCode::Up]);
+    let held = cursor(&mut app);
+    for code in [KeyCode::Home, KeyCode::End] {
+        chord(&mut app, code, KeyModifiers::CONTROL);
+        chord(&mut app, code, KeyModifiers::CONTROL | KeyModifiers::SHIFT);
+    }
+    assert_eq!((cursor(&mut app), selected(&mut app)), (held, None));
 }
 
 #[test]
 fn page_down_moves_a_screen_shift_extends_it_and_page_up_comes_back() {
     let (mut app, _) = forty_lines();
     let visible = usize::from(app.box_content().height);
-    chord(&mut app, KeyCode::Home, KeyModifiers::CONTROL);
+    press(&mut app, &[KeyCode::Up; 40]);
     draw(&mut app, 120, 30);
     press(&mut app, &[KeyCode::PageDown]);
     draw(&mut app, 120, 30);
@@ -195,10 +186,10 @@ fn page_down_moves_a_screen_shift_extends_it_and_page_up_comes_back() {
 #[test]
 fn page_up_on_the_first_row_goes_to_the_start_and_page_down_on_the_last_to_the_end() {
     let (mut app, text) = forty_lines();
-    chord(&mut app, KeyCode::Home, KeyModifiers::CONTROL);
+    press(&mut app, &[KeyCode::Up; 40]);
     press(&mut app, &[KeyCode::End, KeyCode::PageUp]);
     assert_eq!(cursor(&mut app), 0);
-    chord(&mut app, KeyCode::End, KeyModifiers::CONTROL);
+    press(&mut app, &[KeyCode::Down; 40]);
     press(&mut app, &[KeyCode::Home, KeyCode::PageDown]);
     assert_eq!(cursor(&mut app), text.len());
 }
@@ -265,7 +256,7 @@ fn an_overflowing_transcript_composer_or_text_area_keeps_no_room_for_a_scrollbar
     assert_eq!(thumbs(&mut app), 0, "beside the transcript and the composer");
     let columns = usize::from(app.box_areas().2.width);
     open_description(&mut app, &format!("{}\n{}", "x".repeat(columns), "line\n".repeat(40)));
-    chord(&mut app, KeyCode::Home, KeyModifiers::CONTROL);
+    press(&mut app, &[KeyCode::Up; 42]);
     let first = box_at(&mut app, 80, 24).1.swap_remove(0);
     assert_eq!((first, thumbs(&mut app)), ("x".repeat(columns), 0), "a text area's row reaches the box's width");
 }
@@ -275,7 +266,7 @@ fn the_mouse_places_selects_and_scrolls_in_the_text_editor() {
     let (mut app, _events) = start();
     let text: String = (0..40).map(|n| format!("line {n}")).collect::<Vec<_>>().join("\n");
     open_description(&mut app, &text);
-    chord(&mut app, KeyCode::Home, KeyModifiers::CONTROL);
+    press(&mut app, &[KeyCode::Up; 40]);
     draw(&mut app, 120, 30);
     let window = app.box_content();
     click(&mut app, window.x + 2, window.y + 1);

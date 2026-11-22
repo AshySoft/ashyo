@@ -110,7 +110,7 @@ fn the_composer_edits_by_word() {
     let mut app = composing("hello there world");
     for (code, modifiers, text, cursor) in [
         (KeyCode::Left, KeyModifiers::CONTROL, "hello there world", 12),
-        (KeyCode::Backspace, KeyModifiers::CONTROL, "hello world", 6),
+        (KeyCode::Backspace, KeyModifiers::ALT, "hello world", 6),
         (KeyCode::Home, KeyModifiers::NONE, "hello world", 0),
         (KeyCode::Delete, KeyModifiers::CONTROL, " world", 0),
         (KeyCode::End, KeyModifiers::NONE, " world", 6),
@@ -118,6 +118,14 @@ fn the_composer_edits_by_word() {
         chord(&mut app, code, modifiers);
         assert_eq!((composer(&app), app.composer.editor.cursor()), (text, cursor), "{code:?} {modifiers:?}");
     }
+}
+
+#[test]
+fn home_in_the_composer_goes_to_the_start_of_the_wrapped_row() {
+    let mut app = composing(&format!("{} {}", "a".repeat(10), "b".repeat(30)));
+    draw(&mut app, 40, 20);
+    press(&mut app, &[KeyCode::Home]);
+    assert_eq!(app.composer.editor.cursor(), 11);
 }
 
 #[test]
@@ -185,15 +193,6 @@ fn a_click_in_the_composer_ends_the_undo_step() {
     type_text(&mut app, "X");
     ctrl(&mut app, 'z');
     assert_eq!(composer(&app), "abc");
-}
-
-#[test]
-fn a_word_delete_stops_at_a_slash() {
-    let mut app = composing("/settings/sub/");
-    chord(&mut app, KeyCode::Backspace, KeyModifiers::CONTROL);
-    assert_eq!(composer(&app), "/settings/");
-    chord(&mut app, KeyCode::Backspace, KeyModifiers::ALT);
-    assert_eq!(composer(&app), "/");
 }
 
 const FOX: &str = "The quick brown fox jumps over the lazy dog and keeps running far away";
@@ -1100,10 +1099,13 @@ fn a_mark_one_past_the_bottom_lands_a_quarter_down_the_window() {
 }
 
 #[test]
-fn ctrl_end_marks_the_last_message_and_pins_the_window() {
+fn ctrl_home_and_ctrl_end_do_nothing_in_the_transcript() {
     let mut app = near_the_top();
-    chord(&mut app, KeyCode::End, KeyModifiers::CONTROL);
-    assert_eq!((shown_chat(&app).marked(), shown_transcript(&app).pinned), (Some(29), true));
+    for code in [KeyCode::End, KeyCode::Home] {
+        chord(&mut app, code, KeyModifiers::CONTROL);
+        let place = (shown_chat(&app).marked(), shown_transcript(&app).top, shown_transcript(&app).pinned);
+        assert_eq!(place, (Some(2), 0, false), "{code:?}");
+    }
 }
 
 #[test]
@@ -1186,26 +1188,27 @@ fn home_extends_a_range_to_the_first_message_and_shift_with_a_paging_key_is_unbo
 
 fn back_on_the_anchor() -> App {
     let mut app = ranged_from_twenty();
-    press(&mut app, &[KeyCode::Home]);
-    chord(&mut app, KeyCode::End, KeyModifiers::CONTROL);
+    press(&mut app, &[KeyCode::Home, KeyCode::End]);
     app
 }
 
 #[test]
-fn ctrl_end_moves_a_range_back_onto_its_anchor_a_range_of_one() {
+fn end_moves_a_range_back_onto_its_anchor_a_range_of_one() {
     let app = back_on_the_anchor();
     let bottom = first_row(&app, 29) + 2 - usize::from(app.layout.transcript);
     assert_eq!(range_place(&app), (Some((29, 29)), bottom));
 }
 
 #[test]
-fn a_range_of_one_acts_as_the_mark_and_while_editing_paging_only_scrolls() {
+fn a_range_of_one_acts_as_the_mark_and_while_editing_page_up_only_scrolls_and_ctrl_home_does_nothing() {
     let mut app = back_on_the_anchor();
     press(&mut app, &[KeyCode::Char('e')]);
     assert!(shown_chat(&app).edit.is_some());
+    draw(&mut app, 80, 24);
+    let top = shown_transcript(&app).top - usize::from(app.layout.visible());
     press(&mut app, &[KeyCode::PageUp]);
     chord(&mut app, KeyCode::Home, KeyModifiers::CONTROL);
-    assert_eq!(range_place(&app), (Some((29, 29)), 0));
+    assert_eq!(range_place(&app), (Some((29, 29)), top));
     type_text(&mut app, "!");
     assert!(rows(&draw(&mut app, 80, 24)).iter().any(|row| row.contains("message 29!")));
 }
@@ -1729,8 +1732,7 @@ fn a_message_popup_near_the_bottom_flips_above_and_draws_nothing_past_the_transc
 fn header_scrolled_off() -> App {
     let mut app = thirty_marked();
     draw(&mut app, 80, 24);
-    chord(&mut app, KeyCode::Home, KeyModifiers::CONTROL);
-    press(&mut app, &[KeyCode::Down]);
+    mark(&mut app, 1);
     let (session, look, visible) = app.session().expect("a chat is shown");
     let blocks = &session.transcript.blocks;
     let start = blocks.start(session.chat.block_at(blocks, 1).unwrap());
@@ -1775,6 +1777,38 @@ fn editing_first() -> App {
     press(&mut app, &[KeyCode::Char('e')]);
     type_text(&mut app, " edited");
     app
+}
+
+fn edit_text(app: &App) -> &str {
+    shown_chat(app).edit.as_ref().expect("an edit is open").field.text()
+}
+
+#[test]
+fn ctrl_z_undoes_in_a_messages_edit_field_and_ctrl_r_redoes() {
+    let mut app = editing_first();
+    ctrl(&mut app, 'z');
+    assert_eq!(edit_text(&app), "first ");
+    ctrl(&mut app, 'r');
+    assert_eq!(edit_text(&app), "first edited");
+}
+
+#[test]
+fn ctrl_c_copies_the_edit_fields_selection() {
+    let mut app = editing_first();
+    chord(&mut app, KeyCode::Left, KeyModifiers::CONTROL | KeyModifiers::SHIFT);
+    ctrl(&mut app, 'c');
+    assert_eq!((app.output.pop(), edit_text(&app)), (Some(clipboard::copy("edited")), "first edited"));
+}
+
+#[test]
+fn ctrl_x_cuts_the_edit_fields_selection_and_ctrl_v_pastes_into_it() {
+    let mut app = editing_first();
+    chord(&mut app, KeyCode::Left, KeyModifiers::CONTROL | KeyModifiers::SHIFT);
+    ctrl(&mut app, 'x');
+    assert_eq!((app.output.pop(), edit_text(&app)), (Some(clipboard::copy("edited")), "first "));
+    app.read_clipboard = Box::new(|| Ok("again".to_owned()));
+    ctrl(&mut app, 'v');
+    assert_eq!((edit_text(&app), composer(&app), app.focus), ("first again", "", Focus::Transcript));
 }
 
 #[test]
@@ -2971,7 +3005,8 @@ fn a_match_or_mark_over_an_estimated_tail_stays_in_the_window() {
     find(&mut app, "名前");
     let buffer = draw(&mut app, 100, 24);
     assert!(row(&buffer, 0).contains("名前"), "the match's row at the top:\n{}", rows(&buffer).join("\n"));
-    chord(&mut app, KeyCode::Home, KeyModifiers::CONTROL);
+    mark(&mut app, 0);
+    press(&mut app, &[KeyCode::Home]);
     app.ui.show_message_indices = false;
     draw(&mut app, 100, 24);
     app.ui.show_message_indices = true;
@@ -3586,7 +3621,7 @@ fn deleting_the_last_card_on_top_puts_the_previous_one_there() {
 #[test]
 fn a_pinned_window_holds_as_the_tail_grows() {
     let (mut app, events, id) = anchored();
-    chord(&mut app, KeyCode::End, KeyModifiers::CONTROL);
+    press(&mut app, &[KeyCode::End]);
     draw(&mut app, 80, 24);
     let added = add_model_turn(&app, &id, &tall("Newest"), "");
     events.send(turn_event!(Append, &id, added)).unwrap();
@@ -3596,8 +3631,8 @@ fn a_pinned_window_holds_as_the_tail_grows() {
 }
 
 #[test]
-fn a_wheel_turn_in_the_frame_of_ctrl_end_scrolls_up_from_the_end() {
-    let end = Event::Key(KeyEvent::new(KeyCode::End, KeyModifiers::CONTROL));
+fn a_wheel_turn_in_the_frame_of_end_scrolls_up_from_the_end() {
+    let end = Event::Key(key(KeyCode::End));
     let inputs = |_| vec![end.clone(), turn(MouseEventKind::ScrollUp, 5, 5)];
     let [apart, within] = apart_and_within_a_frame(|| anchored().0, (80, 24), inputs);
     assert_eq!(within, apart);

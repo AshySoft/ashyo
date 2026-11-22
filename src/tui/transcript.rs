@@ -237,8 +237,8 @@ impl Session {
         if chat.live.is_some() {
             return None;
         }
-        let edit =
-            chat.edit.as_ref().map(|edit| (edit.editor.changed(), edit.editor.cursor(), edit.editor.selection()));
+        let edit = chat.edit.as_ref().map(|edit| &edit.field.editor);
+        let edit = edit.map(|field| (field.changed(), field.cursor(), field.selection()));
         Some(Shown {
             revised: chat.revised(),
             edit,
@@ -564,21 +564,7 @@ impl App {
         session.follow(&look, visible);
     }
 
-    pub fn jump_end(&mut self, first: bool) {
-        let Some(chat) = self.chat_mut() else {
-            return;
-        };
-        match (chat.anchor, &chat.edit) {
-            (Some(_), None) => return self.extend_to(first),
-            (None, _) if chat.mark.is_some() => {
-                chat.mark = chat.turns.len().checked_sub(1).map(|last| if first { 0 } else { last });
-            }
-            _ => {}
-        }
-        self.scroll_end(first);
-    }
-
-    fn scroll_end(&mut self, top: bool) {
+    pub fn scroll_end(&mut self, top: bool) {
         if top {
             if let Some((session, look, visible)) = self.session() {
                 session.place_window(0, &look, visible);
@@ -741,7 +727,7 @@ impl App {
         let Some(edit) = &mut chat.edit else {
             return false;
         };
-        edit.editor.set_width(width.max(1));
+        edit.field.editor.set_width(width.max(1));
         match chat.edit_key(*key) {
             Some(command) => {
                 transcript.follow = true;

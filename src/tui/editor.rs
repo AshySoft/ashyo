@@ -30,6 +30,7 @@ pub struct Editor {
     text: String,
     cursor: usize,
     anchor: Option<usize>,
+    ends: bool,
     width: Option<usize>,
     changed: u64,
     laid: RefCell<Vec<Laid>>,
@@ -85,14 +86,14 @@ impl Editor {
     }
 
     pub fn take(&mut self) -> String {
-        self.cursor = 0;
+        self.put(0);
         self.anchor = None;
         self.changed = change();
         std::mem::take(&mut self.text)
     }
 
     pub fn set(&mut self, text: String, cursor: usize) {
-        self.cursor = cursor.min(text.len());
+        self.put(cursor.min(text.len()));
         self.text = text;
         self.anchor = None;
         self.changed = change();
@@ -100,7 +101,7 @@ impl Editor {
 
     pub fn splice(&mut self, range: Range<usize>, with: &str, cursor: usize) {
         self.text.replace_range(range, with);
-        self.cursor = cursor;
+        self.put(cursor);
         self.anchor = None;
         self.changed = change();
     }
@@ -127,7 +128,7 @@ impl Editor {
             return false;
         };
         self.text.replace_range(range.clone(), "");
-        self.cursor = range.start;
+        self.put(range.start);
         self.anchor = None;
         self.changed = change();
         true
@@ -136,21 +137,14 @@ impl Editor {
     pub fn insert_str(&mut self, text: &str) {
         self.delete_selection();
         self.text.insert_str(self.cursor, text);
-        self.cursor += text.len();
+        self.put(self.cursor + text.len());
         self.anchor = None;
         self.changed = change();
     }
 
-    pub fn begin_selection(&mut self, at: usize) {
-        self.cursor = at.min(self.text.len());
+    pub fn begin_selection(&mut self, at: (usize, bool)) {
+        self.go(at, false);
         self.anchor = Some(self.cursor);
-    }
-
-    pub fn extend_selection(&mut self, at: usize) {
-        if self.anchor.is_none() {
-            self.anchor = Some(self.cursor);
-        }
-        self.cursor = at.min(self.text.len());
     }
 
     fn previous_boundary(&self, at: usize) -> usize {
@@ -201,9 +195,11 @@ impl Editor {
         self.laid(width, <[Range<usize>]>::len)
     }
 
-    pub fn place(&self, width: usize, at: usize) -> (usize, usize) {
+    pub fn place(&self, width: usize) -> (usize, usize) {
+        let at = self.cursor;
         let (row, range) = self.laid(width, |rows| {
             let row = rows.partition_point(|range| range.start <= at).saturating_sub(1);
+            let row = row - usize::from(self.ends && row > 0 && rows[row - 1].end == at);
             (row, rows[row].clone())
         });
         let end = at.clamp(range.start, range.end);
@@ -211,41 +207,42 @@ impl Editor {
     }
 
     pub fn cursor_row(&self, width: usize) -> usize {
-        self.place(width, self.cursor).0
+        self.place(width).0
     }
 
-    pub fn position(&self, width: usize, row: usize, column: usize) -> usize {
+    pub fn position(&self, width: usize, row: usize, column: usize) -> (usize, bool) {
         let Some(range) = self.laid(width, |rows| rows.get(row).cloned()) else {
-            return self.text.len();
+            return (self.text.len(), false);
         };
-        range.start + fitting(&self.text[range], column)
+        let at = range.start + fitting(&self.text[range.clone()], column);
+        (at, at == range.end)
     }
 
-    pub fn vertical(&self, down: bool, step: usize) -> usize {
+    pub fn vertical(&self, down: bool, step: usize) -> (usize, bool) {
         let width = self.width.unwrap_or(usize::MAX);
-        let (row, column) = self.place(width, self.cursor);
+        let (row, column) = self.place(width);
         let rows = self.rows(width);
         match (down, row) {
-            (false, 0) => 0,
+            (false, 0) => (0, false),
             (false, row) => self.position(width, row.saturating_sub(step), column),
-            (true, row) if row + 1 >= rows => self.text.len(),
+            (true, row) if row + 1 >= rows => (self.text.len(), false),
             (true, row) => self.position(width, (row + step).min(rows - 1), column),
         }
     }
 
-    pub fn line_bounds(&self) -> (usize, usize) {
-        let start = self.text[..self.cursor].rfind('\n').map_or(0, |i| i + 1);
-        let end = self.text[self.cursor..].find('\n').map_or(self.text.len(), |i| self.cursor + i);
-        (start, end)
+    fn put(&mut self, at: usize) {
+        self.cursor = at;
+        self.ends = false;
     }
 
-    pub fn go(&mut self, to: usize, select: bool) {
+    pub fn go(&mut self, (to, ends): (usize, bool), select: bool) {
         if select {
             self.anchor.get_or_insert(self.cursor);
         } else {
             self.anchor = None;
         }
         self.cursor = to;
+        self.ends = ends;
     }
 
     fn delete_to(&mut self, to: usize) {
@@ -254,7 +251,7 @@ impl Editor {
         }
         let range = self.cursor.min(to)..self.cursor.max(to);
         self.text.replace_range(range.clone(), "");
-        self.cursor = range.start;
+        self.put(range.start);
         self.anchor = None;
         self.changed = change();
     }
@@ -264,53 +261,13 @@ impl Editor {
         (range.start, &self.text[range.end..])
     }
 
-    pub fn handle_key(&mut self, key: KeyEvent) -> Option<EditKind> {
-        let control = key.modifiers.contains(KeyModifiers::CONTROL);
-        let alt = key.modifiers.contains(KeyModifiers::ALT);
-        let shift = key.modifiers.contains(KeyModifiers::SHIFT);
-        let word = control || alt;
-        if let Some(c) = inserted(&key) {
-            self.insert_str(c.encode_utf8(&mut [0; 4]));
-            return Some(if space(c) { EditKind::Space } else { EditKind::Word });
-        }
-        match key.code {
-            KeyCode::Char('a') if control && !alt && !shift => {
-                self.anchor = Some(0);
-                self.cursor = self.text.len();
-            }
-            KeyCode::Backspace => {
-                let to = if word { self.word_backward(self.cursor) } else { self.previous_boundary(self.cursor) };
-                self.delete_to(to);
-                return Some(EditKind::Delete);
-            }
-            KeyCode::Delete => {
-                let to = if word { self.word_forward(self.cursor) } else { self.next_boundary(self.cursor) };
-                self.delete_to(to);
-                return Some(EditKind::Delete);
-            }
-            KeyCode::Left => {
-                let to = if word { self.word_backward(self.cursor) } else { self.previous_boundary(self.cursor) };
-                self.go(to, shift);
-            }
-            KeyCode::Right => {
-                let to = if word { self.word_forward(self.cursor) } else { self.next_boundary(self.cursor) };
-                self.go(to, shift);
-            }
-            KeyCode::Up if !word => self.go(self.vertical(false, 1), shift),
-            KeyCode::Down if !word => self.go(self.vertical(true, 1), shift),
-            KeyCode::Home if !word && !shift => self.go(self.line_bounds().0, false),
-            KeyCode::End if !word && !shift => self.go(self.line_bounds().1, false),
-            _ => return None,
-        }
-        Some(EditKind::Other)
-    }
-
     pub fn masked(&self) -> Editor {
         let bullets = |at: usize| self.text[..at].chars().count() * '•'.len_utf8();
         Editor {
             text: "•".repeat(self.text.chars().count()),
             cursor: bullets(self.cursor),
             anchor: self.anchor.map(bullets),
+            ends: self.ends,
             width: self.width,
             ..Editor::default()
         }
@@ -320,10 +277,11 @@ impl Editor {
         let selection = self.selection().unwrap_or(0..0);
         let reversed = Style::new().add_modifier(Modifier::REVERSED);
         let selected = Style::new().bg(P.selection);
+        let shared = self.shared();
         let mut spans: Vec<Span<'static>> = Vec::new();
         for (cluster, _) in clusters(&self.text[range.clone()]) {
             let at = range.start + cluster.start;
-            let style = if cursor && at == self.cursor {
+            let style = if cursor && at == self.cursor && !(shared && self.ends) {
                 reversed
             } else if selection.contains(&at) {
                 selected
@@ -335,19 +293,67 @@ impl Editor {
                 style,
             ));
         }
-        if cursor && self.cursor == range.end && !self.cursor_starts_next(range.end) {
+        if cursor && self.cursor == range.end && (self.ends || !shared) {
             spans.push(Span::styled(" ", reversed));
         }
         Line::from(spans)
     }
 
-    fn cursor_starts_next(&self, at: usize) -> bool {
-        let Some(width) = self.width else {
+    fn shared(&self) -> bool {
+        let (Some(width), at) = (self.width, self.cursor) else {
             return false;
         };
         self.laid(width, |rows| {
             let next = rows.partition_point(|range| range.start < at);
             next > 0 && rows.get(next).is_some_and(|range| range.start == at) && rows[next - 1].end == at
         })
+    }
+}
+
+pub trait Editing {
+    fn handle_key(&mut self, key: KeyEvent) -> Option<EditKind>;
+}
+
+impl Editing for Editor {
+    fn handle_key(&mut self, key: KeyEvent) -> Option<EditKind> {
+        let control = key.modifiers.contains(KeyModifiers::CONTROL);
+        let alt = key.modifiers.contains(KeyModifiers::ALT);
+        let shift = key.modifiers.contains(KeyModifiers::SHIFT);
+        let word = control || alt;
+        let width = self.width.unwrap_or(usize::MAX);
+        if let Some(c) = inserted(&key) {
+            self.insert_str(c.encode_utf8(&mut [0; 4]));
+            return Some(if space(c) { EditKind::Space } else { EditKind::Word });
+        }
+        match key.code {
+            KeyCode::Char('a') if control && !alt && !shift => {
+                self.anchor = Some(0);
+                self.put(self.text.len());
+            }
+            KeyCode::Backspace if !control => {
+                let to = if alt { self.word_backward(self.cursor) } else { self.previous_boundary(self.cursor) };
+                self.delete_to(to);
+                return Some(EditKind::Delete);
+            }
+            KeyCode::Delete => {
+                let to = if word { self.word_forward(self.cursor) } else { self.next_boundary(self.cursor) };
+                self.delete_to(to);
+                return Some(EditKind::Delete);
+            }
+            KeyCode::Left => {
+                let to = if word { self.word_backward(self.cursor) } else { self.previous_boundary(self.cursor) };
+                self.go((to, false), shift);
+            }
+            KeyCode::Right => {
+                let to = if word { self.word_forward(self.cursor) } else { self.next_boundary(self.cursor) };
+                self.go((to, false), shift);
+            }
+            KeyCode::Up if !word => self.go(self.vertical(false, 1), shift),
+            KeyCode::Down if !word => self.go(self.vertical(true, 1), shift),
+            KeyCode::Home if !word => self.go(self.position(width, self.place(width).0, 0), shift),
+            KeyCode::End if !word => self.go(self.position(width, self.place(width).0, usize::MAX), shift),
+            _ => return None,
+        }
+        Some(EditKind::Other)
     }
 }

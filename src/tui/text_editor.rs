@@ -3,7 +3,7 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::{Position, Rect};
 
 use super::composer::Composer;
-use super::editor::{EditKind, Editor, line_breaks};
+use super::editor::{EditKind, Editing, line_breaks};
 use super::popup::{Outcome, Popup, draw_field};
 use super::scroll::moved;
 use super::settings::UNSAVED_CHANGES;
@@ -41,12 +41,10 @@ pub struct TextEditor {
 
 impl TextEditor {
     pub fn new(title: String, key: Option<&'static str>, text: String) -> TextEditor {
-        let mut composer = Composer::default();
-        composer.editor = Editor::new(text.clone());
         TextEditor {
             title,
             key,
-            composer,
+            composer: Composer::new(text.clone()),
             original: text,
             asking: None,
             offset: 0,
@@ -100,12 +98,8 @@ impl TextEditor {
                 }
             };
         }
-        let chord = key.modifiers == KeyModifiers::CONTROL;
-        let control = key.modifiers.contains(KeyModifiers::CONTROL);
-        let alt = key.modifiers.contains(KeyModifiers::ALT);
-        let shift = key.modifiers.contains(KeyModifiers::SHIFT);
         match key.code {
-            KeyCode::Char('s') if chord => return Typed::Save,
+            KeyCode::Char('s') if key.modifiers == KeyModifiers::CONTROL => return Typed::Save,
             KeyCode::Esc if key.modifiers.is_empty() => {
                 if self.text() == self.original {
                     return Typed::Close;
@@ -116,25 +110,10 @@ impl TextEditor {
             KeyCode::Enter if key.modifiers.is_empty() => {
                 self.composer.edit(EditKind::Space, |editor| editor.insert_str("\n"));
             }
-            KeyCode::Home | KeyCode::End if !alt => {
-                let editor = &self.composer.editor;
-                let (start, end) = editor.line_bounds();
-                let to = match (key.code == KeyCode::Home, control) {
-                    (true, true) => 0,
-                    (false, true) => editor.text().len(),
-                    (true, false) => start,
-                    (false, false) => end,
-                };
-                self.composer.edit(EditKind::Other, |editor| editor.go(to, shift));
+            KeyCode::PageUp | KeyCode::PageDown if (key.modifiers - KeyModifiers::SHIFT).is_empty() => {
+                self.page(key.code == KeyCode::PageDown, key.modifiers == KeyModifiers::SHIFT, visible);
             }
-            KeyCode::PageUp | KeyCode::PageDown if !control && !alt => {
-                self.page(key.code == KeyCode::PageDown, shift, visible);
-            }
-            _ => {
-                if !self.composer.step_key(&key) {
-                    self.composer.handle_key(key);
-                }
-            }
+            _ => _ = self.composer.handle_key(key),
         }
         Typed::None
     }
@@ -147,7 +126,7 @@ impl TextEditor {
         self.composer.edit(EditKind::Other, |editor| editor.go(to, select));
     }
 
-    fn byte_at(&self, x: u16, y: u16) -> usize {
+    fn byte_at(&self, x: u16, y: u16) -> (usize, bool) {
         let row = self.offset + usize::from(y.saturating_sub(self.area.y));
         let column = usize::from(x.saturating_sub(self.area.x));
         self.composer.editor.position(self.columns, row, column)
@@ -165,7 +144,7 @@ impl TextEditor {
     pub fn drag(&mut self, x: u16, y: u16) {
         if self.asking.is_none() {
             let at = self.byte_at(x, y);
-            self.composer.edit(EditKind::Other, |editor| editor.extend_selection(at));
+            self.composer.edit(EditKind::Other, |editor| editor.go(at, true));
         }
     }
 

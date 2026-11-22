@@ -18,7 +18,8 @@ use ratatui::text::{Line, Span};
 use uuid::Uuid;
 
 use super::app::{Action, Command, Generate, Live};
-use super::editor::{Editor, copying};
+use super::composer::Composer;
+use super::editor::{Editing, copying};
 use super::format::{self, fitting, wrap_ranges};
 use super::markdown::{self, Changed, Fenced, Flags, Rendering};
 use super::theme::{P, bold, dim, fg};
@@ -177,7 +178,7 @@ impl Rows {
     }
 
     fn field(&mut self, edit: &Edit, width: usize, cursor: bool) {
-        let editor = &edit.editor;
+        let editor = &edit.field.editor;
         let columns = width.max(1);
         let at = editor.cursor_row(columns);
         for (row, range) in editor.layout(columns).into_iter().enumerate() {
@@ -1004,7 +1005,7 @@ fn same(old: &TurnView, new: &TurnView) -> bool {
 }
 
 fn field_height(edit: &Edit, width: usize) -> usize {
-    edit.editor.layout(width.max(1)).len() + 1
+    edit.field.editor.layout(width.max(1)).len() + 1
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -1018,7 +1019,7 @@ pub struct Status {
 pub struct Edit {
     pub turn: Uuid,
     pub message: Uuid,
-    pub editor: Editor,
+    pub field: Composer,
 }
 
 #[derive(Default)]
@@ -1462,8 +1463,8 @@ impl Chat {
             return false;
         };
         let turn = &self.turns[at];
-        let editor = Editor::new(turn.active().content.to_string());
-        self.edit = Some(Edit { turn: turn.id, message: turn.active().id, editor });
+        let field = Composer::new(turn.active().content.to_string());
+        self.edit = Some(Edit { turn: turn.id, message: turn.active().id, field });
         true
     }
 
@@ -1472,7 +1473,7 @@ impl Chat {
         let plain = key.modifiers.is_empty();
         match key.code {
             KeyCode::Enter if plain => {
-                let text = edit.editor.text().to_owned();
+                let text = edit.field.text().to_owned();
                 Some(Command::Do(Action::EditMessage(edit.turn, edit.message, text)))
             }
             KeyCode::Esc if plain => {
@@ -1481,7 +1482,7 @@ impl Chat {
             }
             KeyCode::Tab | KeyCode::BackTab => Some(Command::None),
             _ if copying(&key) => Some(Command::None),
-            _ => edit.editor.handle_key(key).map(|_| Command::None),
+            _ => edit.field.handle_key(key).map(|_| Command::None),
         }
     }
 

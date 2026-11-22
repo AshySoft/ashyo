@@ -75,7 +75,7 @@ fn the_editor_steps_over_and_deletes_a_cluster_whole() {
     for code in [KeyCode::Home, KeyCode::Right, KeyCode::Right] {
         editor.handle_key(key(code));
     }
-    assert_eq!((editor.cursor(), editor.place(80, editor.cursor())), (1 + heart.len(), (0, 3)));
+    assert_eq!((editor.cursor(), editor.place(80)), (1 + heart.len(), (0, 3)));
     editor.handle_key(key(KeyCode::Backspace));
     assert_eq!((editor.text(), editor.cursor()), ("ab", 1));
     let mut editor = Editor::new(format!("a{heart}b"));
@@ -86,12 +86,44 @@ fn the_editor_steps_over_and_deletes_a_cluster_whole() {
 }
 
 #[test]
+fn home_and_end_go_to_the_ends_of_the_wrapped_row_and_shift_selects_to_them() {
+    let mut editor = Editor::new("one two three");
+    editor.set_width(8);
+    editor.handle_key(key(KeyCode::Home));
+    assert_eq!(editor.cursor(), "one two ".len());
+    editor.handle_key(KeyEvent::new(KeyCode::End, KeyModifiers::SHIFT));
+    assert_eq!(editor.selected_text(), Some("three"));
+}
+
+#[test]
+fn end_on_a_row_broken_inside_a_word_ends_that_row_and_down_keeps_to_the_rows_end() {
+    let mut editor = Editor::new("abcdefghij");
+    editor.set_width(4);
+    for code in [KeyCode::Up, KeyCode::Up, KeyCode::End] {
+        editor.handle_key(key(code));
+    }
+    let drawn = editor.row(0..4, true).to_string();
+    assert_eq!((editor.cursor(), editor.cursor_row(4), drawn), (4, 0, "abcd ".to_owned()), "the cursor past the d");
+    editor.handle_key(key(KeyCode::Down));
+    assert_eq!((editor.cursor(), editor.cursor_row(4)), (8, 1));
+}
+
+#[test]
+fn alt_backspace_deletes_back_to_the_whitespace_through_a_slash_and_ctrl_backspace_does_nothing() {
+    let mut editor = Editor::new("say /lore/books");
+    let ctrl_backspace = KeyEvent::new(KeyCode::Backspace, KeyModifiers::CONTROL);
+    assert_eq!((editor.handle_key(ctrl_backspace), editor.text()), (None, "say /lore/books"));
+    editor.handle_key(KeyEvent::new(KeyCode::Backspace, KeyModifiers::ALT));
+    assert_eq!(editor.text(), "say ");
+}
+
+#[test]
 fn a_key_that_edits_nothing_ends_the_undo_step_even_if_the_cursor_stays() {
     let mut composer = Composer::default();
     composer.handle_key(key(KeyCode::Char('a')));
     composer.handle_key(KeyEvent::new(KeyCode::Char('a'), KeyModifiers::CONTROL));
     composer.handle_key(key(KeyCode::Char('x')));
-    composer.step_key(&KeyEvent::new(KeyCode::Char('z'), KeyModifiers::CONTROL));
+    composer.handle_key(KeyEvent::new(KeyCode::Char('z'), KeyModifiers::CONTROL));
     assert_eq!(composer.text(), "a", "a select-all at the end");
 }
 
@@ -104,23 +136,23 @@ fn the_composer_undoes_every_step_back_to_its_first_without_splitting_a_characte
         composer.handle_key(key(KeyCode::Char(c)));
     }
     composer.handle_key(key(KeyCode::Home));
-    composer.step_key(&undo);
+    composer.handle_key(undo);
     assert_eq!(composer.editor.cursor(), 1198, "undo puts the cursor where the step began");
     for _ in 1..600 {
-        composer.step_key(&undo);
+        composer.handle_key(undo);
     }
     assert_eq!(composer.text(), "", "six hundred steps undo back to the first");
     for _ in 0..600 {
-        composer.step_key(&redo);
+        composer.handle_key(redo);
     }
     assert_eq!((composer.text().len(), composer.editor.cursor()), (1200, 1200), "redo to where the last step ended");
     for (typed, why) in [('è', "a first byte in common"), ('©', "a last byte in common")] {
         composer.replace("é".to_owned());
         composer.handle_key(KeyEvent::new(KeyCode::Char('a'), KeyModifiers::CONTROL));
         composer.handle_key(key(KeyCode::Char(typed)));
-        composer.step_key(&undo);
+        composer.handle_key(undo);
         assert_eq!(composer.text(), "é", "{why}");
-        composer.step_key(&redo);
+        composer.handle_key(redo);
         assert_eq!(composer.text(), typed.to_string(), "{why}");
     }
 }
@@ -232,6 +264,16 @@ fn the_arrows_move_the_pickers_rows_and_leave_its_search() {
 #[test]
 fn the_arrows_move_a_settings_lists_rows_and_leave_its_search() {
     assert_the_arrows_move_the_rows_and_leave_the_search(&mut searched_model_list(), "model");
+}
+
+#[test]
+fn a_scroll_key_held_with_ctrl_moves_nothing_in_a_box() {
+    let mut app = searched_picker();
+    let before = place(&mut app);
+    for code in [KeyCode::PageDown, KeyCode::End, KeyCode::Down] {
+        chord(&mut app, code, KeyModifiers::CONTROL);
+    }
+    assert_eq!(place(&mut app), before);
 }
 
 #[test]
@@ -357,14 +399,28 @@ fn the_wheel_does_nothing_over_the_search_line_the_notice_line_the_blank_rows_or
     assert_eq!((shown_transcript(&app).top, layout.refusal), (top, 1));
 }
 
-#[test]
-fn the_wheel_over_the_composers_band_scrolls_it_and_not_the_transcript() {
+fn overflowing_draft() -> App {
     let (mut app, _) = scrolled_transcript();
     for n in 0..14 {
         type_text(&mut app, &format!("line {n}"));
         chord(&mut app, KeyCode::Enter, KeyModifiers::SHIFT);
     }
     draw(&mut app, 80, 24);
+    app
+}
+
+#[test]
+fn page_up_in_an_overflowing_composer_scrolls_the_transcript_and_leaves_the_draft() {
+    let mut app = overflowing_draft();
+    let top = shown_transcript(&app).top - usize::from(app.layout.visible());
+    press(&mut app, &[KeyCode::PageUp]);
+    draw(&mut app, 80, 24);
+    assert_eq!((app.composer_offset, shown_transcript(&app).top), (9, top));
+}
+
+#[test]
+fn the_wheel_over_the_composers_band_scrolls_it_and_not_the_transcript() {
+    let mut app = overflowing_draft();
     let (top, bottom) = (app.layout.text_top(), shown_transcript(&app).top);
     assert_eq!(app.composer_offset, 9);
     mouse(&mut app, MouseEventKind::ScrollUp, 5, top - 2);

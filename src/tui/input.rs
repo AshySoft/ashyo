@@ -15,7 +15,8 @@ use super::commands::{
     UNHIDE, Unnumbered, lookup, message_numbers, number, sent_from,
 };
 use super::completion::Dock;
-use super::editor::{EditKind, copying, line_breaks};
+use super::composer::Composer;
+use super::editor::{EditKind, Editing, copying, line_breaks};
 use super::field::Target;
 use super::format::{self, clusters};
 use super::markdown::Fenced;
@@ -87,17 +88,6 @@ fn usage_hinted(name: &str) -> Failure {
     Failure::refusal(format!("usage: {name} {hint}"))
 }
 
-fn slash_segment(before: &str) -> Option<usize> {
-    let end = before.trim_end().len();
-    let start = before[..end].rfind(char::is_whitespace).map_or(0, |i| i + 1);
-    let word = &before[start..end];
-    if !word.starts_with('/') {
-        return None;
-    }
-    let word = word.strip_suffix('/').unwrap_or(word);
-    Some(start + word.rfind('/').map_or(0, |i| i + 1))
-}
-
 impl App {
     pub fn handle_input(&mut self, event: Event) {
         if let Event::FocusGained | Event::FocusLost = event {
@@ -152,6 +142,17 @@ impl App {
         if self.confirmation().is_some() {
             return self.confirmation_key(key);
         }
+        let chord = key.modifiers == KeyModifiers::CONTROL;
+        match key.code {
+            KeyCode::PageUp | KeyCode::PageDown if key.modifiers.is_empty() => {
+                return self.page(key.code == KeyCode::PageUp);
+            }
+            KeyCode::Home | KeyCode::End if chord && self.focus == Focus::Composer => {
+                return self.scroll_end(key.code == KeyCode::Home);
+            }
+            KeyCode::Home | KeyCode::End if chord => return,
+            _ => {}
+        }
         if self.focus == Focus::Transcript && self.edit_key(&key) {
             return;
         }
@@ -164,17 +165,10 @@ impl App {
         if key.code == KeyCode::Char('m') && key.modifiers == KeyModifiers::ALT {
             return self.request_model_picker();
         }
-        let chord = key.modifiers == KeyModifiers::CONTROL;
         match key.code {
             KeyCode::Up if chord => return self.step_focus(-1),
             KeyCode::Down if chord => return self.step_focus(1),
             KeyCode::Esc if key.modifiers.is_empty() => return self.escape(doubled),
-            KeyCode::PageUp | KeyCode::PageDown if key.modifiers.is_empty() => {
-                return self.page(key);
-            }
-            KeyCode::Home | KeyCode::End if chord => {
-                return self.jump_end(key.code == KeyCode::Home);
-            }
             _ => {}
         }
         match self.focus {
@@ -223,8 +217,19 @@ impl App {
     pub fn selected_text(&self) -> Option<&str> {
         match self.boxes.last() {
             Some(surface) => surface.text(),
+            None if self.focus == Focus::Transcript => self.chat()?.edit.as_ref()?.field.editor.selected_text(),
             None => self.composer.editor.selected_text(),
         }
+    }
+
+    fn field_mut(&mut self) -> &mut Composer {
+        if let Some(Session { chat, transcript, .. }) = &mut self.shown
+            && let Some(edit) = chat.edit.as_mut().filter(|_| self.focus == Focus::Transcript)
+        {
+            transcript.follow = true;
+            return &mut edit.field;
+        }
+        &mut self.composer
     }
 
     fn transcript_text(&self) -> String {
@@ -286,8 +291,9 @@ impl App {
         if let Some(surface) = self.boxes.last_mut() {
             surface.clear_selection();
         } else {
-            if let Some(session) = &mut self.shown {
-                session.selection = Selection::default();
+            if let Some(Session { chat, selection, .. }) = &mut self.shown {
+                *selection = Selection::default();
+                chat.edit.iter_mut().for_each(|edit| edit.field.editor.clear_selection());
             }
             self.composer.editor.clear_selection();
         }
@@ -308,7 +314,7 @@ impl App {
             self.clear_selection();
             return true;
         }
-        if copying(key) && (!self.boxes.is_empty() || self.focus == Focus::Composer) {
+        if copying(key) {
             self.copy();
             return true;
         }
@@ -318,24 +324,26 @@ impl App {
             self.copy_out(&text);
             return true;
         }
-        if control(key, 'x') && self.focus == Focus::Composer && self.boxes.is_empty() {
-            if let Some(text) = self.composer.editor.selected_text().map(str::to_owned) {
-                self.copy_out(&text);
-                self.composer.edit(EditKind::Other, |editor| {
-                    editor.delete_selection();
-                });
-                if let Some(session) = &mut self.shown {
-                    session.selection = Selection::default();
-                }
-                self.derive_dock();
-                return true;
+        if control(key, 'x') && self.boxes.is_empty() {
+            let text = self.selected_text().unwrap_or_default().to_owned();
+            self.copy_out(&text);
+            self.field_mut().edit(EditKind::Other, |editor| {
+                editor.delete_selection();
+            });
+            if let Some(session) = &mut self.shown {
+                session.selection = Selection::default();
             }
-            return false;
+            self.derive_dock();
+            return true;
         }
         false
     }
 
     fn box_key(&mut self, key: KeyEvent) {
+        let scrolling = [KeyCode::Up, KeyCode::Down, KeyCode::PageUp, KeyCode::PageDown, KeyCode::Home, KeyCode::End];
+        if key.modifiers.contains(KeyModifiers::CONTROL) && scrolling.contains(&key.code) {
+            return;
+        }
         let window = self.box_content();
         let command = self.boxes.last_mut().map_or(Command::None, |surface| surface.handle_key(key, window));
         self.run(command);
@@ -383,7 +391,7 @@ impl App {
 
     fn derive_dock(&mut self) {
         let inspector = self.chat().is_some_and(|chat| chat.inspector);
-        self.dock = Dock::derive(self.composer.text(), inspector);
+        self.dock = Dock::derive(self.composer.text(), inspector).filter(|_| self.focus == Focus::Composer);
     }
 
     fn request_model_picker(&mut self) {
@@ -461,9 +469,11 @@ impl App {
             return;
         }
         let text = line_breaks(text);
-        self.set_focus(Focus::Composer);
+        if self.focus != Focus::Transcript || self.chat().is_none_or(|chat| chat.edit.is_none()) {
+            self.set_focus(Focus::Composer);
+        }
         let before = self.composer.text().to_owned();
-        self.composer.edit(EditKind::Other, |editor| editor.insert_str(&text));
+        self.field_mut().edit(EditKind::Other, |editor| editor.insert_str(&text));
         if self.composer.text() != before {
             self.derive_dock();
         }
@@ -498,21 +508,14 @@ impl App {
         }
     }
 
-    fn page(&mut self, key: KeyEvent) {
-        let up = key.code == KeyCode::PageUp;
-        let rows = |visible: u16| {
-            let rows = visible.max(1) as isize;
-            if up { -rows } else { rows }
-        };
-        match self.focus {
-            Focus::Composer if self.composer_overflows() => {
-                self.scroll_composer(rows(self.layout.body));
-            }
-            Focus::Transcript if self.chat().is_some_and(|chat| chat.anchor.is_some() && chat.edit.is_none()) => {
-                self.page_mark(up);
-            }
-            _ => self.scroll_transcript(rows(self.layout.visible())),
+    fn page(&mut self, up: bool) {
+        if self.focus == Focus::Transcript
+            && self.chat().is_some_and(|chat| chat.anchor.is_some() && chat.edit.is_none())
+        {
+            return self.page_mark(up);
         }
+        let rows = self.layout.visible().max(1) as isize;
+        self.scroll_transcript(if up { -rows } else { rows });
     }
 
     fn scroll_transcript(&mut self, rows: isize) {
@@ -525,10 +528,6 @@ impl App {
         let visible = usize::from(self.layout.prompt_content);
         let total = self.prompt_lines().len();
         self.prompt_offset = moved(self.prompt_offset, rows, visible, total);
-    }
-
-    fn composer_overflows(&self) -> bool {
-        self.composer.editor.rows(self.transcript_width()) > usize::from(self.layout.body)
     }
 
     fn scroll_composer(&mut self, rows: isize) {
@@ -547,20 +546,8 @@ impl App {
         if let Some(command) = self.chat().and_then(|chat| chat.composer_key(key, self.composer.text())) {
             return self.run(command);
         }
-        let word_back = key.code == KeyCode::Backspace
-            && (key.modifiers == KeyModifiers::CONTROL || key.modifiers == KeyModifiers::ALT)
-            && self.composer.editor.selection().is_none();
-        let (before, cursor) = (self.composer.text().to_owned(), self.composer.editor.cursor());
-        let line = before[..cursor].rfind('\n').map_or(0, |i| i + 1);
-        if let Some(stop) = word_back.then(|| slash_segment(&before[line..cursor])).flatten() {
-            self.composer.edit(EditKind::Delete, |editor| {
-                editor.begin_selection(line + stop);
-                editor.extend_selection(cursor);
-                editor.delete_selection();
-            });
-        } else if !self.composer.step_key(&key) {
-            self.composer.handle_key(key);
-        }
+        let before = self.composer.text().to_owned();
+        self.composer.handle_key(key);
         if self.composer.text() != before {
             self.derive_dock();
         }
@@ -733,7 +720,7 @@ impl App {
         Some(End { key: blocks.list()[at].key, at, row, column })
     }
 
-    fn composer_byte(&self, x: u16, y: u16) -> usize {
+    fn composer_byte(&self, x: u16, y: u16) -> (usize, bool) {
         let row = self.composer_offset + usize::from(y.saturating_sub(self.layout.text_top()));
         let column = usize::from(x.saturating_sub(self.transcript_left()));
         self.composer.editor.position(self.transcript_width(), row, column)
@@ -781,7 +768,7 @@ impl App {
         match self.drag {
             Some(Drag::Composer) => {
                 let at = self.composer_byte(x, y);
-                self.composer.edit(EditKind::Other, |editor| editor.extend_selection(at));
+                self.composer.edit(EditKind::Other, |editor| editor.go(at, true));
             }
             Some(Drag::Transcript) => {
                 let bottom = self.layout.visible();

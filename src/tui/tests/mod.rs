@@ -39,7 +39,7 @@ use super::chat;
 use super::clipboard;
 use super::commands::{COMMANDS, Command as SlashCommand, Unnumbered, argument_hint, message_numbers, sent_from};
 use super::composer::Composer;
-use super::editor::Editor;
+use super::editor::{Editing, Editor};
 use super::field::{Field, Target};
 use super::format::{self, width, wrap};
 use super::frame::{BOTH_QUIT_QUESTION, EDIT_QUIT_QUESTION, Layout, QUIT_QUESTION};

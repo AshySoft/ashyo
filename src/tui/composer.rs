@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
-use super::editor::{EditKind, Editor};
+use super::editor::{EditKind, Editing, Editor};
 use super::scroll::moved;
 
 type State = (String, usize);
@@ -49,6 +49,10 @@ pub struct Composer {
 }
 
 impl Composer {
+    pub fn new(text: impl Into<String>) -> Composer {
+        Composer { editor: Editor::new(text), ..Composer::default() }
+    }
+
     pub fn text(&self) -> &str {
         self.editor.text()
     }
@@ -74,13 +78,6 @@ impl Composer {
         self.last = Some(kind);
     }
 
-    pub fn handle_key(&mut self, key: KeyEvent) {
-        let before = self.state();
-        if let Some(kind) = self.editor.handle_key(key) {
-            self.record(before, kind);
-        }
-    }
-
     pub fn edit(&mut self, kind: EditKind, edit: impl FnOnce(&mut Editor)) {
         let before = self.state();
         edit(&mut self.editor);
@@ -95,7 +92,7 @@ impl Composer {
             return offset;
         }
         let row = if rows > 0 { target + visible - 1 } else { target };
-        let (_, column) = editor.place(width, editor.cursor());
+        let (_, column) = editor.place(width);
         let at = editor.position(width, row.min(total - 1), column);
         self.edit(EditKind::Other, |editor| editor.go(at, false));
         target
@@ -113,13 +110,20 @@ impl Composer {
         let end = text.len();
         self.editor.set(text, end);
     }
+}
 
-    pub fn step_key(&mut self, key: &KeyEvent) -> bool {
+impl Editing for Composer {
+    fn handle_key(&mut self, key: KeyEvent) -> Option<EditKind> {
         let control = key.modifiers == KeyModifiers::CONTROL;
         let forward = match key.code {
             KeyCode::Char('r') if control => true,
             KeyCode::Char('z') if control => false,
-            _ => return false,
+            _ => {
+                let before = self.state();
+                let kind = self.editor.handle_key(key)?;
+                self.record(before, kind);
+                return Some(kind);
+            }
         };
         let (from, to) = if forward { (&mut self.redo, &mut self.undo) } else { (&mut self.undo, &mut self.redo) };
         if let Some(step) = from.pop() {
@@ -128,6 +132,6 @@ impl Composer {
             to.push(step);
             self.last = None;
         }
-        true
+        Some(EditKind::Other)
     }
 }

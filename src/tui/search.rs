@@ -5,7 +5,7 @@ use ratatui::text::{Line, Span};
 
 use super::editor::Editor;
 use super::format::{clusters, fitting, width};
-use super::popup::{ignored_by_line, paste_line};
+use super::popup::{line_key, paste_line};
 use super::theme::{P, fg};
 
 const GLASS: &str = "🔍 ";
@@ -51,7 +51,7 @@ impl Search {
     }
 
     pub fn edit(&mut self, key: KeyEvent) -> bool {
-        !ignored_by_line(&key) && self.field.handle_key(key).is_some()
+        line_key(&mut self.field, key)
     }
 
     pub fn listed(&self, visible: usize) -> usize {
