@@ -35,7 +35,6 @@ const QUIT_KEYS: &str = "  y: quit   n / esc: keep working";
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Layout {
     pub transcript: u16,
-    pub gap: u16,
     pub prompt: u16,
     pub prompt_content: u16,
     pub refusal: u16,
@@ -70,7 +69,7 @@ impl Layout {
     }
 
     pub fn prompt_top(&self) -> u16 {
-        self.transcript + self.gap
+        self.transcript
     }
 
     pub fn refusal_top(&self) -> u16 {
@@ -94,11 +93,9 @@ impl Layout {
     }
 }
 
-pub fn box_areas(screen: Rect, below: u16) -> (Rect, Rect, Rect) {
-    let w = screen.width;
-    let width = (w * 3 / 4).clamp(24, 24.max(w.saturating_sub(2)));
-    let x = w.saturating_sub(width) / 2;
-    let area = Rect::new(x + 1, 1, width.saturating_sub(2), below.saturating_sub(1)).intersection(screen);
+pub fn box_areas(screen: Rect) -> (Rect, Rect, Rect) {
+    let (width, height) = (screen.width * 3 / 4, screen.height * 3 / 4);
+    let area = Rect::new((screen.width - width) / 2, (screen.height - height) / 2, width, height);
     let content = Rect::new(area.x + 2, area.y + 1, area.width.saturating_sub(4), area.height.saturating_sub(2));
     let title = Rect { height: 1, ..content };
     let window = Rect { y: content.y + 2, height: content.height.saturating_sub(2), ..content };
@@ -130,13 +127,10 @@ fn footer_lines(footer: &Footer, window: Rect) -> Vec<Line<'static>> {
             rows.into_iter().map(|row| Line::styled(row, note.style)).collect()
         })
     };
-    let notice = wrap(&footer.notice, rows);
+    let notice = wrap(&footer.notice, NOTE_ROWS);
     let note = wrap(&footer.note, rows.saturating_sub(1 + FOOTER_CHROME + notice.len()));
-    let blank = (rows > notice.len() + 1).then(Line::default);
     let keys = Line::styled(truncate(&footer.keys, width), fg(P.muted));
-    let mut lines = [Vec::from_iter(blank), note, notice, vec![keys]].concat();
-    lines.truncate(rows);
-    lines
+    [vec![Line::default()], note, notice, vec![keys]].concat()
 }
 
 fn draw_footer(buffer: &mut Buffer, footer: &Footer, window: Rect) {
@@ -221,7 +215,7 @@ impl App {
     }
 
     pub fn box_areas(&self) -> (Rect, Rect, Rect) {
-        box_areas(self.frame_area(), self.layout.composer_top().saturating_sub(1))
+        box_areas(self.frame_area())
     }
 
     fn layout_with(&self, dock: usize) -> Layout {
@@ -230,12 +224,7 @@ impl App {
             (chrome, self.prompt_lines().len())
         });
         let (refused, composer) = (self.aside().is_some(), self.composer.editor.rows(self.transcript_width()));
-        let mut layout = Layout::new(self.size.1, prompt, refused, composer, dock);
-        if !self.boxes.is_empty() {
-            layout.gap = layout.body - 1;
-            layout.body = 1;
-        }
-        layout
+        Layout::new(self.size.1, prompt, refused, composer, dock)
     }
 
     pub fn lay_out(&mut self) {
@@ -426,16 +415,13 @@ impl App {
         if let Some(line) = self.aside() {
             buffer.set_line(left, self.layout.refusal_top(), &line, text);
         }
-        let band = Rect::new(left - 1, top - 1, text + 2, self.layout.body + 1);
+        let band = Rect::new(left - 1, top - 1, text + 2, self.layout.body + 2);
         buffer.set_style(band, Style::new().bg(P.shadow));
-        buffer.set_string(band.x, band.bottom(), "▀".repeat(band.width.into()), fg(P.shadow));
         let focused = self.focus == Focus::Composer;
         let (editor, width) = (&self.composer.editor, usize::from(text));
         let (total, cursor) = (editor.rows(width), editor.cursor_row(width));
         let offset = follow_row(self.composer_offset, cursor, body, total);
-        if self.boxes.is_empty() {
-            self.composer_offset = offset;
-        }
+        self.composer_offset = offset;
         let hint = (self.dock.is_none() && editor.cursor() == editor.text().len())
             .then(|| argument_hint(COMMANDS, editor.text()))
             .flatten();

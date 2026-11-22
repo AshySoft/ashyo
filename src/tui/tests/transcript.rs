@@ -9,11 +9,9 @@ fn an_empty_screen_is_the_transcript_over_a_blank_row_a_one_row_composer_band_an
     let layout = app.layout;
     assert_eq!((layout.transcript, layout.body, layout.dock, layout.status_top()), (18, 1, 0, 22));
     assert_eq!([18, 19, 20, 23].map(|y| row(&buffer, y)), [""; 4]);
-    let shade = [18, 19, 20, 21].map(|y| [1, 2, 77, 78].map(|x| (buffer[(x, y)].bg, buffer[(x, y)].symbol() == "▀")));
-    let band = [(P.base, false), (P.shadow, false), (P.shadow, false), (P.base, false)];
-    let half = [(P.base, false), (P.base, true), (P.base, true), (P.base, false)];
-    assert_eq!(shade, [[(P.base, false); 4], band, band, half], "a shadow row, the text and a half row under it");
-    assert_eq!(fg_at(&buffer, 2, 21), P.shadow);
+    let shade = [18, 19, 20, 21].map(|y| [1, 2, 77, 78].map(|x| buffer[(x, y)].bg));
+    let band = [P.base, P.shadow, P.shadow, P.base];
+    assert_eq!(shade, [[P.base; 4], band, band, band], "a shadow row, the text and a shadow row under it");
 }
 
 #[test]
@@ -50,18 +48,14 @@ fn the_composer_grows_to_12_rows_or_a_quarter_of_the_window_whichever_is_fewer()
 }
 
 #[test]
-fn a_box_sees_a_one_row_composer_and_the_draft_returns_as_it_stood() {
+fn a_box_leaves_the_composer_at_its_drafts_height_and_scrolled_where_it_stood() {
     let mut app = tall_composer();
     press(&mut app, &[KeyCode::Up; 12]);
     draw(&mut app, 80, 24);
     press(&mut app, &[KeyCode::Down; 2]);
     ctrl(&mut app, 's');
     draw(&mut app, 80, 24);
-    let (layout, area) = (app.layout, app.box_areas().0);
-    assert_eq!((layout.transcript, layout.body, area.height), (13, 1, 16));
-    press(&mut app, &[KeyCode::Esc]);
-    draw(&mut app, 80, 24);
-    assert_eq!((app.layout.body, app.composer_offset), (6, 3));
+    assert_eq!((app.layout.transcript, app.layout.body, app.composer_offset), (13, 6, 3));
 }
 
 #[test]
@@ -517,8 +511,8 @@ fn refused_connection() -> App {
 fn a_network_failure_under_a_box_shows_dimmed_above_the_composer_and_outlasts_its_keys_and_pastes_until_one_after() {
     let mut app = refused_connection();
     assert_eq!(note_row(&mut app), "min 1 · max 65535 · step 1");
-    let (buffer, text) = (draw(&mut app, 80, 24), "Connection refused.");
-    assert_eq!((row(&buffer, 17), fg_at(&buffer, 3, 17)), (format!("   {text}"), dim(P.error, P.text)));
+    let (buffer, text) = (draw(&mut app, 80, 49), "Connection refused.");
+    assert_eq!((row(&buffer, 42), fg_at(&buffer, 3, 42)), (format!("   {text}"), dim(P.error, P.text)));
     assert!(!row(&buffer, app.layout.status_top()).contains(text), "not on the status row");
     app.paste("5");
     press(&mut app, &[KeyCode::Esc, KeyCode::Esc]);

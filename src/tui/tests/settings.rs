@@ -74,17 +74,17 @@ fn a_first_start_opens_the_connection_defaults_over_the_picker_dimming_the_scree
     assert!(matches!(app.boxes[..], [Surface::Picker(_), Surface::Board(_)]));
     assert_eq!((settings_category(&mut app), settings(&mut app).chat_id.clone()), (Category::Connection, None));
     assert_eq!(base_of(&draw(&mut app, 120, 30)), dim(P.base, P.base));
-    assert_eq!(row(&draw(&mut app, 80, 13), 4).trim(), FIRST_RUN, "the hint keeps a one-row box's only row");
 }
 
 #[test]
 fn a_notice_takes_the_first_start_lines_place_in_the_footer_before_the_rows_note_and_the_content_until_the_next_key() {
     let mut app = first_start();
-    app.report(Report::Notice("Imported 1 message.".to_owned()));
-    assert_eq!(footer_rows(&mut app)[1..3], ["No saved presets.", "Imported 1 message."], "above the keys");
+    let wrapped = ["Imported 1 message from", "garden-tea-party-with-the-mad-hatter.jsonl."];
+    app.report(Report::Notice(wrapped.join(" ")));
+    assert_eq!(footer_rows(&mut app)[1..3], ["No saved presets.".to_owned(), wrapped.join(" ")], "above the keys");
     assert_eq!(app.aside(), None, "nothing on the notice line under the box");
-    assert_eq!(row(&draw(&mut app, 80, 16), 6).trim(), "Imported 1 message.", "the note's row");
-    assert_eq!(row(&draw(&mut app, 80, 14), 4).trim(), "Imported 1 message.", "the blank row and content give way");
+    let smallest = draw(&mut app, 80, 12);
+    assert_eq!([6, 7].map(|y| row(&smallest, y).trim().to_owned()), wrapped, "the note's row and the one under it");
     press(&mut app, &[KeyCode::F(5)]);
     assert_eq!(footer_rows(&mut app)[1..3], ["No saved presets.", FIRST_RUN]);
 }
@@ -119,15 +119,15 @@ fn a_narrow_settings_box_puts_its_divider_at_half_the_content() {
     let (mut app, _) = settings_box();
     let buffer = draw(&mut app, 36, 30);
     let (_, _, window) = app.box_areas();
-    assert_eq!((window.x..window.right()).find(|&x| buffer[(x, window.y)].symbol() == "│"), Some(window.x + 10));
+    assert_eq!((window.x..window.right()).find(|&x| buffer[(x, window.y)].symbol() == "│"), Some(window.x + 11));
 }
 
 #[test]
 fn the_highlighted_rows_note_sits_between_the_rule_and_the_keys() {
     let (mut app, _) = settings_box();
     let note = [
-        "Close a parked chat once it has been idle this many hours, freeing its memory. 0",
-        "keeps every chat open.",
+        "Close a parked chat once it has been idle this many hours, freeing its memory. 0 keeps",
+        "every chat open.",
         "← →: switch pane, esc: close",
     ];
     assert_eq!(footer_rows(&mut app)[1..], note);

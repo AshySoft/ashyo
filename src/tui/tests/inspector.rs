@@ -169,9 +169,9 @@ fn the_overviews_budget_rows_and_skipped_lore_rows_run_together() {
 #[test]
 fn an_overview_row_as_wide_as_the_box_stays_whole_and_a_wider_one_hangs_its_wrap() {
     let mut app = recorded("the prompt");
-    let exact = draw(&mut app, 55, 50);
+    let exact = draw(&mut app, 52, 50);
     assert_eq!(row_of(&exact, "Chat history (3):"), row_of(&exact, "1000 tokens (83%)"));
-    let narrow = draw(&mut app, 62, 51);
+    let narrow = draw(&mut app, 59, 58);
     for (first, next) in [
         ("  Lore (late) · Wyverns: Over the lore", "    budget (1920 tokens)"),
         ("  Evicted oldest-first to fit the", "    context budget."),
@@ -238,7 +238,7 @@ fn an_opened_lore_rows_trigger_line_wraps() {
     let mut app = breakdown();
     press(&mut app, &[KeyCode::Down, KeyCode::Down, KeyCode::Down, KeyCode::Enter]);
     assert_shows(&mut app, "Lore book “World” · Eviction: On overflow · Matched “rain”, rolled 23 of 30%");
-    let narrow = draw(&mut app, 80, 50);
+    let narrow = draw(&mut app, 78, 50);
     let trigger = row_of(&narrow, "   Lore book “World” · Eviction: On overflow ·");
     assert_eq!(row_of(&narrow, "   Matched “rain”, rolled 23 of 30%"), trigger + 1);
 }
@@ -247,20 +247,20 @@ fn an_opened_lore_rows_trigger_line_wraps() {
 fn a_wheel_turn_lands_on_the_breakdown_as_a_frame_after_the_inputs_before_it_leaving_the_highlight_for_up() {
     let mut app = breakdown();
     press(&mut app, &[KeyCode::Down, KeyCode::Down]);
-    draw(&mut app, 80, 16);
+    draw(&mut app, 80, 12);
     let window = app.box_content();
     press(&mut app, &[KeyCode::Down]);
     mouse(&mut app, MouseEventKind::ScrollUp, window.x, window.y);
-    draw(&mut app, 80, 16);
+    draw(&mut app, 80, 12);
     let at = |app: &mut App| (itemization(app).cursor, itemization(app).reader.offset);
-    assert_eq!(at(&mut app), (3, 7 - WHEEL_STEP as usize), "the wheel scrolls up from the last row Down showed");
+    assert_eq!(at(&mut app), (3, 6 - WHEEL_STEP as usize), "the wheel scrolls up from the last row Down showed");
     press(&mut app, &[KeyCode::Up]);
-    draw(&mut app, 80, 16);
-    assert_eq!(at(&mut app), (2, 6), "up moves it a row and scrolls it back into view");
+    draw(&mut app, 80, 12);
+    assert_eq!(at(&mut app), (2, 5), "up moves it a row and scrolls it back into view");
     mouse(&mut app, MouseEventKind::ScrollDown, window.x, window.y);
     mouse(&mut app, MouseEventKind::ScrollUp, window.x, window.y);
-    draw(&mut app, 80, 16);
-    assert_eq!(at(&mut app), (2, 7 - WHEEL_STEP as usize), "a turn up after one past the end starts from the end");
+    draw(&mut app, 80, 12);
+    assert_eq!(at(&mut app), (2, 6 - WHEEL_STEP as usize), "a turn up after one past the end starts from the end");
 }
 
 fn lowered() -> App {
@@ -373,7 +373,7 @@ fn a_breakdown_row_too_wide_for_its_box_cuts_its_title_and_keeps_its_count_whole
     let mut app = breakdown();
     let narrow = draw(&mut app, 36, 50);
     let (window, y) = (app.box_content(), row_of(&narrow, "»▶ "));
-    assert_eq!(cells(&narrow, y, window.x, window.right()), "»▶ Chat Me… 4 tokens ", "the cut, one space, the count");
+    assert_eq!(cells(&narrow, y, window.x, window.right()), "»▶ Chat Mess… 4 tokens ", "the cut, one space, the count");
     assert_eq!(narrow[(window.right() - 1, y)].bg, P.accent, "the count stops at the fill's pad");
 }
 

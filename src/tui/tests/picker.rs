@@ -10,53 +10,48 @@ fn boxed() -> (App, Buffer) {
 }
 
 #[test]
-fn a_box_sits_between_a_row_above_and_the_notice_row_filled_with_the_shadow() {
+fn a_box_is_three_quarters_of_the_window_centered_on_it_filled_with_the_shadow() {
     let (app, buffer) = boxed();
-    assert_eq!(app.box_areas().0, Rect::new(11, 1, 58, 16));
+    assert_eq!(app.box_areas().0, Rect::new(10, 3, 60, 18));
     let (shadow, dimmed) = (palette(ColorScheme::AshyoDark).shadow, Color::Rgb(5, 6, 7));
-    let shaded = [(10, 1), (11, 1), (68, 1), (11, 16), (69, 16)].map(|at| buffer[at].bg);
-    assert_eq!(shaded, [dimmed, shadow, shadow, shadow, dimmed], "the box's corners and the dimmed screen beside");
+    let shaded = [(9, 3), (10, 3), (69, 3), (10, 20), (69, 20), (70, 3)].map(|at| buffer[at].bg);
+    assert_eq!(
+        shaded,
+        [dimmed, shadow, shadow, shadow, shadow, dimmed],
+        "the box's corners and the dimmed screen beside"
+    );
 }
 
 #[test]
 fn a_box_pads_its_text_inside_its_shadow_and_meets_a_side_panel_with_no_column_cleared() {
     let (mut app, _) = boxed();
     let (_, title, window) = app.box_areas();
-    assert_eq!((title.x, title.y, window.y), (13, 2, 4));
+    assert_eq!((title.x, title.y, window.y), (12, 4, 6));
     let (wide, shadow) = (draw(&mut app, 240, 30), palette(ColorScheme::AshyoDark).shadow);
-    let edge = ([30, 31, 32].map(|x| wide[(x, 2)].bg), cells(&wide, 2, 30, 34));
+    let edge = ([29, 30, 31].map(|x| wide[(x, 5)].bg), cells(&wide, 5, 29, 33));
     assert_eq!(edge, ([dim(shadow, shadow), shadow, shadow], "   C".to_owned()), "the dimmed panel meets the box");
 }
 
 #[test]
 fn a_boxs_title_is_its_name_in_bold_over_a_blank_shadow_row() {
     let (_, buffer) = boxed();
-    assert_eq!(cells(&buffer, 2, 11, 69), format!("  Chats — Modified ↓{}", " ".repeat(38)));
-    assert!(buffer[(13, 2)].modifier.contains(Modifier::BOLD));
+    assert_eq!(cells(&buffer, 4, 10, 70), format!("  Chats — Modified ↓{}", " ".repeat(40)));
+    assert!(buffer[(12, 4)].modifier.contains(Modifier::BOLD));
     let shadow = palette(ColorScheme::AshyoDark).shadow;
-    assert!((11..69).all(|x| buffer[(x, 3)].symbol() == " " && buffer[(x, 3)].bg == shadow));
+    assert!((10..70).all(|x| buffer[(x, 5)].symbol() == " " && buffer[(x, 5)].bg == shadow));
 }
 
 #[test]
 fn a_boxs_footer_is_a_blank_shadow_row_over_its_keys_under_the_content() {
     let (app, buffer) = boxed();
     let (below, window) = (app.box_content().bottom(), app.box_areas().2);
-    assert!(row(&buffer, 4).contains("Chat "));
+    assert!(row(&buffer, 6).contains("Chat "));
     assert_eq!(below, window.bottom() - 2, "the footer's two rows end the window");
     assert_eq!(
         [cells(&buffer, below, window.x, window.right()), cells(&buffer, below + 1, window.x, window.right())],
-        [" ".repeat(54), format!("enter: open, alt+i: import, tab: actions, esc: close{}", " ".repeat(2))]
+        [" ".repeat(56), format!("enter: open, alt+i: import, tab: actions, esc: close{}", " ".repeat(4))]
     );
     assert_eq!((buffer[(window.x, below)].bg, fg_at(&buffer, window.x, below + 1)), (P.shadow, P.muted));
-}
-
-#[test]
-fn a_box_with_one_footer_row_shows_its_keys_there_with_no_blank_row() {
-    let (mut app, _) = boxed();
-    let buffer = draw(&mut app, 80, 13);
-    let window = app.box_areas().2;
-    let keys = "enter: open, alt+i: import, tab: actions, esc: close";
-    assert_eq!((window.height, cells(&buffer, window.y, window.x, window.right()).trim_end()), (1, keys));
 }
 
 #[test]
@@ -71,14 +66,14 @@ fn a_click_outside_a_box_does_nothing_and_the_box_owns_every_key() {
 #[test]
 fn a_wide_glyph_cut_by_a_boxs_edge_neither_covers_its_shadow_nor_leaves_a_bare_cell_past_it() {
     let (mut app, _events) = start();
-    draw(&mut app, 200, 30);
+    draw(&mut app, 198, 12);
     let (area, left) = (app.box_areas().0, app.transcript_left());
     let (opening, closing) = ("🙂 left".to_owned(), format!("{}🙂", "x".repeat(usize::from(area.right() - 1 - left))));
     chat_of(&mut app, &[User(&opening), User(&closing)]);
-    let shown = draw(&mut app, 200, 30);
+    let shown = draw(&mut app, 198, 12);
     let [first, last] = [&opening, &closing].map(|text| row_of(&shown, text));
     command(&mut app, "/chat");
-    let buffer = draw(&mut app, 200, 30);
+    let buffer = draw(&mut app, 198, 12);
     assert_eq!((buffer[(area.x, first)].bg, buffer[(area.right(), last)].bg), (P.shadow, dim(P.base, P.base)));
 }
 
@@ -168,8 +163,8 @@ fn the_models_replace_the_loading_line_narrowed_by_what_was_typed_on_the_current
         dialog_rows(&mut app),
         [
             "🔍 model",
-            " Model One                             262144 context",
-            "»Model Three •                           8192 context"
+            " Model One                               262144 context",
+            "»Model Three •                             8192 context"
         ]
     );
 }
@@ -692,7 +687,7 @@ fn pinned() -> Pinned {
 fn the_open_chats_are_pinned_above_a_rule_the_last_shown_first() {
     let Pinned { mut app, unnamed, .. } = pinned();
     assert_eq!(picker_rows(&mut app)[..3], [unnamed.as_str(), "Garden tea", "─"]);
-    assert_eq!(picker_box(&mut app).1[2], format!(" {}", "─".repeat(82)));
+    assert_eq!(picker_box(&mut app).1[2], format!(" {}", "─".repeat(84)));
 }
 
 #[test]
@@ -708,7 +703,8 @@ fn the_pickers_rule_is_stepped_over() {
 fn a_click_on_a_chat_under_the_search_highlights_it_but_not_on_the_rule_or_under_a_popup() {
     let Pinned { mut app, .. } = pinned();
     type_text(&mut app, "tea");
-    let y = app.box_content().y + picker_box(&mut app).1.iter().position(|row| row == " Tea party").unwrap() as u16;
+    let at = picker_box(&mut app).1.iter().position(|row| row == " Tea party").unwrap() as u16;
+    let y = app.box_content().y + at;
     press(&mut app, &[KeyCode::Tab]);
     click(&mut app, 20, y);
     assert_eq!(picker(&mut app).cursor, 0, "the actions menu takes no click");
@@ -729,7 +725,7 @@ fn a_pickers_search_narrows_ignoring_case_and_keeps_the_highlight_on_its_chat() 
         (footer(&mut app), search_row(&mut app, 120)),
         ("enter: open, esc: clear".to_owned(), "🔍 tea|".to_owned())
     );
-    assert_eq!(picker_box(&mut app).1[1..3], ["»Garden tea".to_owned(), format!(" {}", "─".repeat(82))]);
+    assert_eq!(picker_box(&mut app).1[1..3], ["»Garden tea".to_owned(), format!(" {}", "─".repeat(84))]);
 }
 
 #[test]
@@ -904,7 +900,7 @@ fn a_chat_still_saving_is_noted_on_its_row() {
     let buffer = draw(&mut app, 120, 30);
     let window = app.box_content();
     let y = row_of(&buffer, "Held");
-    assert_eq!(cells(&buffer, y, window.x, window.right()), format!(" Held{}Saving… ", " ".repeat(71)));
+    assert_eq!(cells(&buffer, y, window.x, window.right()), format!(" Held{}Saving… ", " ".repeat(73)));
     assert_eq!(fg_at(&buffer, window.right() - 2, y), P.muted, "off the highlight");
 }
 
@@ -1292,20 +1288,20 @@ fn openrouter_prices_show_left_of_the_context_in_the_dialog_and_the_model_row() 
     assert_eq!(
         dialog_rows(&mut app),
         [
-            " Model One              $3/$15 per M   262144 context",
-            " Auto Router                          2000000 context",
-            "»Model Three •                  free",
-            " Model Four         $0.5/$1.25 per M     8192 context",
+            " Model One                $3/$15 per M   262144 context",
+            " Auto Router                            2000000 context",
+            "»Model Three •                    free",
+            " Model Four           $0.5/$1.25 per M     8192 context",
         ],
         "dollars per million tokens in and out, free at zero, none for a router, the context at the edge"
     );
     assert_eq!(
         priced_model_row(&mut app, 120),
         [
-            " General       │  Model One  test/model-1             $3/$15 per M   262144 context",
-            " Appearance    │  Auto Router  openrouter/auto                      2000000 context",
-            " Connection    │ »Model Three •  test/model-3                 free",
-            " Samplers      │  Model Four  test/model-4        $0.5/$1.25 per M     8192 context",
+            " General       │  Model One  test/model-1               $3/$15 per M   262144 context",
+            " Appearance    │  Auto Router  openrouter/auto                        2000000 context",
+            " Connection    │ »Model Three •  test/model-3                   free",
+            " Samplers      │  Model Four  test/model-4          $0.5/$1.25 per M     8192 context",
         ],
         "the Model row lists them alike"
     );
@@ -1317,20 +1313,20 @@ fn a_model_list_too_narrow_for_the_price_and_the_context_drops_the_context() {
     assert_eq!(
         box_at(&mut app, 64, 24).1[..4],
         [
-            " Model One                   $3/$15 per M",
+            " Model One                     $3/$15 per M",
             " Auto Router",
-            "»Model Three •                       free",
-            " Model Four              $0.5/$1.25 per M",
+            "»Model Three •                         free",
+            " Model Four                $0.5/$1.25 per M",
         ],
         "the price takes the right edge of a dialog too narrow for both"
     );
     assert_eq!(
         priced_model_row(&mut app, 80),
         [
-            " General       │  Model One  test/mode…  $3/$15 per M",
+            " General       │  Model One  test/model-1  $3/$15 per M",
             " Appearance    │  Auto Router  openrouter/auto",
-            " Connection    │ »Model Three •  test/model-3    free",
-            " Samplers      │  Model Four  test…  $0.5/$1.25 per M",
+            " Connection    │ »Model Three •  test/model-3      free",
+            " Samplers      │  Model Four  test/m…  $0.5/$1.25 per M",
         ],
         "and of an 80-column Model row, each name keeping what its own price leaves"
     );
@@ -1342,7 +1338,7 @@ fn a_priced_list_with_no_context_puts_the_price_at_the_edge() {
     type_text(&mut app, "three");
     assert_eq!(
         dialog_rows(&mut app),
-        ["🔍 three", "»Model Three •                                   free"],
+        ["🔍 three", "»Model Three •                                     free"],
         "at the right edge where the context would end"
     );
 }
