@@ -9,8 +9,8 @@ use super::error;
 use super::item::Kind;
 use super::refusal::Number;
 use super::schema::{
-    ChatCompletionsSamplers, ChatSortBy, ColorScheme, ConnectionPreset, ContextRow, ContextTemplate, GenerationType,
-    InstructTemplate, LogLevel, LoreBook, LoreEntry, LoreEntrySortBy, LorePosition, LoreRole, LoreSettings, Persona,
+    ChatCompletionsSamplers, ChatSortBy, ColorScheme, ConnectionPreset, ContextTemplate, GenerationType,
+    InstructTemplate, LogLevel, LoreBook, LoreEntry, LoreEntrySortBy, LorePosition, LoreRole, LoreSettings,
     PromptPostProcessing, Protocol, ReasoningEffort, ReplyAlert, SelectiveLogic, StopSequence, SystemPrompt,
     TextCompletionsSamplers, Ui, Verbosity,
 };
@@ -91,7 +91,6 @@ impl Kind {
             Kind::SystemPrompt => SystemPrompt::FIELDS,
             Kind::ContextTemplate => ContextTemplate::FIELDS,
             Kind::InstructTemplate => InstructTemplate::FIELDS,
-            Kind::Persona => Persona::FIELDS,
             Kind::LoreBook => LoreBook::FIELDS,
         }
     }
@@ -166,7 +165,6 @@ impl<T: Shape> Shape for Vec<T> {
 
 impl Shape for bool {}
 impl Shape for String {}
-impl Shape for ContextRow {}
 impl Shape for LoreEntry {}
 impl<K, V> Shape for BTreeMap<K, V> {}
 impl Shape for Map<String, Value> {}

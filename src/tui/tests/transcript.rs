@@ -634,7 +634,7 @@ fn the_search_prompt_takes_the_terminals_paste_and_not_ctrl_v() {
 fn a_name_field_takes_the_terminals_paste_a_newline_a_space_and_not_ctrl_v() {
     let (mut app, _events) = start();
     command(&mut app, "/library");
-    highlight_kind(&mut app, Kind::Persona);
+    highlight_kind(&mut app, Kind::SystemPrompt);
     run_act(&mut app, "New");
     app.handle_input(Event::Paste("my\nname".to_owned()));
     app.read_clipboard = Box::new(|| Ok(".txt".to_owned()));
@@ -1165,7 +1165,7 @@ fn shift_up_anchors_a_range_at_the_mark_each_message_in_it_drawn_marked() {
     let mut app = ranged_thirty();
     let buffer = draw(&mut app, 80, 24);
     let barred = |text: &str| buffer[(0, row_of(&buffer, text))].symbol() == "┃";
-    let bars = ["User · #28", "message 27", "User · #29", "message 28", "User · #30", "message 29"].map(barred);
+    let bars = ["Player · #28", "message 27", "Player · #29", "message 28", "Player · #30", "message 29"].map(barred);
     assert_eq!(bars, [false, false, true, true, true, true]);
 }
 
@@ -1502,7 +1502,7 @@ fn hidden_range() -> (App, TurnView) {
 fn ctrl_c_copies_a_range_as_plain_text_the_hidden_message_too() {
     let (mut app, _) = hidden_range();
     ctrl(&mut app, 'c');
-    let range = "User: Run:\n~~~sh\nls\n~~~\n\nNarrator: Done.";
+    let range = "Player: Run:\n~~~sh\nls\n~~~\n\nNarrator: Done.";
     assert_eq!(app.output.pop(), Some(clipboard::copy(range)));
 }
 
@@ -1742,7 +1742,7 @@ fn a_message_popup_near_the_bottom_flips_above_and_draws_nothing_past_the_transc
     let closed = draw(&mut app, 80, 24);
     press(&mut app, &[KeyCode::Delete]);
     let buffer = draw(&mut app, 80, 24);
-    let header = row_of(&buffer, "User · #30");
+    let header = row_of(&buffer, "Player · #30");
     let edges = (buffer[(3, header - 5)].bg, buffer[(3, header - 1)].bg, row(&buffer, header));
     assert_eq!(edges, (P.shadow, P.shadow, row(&closed, header)));
     let below = usize::from(app.layout.transcript);
@@ -1778,7 +1778,7 @@ fn a_message_popup_scrolls_the_window_to_the_mark() {
     mouse(&mut app, MouseEventKind::ScrollDown, 10, 10);
     press(&mut app, &[KeyCode::Delete]);
     let buffer = draw(&mut app, 80, 24);
-    assert!(row(&buffer, 0).contains("User · #2") && buffer[(3, 1)].bg == P.shadow);
+    assert!(row(&buffer, 0).contains("Player · #2") && buffer[(3, 1)].bg == P.shadow);
 }
 
 #[test]
@@ -2055,7 +2055,7 @@ fn c_marks_the_message_under_the_history_rule_a_quarter_down_the_window() {
     assert_eq!(shown_chat(&app).marked(), Some(3));
     let rule = format!("   {}", "‐".repeat(74));
     assert_eq!((y, row(&buffer, y), fg_at(&buffer, 3, y)), (4, rule, P.warning));
-    assert_eq!(row(&buffer, y + 2), "┃  User · #4", "the marked message under it");
+    assert_eq!(row(&buffer, y + 2), "┃  Player · #4", "the marked message under it");
 }
 
 #[test]
@@ -2763,7 +2763,7 @@ fn a_reply_ends_on_its_upright_thought_line_unless_text_or_an_edit_field_follows
         let laid = (0..blocks.len()).map(|at| blocks.height(at)).sum::<usize>();
         (rows[at - 1..at + 3].join("|"), all_rows(app)[at].line.style, laid == rows.len())
     };
-    assert_eq!(around(&app), ("|▶ Thought||User · #2".to_owned(), Style::new().fg(P.muted), true), "no text");
+    assert_eq!(around(&app), ("|▶ Thought||Player · #2".to_owned(), Style::new().fg(P.muted), true), "no text");
     mark(&mut app, 0);
     press(&mut app, &[KeyCode::Char('e')]);
     assert_eq!(around(&app), ("|▶ Thought|| ".to_owned(), Style::new().fg(P.muted), true), "an edit field");
@@ -2804,7 +2804,7 @@ fn a_search_matches_message_content_never_its_card() {
     let id = app.runtime.create_chat();
     add_long_turns(&app, &id, 0..198);
     let figured = add_turn(&app, &id, |chat| {
-        let mut message = Message::model(chat, &Config::default());
+        let mut message = Message::model(chat);
         message.content = Arc::new("Answer.".into());
         message.time_created = queued();
         let model = message.reply_mut();
@@ -3033,7 +3033,7 @@ fn a_match_or_mark_over_an_estimated_tail_stays_in_the_window() {
     draw(&mut app, 100, 24);
     press(&mut app, &[KeyCode::Down; 8]);
     let buffer = draw(&mut app, 100, 24);
-    let shown = (0..app.layout.transcript).any(|y| row(&buffer, y).contains("User · #9"));
+    let shown = (0..app.layout.transcript).any(|y| row(&buffer, y).contains("Player · #9"));
     assert!(shown, "the mark's header in the window:\n{}", rows(&buffer).join("\n"));
 }
 
@@ -3123,7 +3123,7 @@ fn a_swipe_leaves_its_matches_on_the_alternate_it_hid() {
     let id = app.runtime.create_chat();
     let reply = add_model_turn(&app, &id, "other words", "").id;
     let swiped = app.runtime.with_chat(&id, |chat| {
-        let mut message = Message::model(chat, &Config::default());
+        let mut message = Message::model(chat);
         message.content = Arc::new("needle here".into());
         chat.append_message(reply, message).unwrap();
     });

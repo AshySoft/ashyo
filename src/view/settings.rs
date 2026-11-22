@@ -4,7 +4,7 @@ use super::connection;
 use super::field::{ChatValue, Control, Group, NamedOption, ViewField, display, grouped, ungrouped};
 use super::library::{self, ItemValue, LibraryField};
 use super::sampler;
-use crate::chat::{Chat, Named, Result, Setting, State};
+use crate::chat::{Chat, Named, Result, State};
 use crate::config::node::fields;
 use crate::config::registry::Lookup;
 use crate::config::{Config, Kind, LoreSettings, Protocol, ProviderKey};
@@ -34,9 +34,8 @@ pub struct ChatSettings {
     pub system_prompt_default: String,
     pub system_prompt: Option<String>,
     pub global_banned_tokens: ItemValue,
-    pub persona: String,
+    pub player: String,
     pub narrator: String,
-    pub personas: Vec<String>,
     pub connection_presets: Vec<ConnectionPresetOption>,
     pub connection_providers: Vec<NamedOption<ProviderKey>>,
     pub connection_protocols: Vec<NamedOption<Protocol>>,
@@ -133,9 +132,8 @@ impl ChatSettings {
                 entries: Vec::new(),
                 choices: None,
             },
-            persona: state.persona(config)?.name.clone(),
+            player: state.player.clone(),
             narrator: state.narrator.clone(),
-            personas: config.item_names(Kind::Persona),
             connection_presets: (config.connection_presets.iter())
                 .map(|preset| ConnectionPresetOption {
                     name: preset.name.clone(),
@@ -158,14 +156,5 @@ impl ChatSettings {
             lore_books: library::names_value(&state.lore.books, config.item_names(Kind::LoreBook)),
             lore_settings,
         })
-    }
-}
-
-pub fn setting_value(setting: Setting, control: Control) -> ChatValue {
-    ChatValue {
-        display: display(&setting.value, control, &[]),
-        base_display: display(&setting.base, control, &[]),
-        overridden: setting.value != setting.base,
-        value: setting.value,
     }
 }

@@ -8,9 +8,9 @@ use serde_json::{Value, json};
 
 use super::json::map;
 
-pub fn config(rows: &Value) -> Config {
+pub fn config() -> Config {
     let mut config = Config::default();
-    stage_context(&mut config, json!({"rows": rows, "trim_spaces": false}));
+    stage_context(&mut config, json!({"trim_spaces": false}));
     config
 }
 

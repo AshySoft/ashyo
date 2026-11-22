@@ -58,8 +58,8 @@ impl Runtime {
             Generate::Send(ref content) => {
                 let chat = Runtime::streamable_chat(&mut shared, chat_id)?.clone();
                 let content = typed(&chat, &config, content)?;
-                let draft = (!content.is_empty())
-                    .then(|| Turn::with_source(Message::human(&chat, &config, content), &chat.source));
+                let draft =
+                    (!content.is_empty()).then(|| Turn::with_source(Message::human(&chat, content), &chat.source));
                 (chat, draft, (GenerationType::Send, None))
             }
             Generate::Swipe(turn_id) => {

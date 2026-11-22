@@ -30,7 +30,7 @@ pub fn frame<'a>(
 ) -> (Snapshot, Transcript<'a>) {
     let inputs = Inputs::freeze(chat, config).unwrap();
     let transcript = Transcript::new(chat, generation.1, None);
-    let macros = Macros::new(&inputs.persona, &inputs.narrator);
+    let macros = Macros::new(&inputs.player, &inputs.narrator);
     let framed = (chat, &transcript, &macros);
     let snapshot = Snapshot::frame(framed, config, inputs, budget, generation, rolls).unwrap();
     (snapshot, transcript)
@@ -58,9 +58,8 @@ pub fn placed(role: Role, placement: Placement, content: &str) -> Candidate {
 }
 
 pub fn estimate_every_item(estimator: &Estimator, snapshot: &mut Snapshot) {
-    let candidates = &snapshot.plan.candidates;
     let estimates: Vec<_> =
-        (0..candidates.len()).map(|index| estimator.estimate_item(&snapshot.inputs, candidates, index)).collect();
+        snapshot.plan.candidates.iter().map(|item| estimator.estimate_item(&snapshot.inputs, item)).collect();
     for (candidate, estimate) in snapshot.plan.candidates.iter_mut().zip(estimates) {
         candidate.estimate = estimate;
     }

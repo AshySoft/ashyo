@@ -9,9 +9,7 @@ use crate::chat::Result;
 use crate::config::node::{fields, load_vec};
 use crate::config::registry::Field;
 use crate::config::value as v;
-use crate::config::{
-    Config, ContextRow, ContextSection, Kind, LoreEntry, LoreEntrySortBy, Protocol, Provider, ProviderKey, Ui,
-};
+use crate::config::{Config, Kind, LoreEntry, LoreEntrySortBy, Protocol, Provider, ProviderKey, Ui};
 
 pub const NEW_ENTRY: &str = "New entry";
 
@@ -33,12 +31,9 @@ pub fn library_kinds() -> Vec<LibraryKind> {
         kind(Kind::SystemPrompt, "System prompts", "System prompt"),
         kind(Kind::ContextTemplate, "Context templates", "Context template"),
         kind(Kind::InstructTemplate, "Instruct templates", "Instruct template"),
-        kind(Kind::Persona, "Personas", "Persona"),
         kind(Kind::LoreBook, "Lore books", "Lore book"),
     ]
 }
-
-crate::labels!(ContextSection);
 
 pub type LibraryField<V> = ViewField<V, Option<Protocol>>;
 
@@ -53,13 +48,6 @@ pub struct ItemValue {
 const TEXT_ONLY: &[&str] = &["chat_start", "chat_start_as_stop_string", "names_as_stop_strings"];
 
 const CHAT_ONLY: &[&str] = &["squash_system_messages", "prompt_post_processing"];
-
-fn loaded<T>(what: &str, result: std::result::Result<Vec<T>, impl std::fmt::Display>) -> Vec<T> {
-    result.unwrap_or_else(|error| {
-        warn!("Showing no {what}: they do not load: {error}");
-        Vec::new()
-    })
-}
 
 fn shown(fields: &[Field]) -> impl Iterator<Item = LibraryField<()>> {
     let only = |key| {
@@ -80,15 +68,11 @@ pub(super) fn item_fields(config: &Config, kind: Kind, values: &Map<String, Valu
 
 fn item_value(config: &Config, fields: &Map<String, Value>, field: &LibraryField<()>) -> ItemValue {
     let value = fields.get(field.key).cloned().unwrap_or(Value::Null);
-    let (value, entries) = match (field.control, field.key) {
-        (Control::CheckboxList, "rows") => context_row_entries(&value),
-        (Control::CheckboxList, "entries") => {
-            let book = fields.get("name").and_then(Value::as_str).unwrap_or_default();
-            return lore_entries(config, book, &value);
-        }
-        _ => (value, Vec::new()),
-    };
-    ItemValue { display: display(&value, field.control, &field.options), value, entries, choices: None }
+    if field.control == Control::CheckboxList {
+        let book = fields.get("name").and_then(Value::as_str).unwrap_or_default();
+        return lore_entries(config, book, &value);
+    }
+    ItemValue { display: display(&value, field.control, &field.options), value, entries: Vec::new(), choices: None }
 }
 
 fn moves(index: usize, last: usize) -> impl Iterator<Item = EntryAction> {
@@ -99,15 +83,14 @@ fn moves(index: usize, last: usize) -> impl Iterator<Item = EntryAction> {
 
 pub(super) fn names_value(names: &[String], choices: Vec<String>) -> ItemValue {
     let last = names.len().saturating_sub(1);
-    let title = |index: usize| format!("Lore book {}", index + 1);
     let mut entries: Vec<ListEntry> = (names.iter().enumerate())
         .map(|(index, name)| {
             let mut actions: Vec<EntryAction> = moves(index, last).collect();
             actions.push(EntryAction::Remove);
-            ListEntry::new(Some(index), name.clone(), title(index), actions)
+            ListEntry::new(Some(index), name.clone(), actions)
         })
         .collect();
-    entries.push(ListEntry::new(None, ADD_LORE_BOOK.to_owned(), title(names.len()), Vec::new()));
+    entries.push(ListEntry::new(None, ADD_LORE_BOOK.to_owned(), Vec::new()));
     let value = json!(names);
     let display = display(&value, Control::LoreBooks, &[]);
     ItemValue { value, display, entries, choices: Some(choices) }
@@ -118,7 +101,7 @@ fn checkbox_entries(value: &Value, options: &[LabeledOption]) -> Vec<ListEntry> 
     (options.iter().enumerate())
         .map(|(index, option)| {
             let checked = listed.iter().any(|item| item.as_str() == Some(&option.value));
-            ListEntry::new(Some(index), option.label.to_owned(), option.label.to_owned(), Vec::new()).checked(checked)
+            ListEntry::new(Some(index), option.label.to_owned(), Vec::new()).checked(checked)
         })
         .collect()
 }
@@ -139,24 +122,6 @@ pub fn lore_entry_fields(entry: &Value) -> Vec<LibraryField<ItemValue>> {
         .collect()
 }
 
-fn context_row_entries(value: &Value) -> (Value, Vec<ListEntry>) {
-    let rows: Vec<ContextRow> = loaded("context rows", load_vec(value, "rows"));
-    let last = rows.len().saturating_sub(1);
-    let entries = (rows.iter().enumerate())
-        .map(|(index, row)| {
-            let label = row.section.label();
-            let text = if row.prefix.is_empty() { label.to_owned() } else { format!("{label} · {}", row.prefix) };
-            let mut actions: Vec<EntryAction> = moves(index, last).collect();
-            actions.push(EntryAction::EditPrefix);
-            ListEntry::new(Some(index), text, format!("{label} prefix"), actions).checked(row.enabled)
-        })
-        .collect();
-    let value = (rows.iter())
-        .map(|row| json!({"section": row.section, "prefix": row.prefix, "enabled": row.enabled}))
-        .collect();
-    (value, entries)
-}
-
 fn lore_order(entries: &[LoreEntry], ui: &Ui) -> Vec<usize> {
     let mut order: Vec<usize> = (0..entries.len()).collect();
     order.sort_by(|&a, &b| {
@@ -172,12 +137,14 @@ fn lore_order(entries: &[LoreEntry], ui: &Ui) -> Vec<usize> {
 }
 
 fn lore_entries(config: &Config, book: &str, value: &Value) -> ItemValue {
-    let entries: Vec<LoreEntry> = loaded("lore entries", load_vec(value, "entries"));
+    let entries: Vec<LoreEntry> = load_vec(value, "entries").unwrap_or_else(|error| {
+        warn!("Showing no lore entries: they do not load: {error}");
+        Vec::new()
+    });
     let others: Vec<String> = (config.item_names(Kind::LoreBook).into_iter()).filter(|name| name != book).collect();
     let ui = &config.ui;
     let ordered = ui.lore_entry_sort_by == LoreEntrySortBy::BookOrder && ui.lore_entry_sort_ascending;
     let last = entries.len().saturating_sub(1);
-    let title = |index: usize| format!("Entry {}", index + 1);
     let mut rows: Vec<ListEntry> = (lore_order(&entries, ui).into_iter())
         .map(|index| {
             let entry = &entries[index];
@@ -187,10 +154,10 @@ fn lore_entries(config: &Config, book: &str, value: &Value) -> ItemValue {
                 actions.extend([EntryAction::MoveToBook, EntryAction::CopyToBook]);
             }
             actions.push(EntryAction::Delete);
-            ListEntry::new(Some(index), entry.label(), title(index), actions).checked(entry.enabled)
+            ListEntry::new(Some(index), entry.label(), actions).checked(entry.enabled)
         })
         .collect();
-    rows.push(ListEntry::new(None, NEW_ENTRY.to_owned(), title(entries.len()), Vec::new()));
+    rows.push(ListEntry::new(None, NEW_ENTRY.to_owned(), Vec::new()));
     let value = entries.iter().map(|entry| Value::Object(fields(entry))).collect();
     let display = display(&value, Control::CheckboxList, &[]);
     ItemValue { value, display, entries: rows, choices: Some(others) }

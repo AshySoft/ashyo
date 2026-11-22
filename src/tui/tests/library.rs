@@ -58,11 +58,11 @@ fn a_letter_on_the_items_rows_asks_nothing_moves_nothing_and_closes_nothing() {
 
 #[test]
 fn down_skips_the_blank_line_to_a_sibling_in_the_item_rows_column() {
-    let mut app = personas();
+    let mut app = prompts();
     press(&mut app, &[KeyCode::Down]);
     let drawn = drawn_rows(&mut app);
-    assert!(drawn[0].starts_with(" Persona ") && drawn[1].is_empty(), "{}", drawn.join("\n"));
-    assert!(drawn[2].starts_with("»N"), "{}", drawn.join("\n"));
+    assert!(drawn[0].starts_with(" System prompt ") && drawn[1].is_empty(), "{}", drawn.join("\n"));
+    assert!(drawn[2].starts_with("»System prompt"), "{}", drawn.join("\n"));
 }
 
 #[test]
@@ -133,23 +133,23 @@ fn a_connection_preset_s_model_provider_and_account_rows_list_in_place() {
 
 #[test]
 fn a_refusal_shown_inside_a_box_is_logged_at_info() {
-    let mut app = personas();
+    let mut app = prompts();
     run_act(&mut app, "New");
     let mark = logfile::mark();
-    submit(&mut app, "Ada");
+    submit(&mut app, "Default");
     let refusal = refused(&mut app).expect("the name is taken");
     let (infos, errors) = (logfile::infos_since(mark, &refusal), logfile::errors_since(mark, &refusal));
     assert!(!infos.is_empty() && errors.is_empty(), "logged at info, never as an error");
 }
 
-fn personas() -> App {
+fn prompts() -> App {
     let mut app = library_box();
-    highlight_kind(&mut app, Kind::Persona);
+    highlight_kind(&mut app, Kind::SystemPrompt);
     app
 }
 
 fn bob() -> App {
-    let mut app = personas();
+    let mut app = prompts();
     run_act(&mut app, "New");
     submit(&mut app, "Bob");
     app
@@ -157,24 +157,24 @@ fn bob() -> App {
 
 #[test]
 fn a_kinds_actions_are_new_import_export_rename_and_delete() {
-    assert_eq!(acts(&mut personas()), ["New", "Import", "Export", "Rename", "Delete"]);
+    assert_eq!(acts(&mut prompts()), ["New", "Import", "Export", "Rename", "Delete"]);
 }
 
 #[test]
 fn new_opens_an_empty_field_named_for_the_kind() {
-    let mut app = personas();
+    let mut app = prompts();
     run_act(&mut app, "New");
-    assert_eq!((asked(&app).0, field_text(&app)), (Some("New persona".to_owned()), Some(String::new())));
+    assert_eq!((asked(&app).0, field_text(&app)), (Some("New system prompt".to_owned()), Some(String::new())));
     assert_eq!(footer(&mut app), "enter: save, esc: back");
 }
 
 #[test]
 fn a_taken_name_is_refused_and_the_field_stays_open() {
-    let mut app = personas();
+    let mut app = prompts();
     run_act(&mut app, "New");
-    submit(&mut app, "Ada");
+    submit(&mut app, "Default");
     assert!(refused(&mut app).is_some());
-    assert_eq!(field_text(&app).as_deref(), Some("Ada"));
+    assert_eq!(field_text(&app).as_deref(), Some("Default"));
 }
 
 #[test]
@@ -194,16 +194,9 @@ fn rename_opens_a_field_holding_the_name_and_shows_the_item_renamed() {
 }
 
 #[test]
-fn an_empty_name_field_is_refused() {
-    let mut app = bob();
-    set_field(&mut app, "Name", 0, " ");
-    assert_eq!(refused(&mut app).as_deref(), Some(NAME_REQUIRED));
-}
-
-#[test]
 fn delete_asks_in_a_popup_naming_the_item_and_deletes_it() {
     let mut app = bob();
-    select_row(&mut app, "Persona", 0);
+    select_row(&mut app, "System prompt", 0);
     run_act(&mut app, "Delete");
     asks_delete(&mut app, DELETE_ITEM, Some("Bob"));
     assert_ne!(note_row(&mut app), "Bob", "the line lives in the popup");
@@ -549,7 +542,7 @@ fn a_rename_keeps_the_filter() {
 #[test]
 fn another_tab_clears_the_filter() {
     let mut app = filtered("zzz");
-    highlight_kind(&mut app, Kind::Persona);
+    highlight_kind(&mut app, Kind::SystemPrompt);
     highlight_kind(&mut app, Kind::LoreBook);
     assert_eq!(filter_text(&mut app), "");
 }
@@ -711,13 +704,7 @@ fn an_entrys_matching_rows_show_what_was_picked_and_checked() {
 fn only_the_parent_of_checkbox_rows_carries_their_field() {
     use super::super::field::Row;
     use ashyo::view::ListEntry;
-    let entry = ListEntry {
-        index: None,
-        checkbox: String::new(),
-        text: String::new(),
-        title: String::new(),
-        actions: Vec::new(),
-    };
+    let entry = ListEntry { index: None, checkbox: String::new(), text: String::new(), actions: Vec::new() };
     let field = Field::new(Target::GlobalBans, Control::CheckboxList, json!(["Hi."]));
     let rows = Row::field("Rows", "", field.clone()).with_entries(&[entry.clone(), entry]);
     assert_eq!(rows.into_iter().map(|row| row.field).collect::<Vec<_>>(), [Some(field), None, None]);

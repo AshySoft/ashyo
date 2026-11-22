@@ -35,7 +35,7 @@ fn config_value() -> Value {
         "system_prompts": [{"name": "Neutral", "content": "Be brief."}],
         "context_templates": [{"name": "Story", "chat_start": "---"}],
         "instruct_templates": [{"name": "Plain", "user_prefix": "U: "}],
-        "personas": [{"name": "Ada", "description": "Me."}], "lore_books": [{"name": "World"}, {"name": "Kingdoms"}]
+        "lore_books": [{"name": "World"}, {"name": "Kingdoms"}]
     })
 }
 
@@ -125,8 +125,8 @@ fn a_null_connection_field_takes_the_providers_value() {
 fn reading_an_unknown_field_names_its_path() {
     let config = config();
     let chat = Chat::new(None);
-    let error = chat.state.setting(&config, Kind::Persona, "nope").unwrap_err();
-    assert_eq!(error_path(&error), "state.persona.overrides.nope");
+    let error = chat.state.setting(&config, Kind::SystemPrompt, "nope").unwrap_err();
+    assert_eq!(error_path(&error), "state.system_prompt.overrides.nope");
 }
 
 #[test]
@@ -165,7 +165,7 @@ fn setting_rejects_invalid_values_unknown_fields_names_and_templates() {
     ] {
         assert_eq!(error_path(&chat.set_setting(&config, kind, key, &value).unwrap_err()), path);
     }
-    let error = chat.set_setting(&config, Kind::Persona, "name", &json!("Me")).unwrap_err();
+    let error = chat.set_setting(&config, Kind::SystemPrompt, "name", &json!("Me")).unwrap_err();
     assert!(matches!(config_error(error), config::Error::NotOverridable { .. }));
     for kind in [Kind::ContextTemplate, Kind::InstructTemplate] {
         let error = chat.set_setting(&config, kind, "chat_start", &json!("x")).unwrap_err();
@@ -175,16 +175,12 @@ fn setting_rejects_invalid_values_unknown_fields_names_and_templates() {
 }
 
 #[test]
-fn resetting_removes_one_override() {
+fn resetting_an_unknown_key_or_the_name_is_refused() {
     let mut config = config();
     let mut chat = Chat::new(None);
-    *chat.state.overrides_mut(Kind::Persona).unwrap() = map(json!({"description": "Kind.", "display_name": "Ivy"}));
-    let reset = |key: &str| settings_patch!(persona_resets: vec![key.to_owned()]);
-    update(&mut chat, &mut config, &reset("description")).unwrap();
-    let kept = chat.state.overrides(Kind::Persona).unwrap();
-    assert_eq!(kept.keys().collect::<Vec<_>>(), ["display_name"], "the other kept");
+    let reset = |key: &str| settings_patch!(connection_resets: vec![key.to_owned()]);
     let error = update(&mut chat, &mut config, &reset("nope")).unwrap_err();
-    assert_eq!(error_path(&error), "state.persona.overrides.nope");
+    assert_eq!(error_path(&error), "state.connection.overrides.nope");
     assert!(matches!(
         config_error(update(&mut chat, &mut config, &reset("name")).unwrap_err()),
         config::Error::NotOverridable { .. }
@@ -417,35 +413,6 @@ fn templates_select_by_name_or_fall_back_to_the_default() {
     assert!(matches!(config_error(error), config::Error::UnknownItem { kind: Kind::InstructTemplate, .. }));
 }
 
-fn tired(config: &mut Config) -> Chat {
-    let mut chat = Chat::new(None);
-    *chat.state.overrides_mut(Kind::Persona).unwrap() = map(json!({"description": "Tired."}));
-    update(&mut chat, config, &persona(builtin::DEFAULT_PERSONA)).unwrap();
-    chat
-}
-
-#[test]
-fn selecting_the_same_participant_keeps_its_overrides_and_another_clears_them() {
-    let mut config = config();
-    let mut chat = tired(&mut config);
-    assert_eq!(*chat.state.overrides(Kind::Persona).unwrap(), map(json!({"description": "Tired."})));
-    update(&mut chat, &mut config, &persona("Ada")).unwrap();
-    assert_eq!(chat.state.selection(Kind::Persona), Some("Ada"));
-    assert!(chat.state.overrides(Kind::Persona).unwrap().is_empty());
-}
-
-#[test]
-fn selecting_an_unknown_participant_is_refused() {
-    let mut config = config();
-    let mut chat = tired(&mut config);
-    let error = update(&mut chat, &mut config, &persona("Nobody")).unwrap_err();
-    assert!(matches!(config_error(error), config::Error::UnknownItem { kind: Kind::Persona, .. }));
-}
-
-fn persona(name: &str) -> SettingsPatch {
-    settings_patch!(persona: Some(name.to_owned()))
-}
-
 #[test]
 fn inactive_samplers_are_the_empty_and_negative_ones() {
     let cases = [
@@ -552,14 +519,14 @@ fn stop_sequences_gather_the_sampler_instruct_and_context_stops() {
     *chat.state.overrides_mut(Kind::TextCompletions).unwrap() = map(json!({"stop": ["END", "END", " "]}));
     assert_eq!(
         chat.text_completions_stop_sequences(&config).unwrap(),
-        ["END", "User:", "Assistant:", "System:", "\nUser:"]
+        ["END", "User:", "Assistant:", "System:", "\nPlayer:"]
     );
 
     chat.state.clear_overrides(Kind::TextCompletions);
     chat.state.select(Kind::InstructTemplate, Some("ChatML".to_owned()));
     assert_eq!(
         chat.text_completions_stop_sequences(&config).unwrap(),
-        ["<|im_end|>", "<|im_start|>user", "<|im_start|>assistant", "<|im_start|>system", "\nUser:"]
+        ["<|im_end|>", "<|im_start|>user", "<|im_start|>assistant", "<|im_start|>system", "\nPlayer:"]
     );
 
     let context = &mut config.context_templates[0];
@@ -611,14 +578,12 @@ fn a_config_item_is_renamed_to_its_trimmed_name_in_order_updated_and_deleted_by_
 fn a_config_item_name_must_be_given_free_and_known() {
     let mut config = config();
     let values = Map::new();
-    assert!(matches!(config.create_item(Kind::Persona, None, "  ", &values), Err(config::Error::NameRequired)));
-    for taken in
-        [config.create_item(Kind::Persona, None, "Ada", &values), config.rename_item(Kind::Persona, "Ada", "User")]
-    {
+    let kind = Kind::SystemPrompt;
+    assert!(matches!(config.create_item(kind, None, "  ", &values), Err(config::Error::NameRequired)));
+    for taken in [config.create_item(kind, None, "Neutral", &values), config.rename_item(kind, "Neutral", "Default")] {
         assert!(matches!(taken, Err(config::Error::NameTaken)));
     }
-    let unknown =
-        [config.rename_item(Kind::Persona, "Nobody", "X").map(drop), config.delete_item(Kind::Connection, "Nobody")];
+    let unknown = [config.rename_item(kind, "Nobody", "X").map(drop), config.delete_item(Kind::Connection, "Nobody")];
     for unknown in unknown {
         assert!(matches!(unknown, Err(config::Error::UnknownItem { .. })));
     }
@@ -629,16 +594,16 @@ fn a_config_item_name_must_be_given_free_and_known() {
 fn a_config_item_change_is_refused_at_its_fields_path_or_for_a_default() {
     let mut config = config();
     assert!(matches!(
-        config.update_item(Kind::Persona, "Ada", &map(json!({"name": "X"}))),
+        config.update_item(Kind::SystemPrompt, "Neutral", &map(json!({"name": "X"}))),
         Err(config::Error::NotOverridable { .. })
     ));
-    let error = config.update_item(Kind::Persona, "Ada", &map(json!({"nope": 1}))).unwrap_err();
-    assert_eq!(error.path(), Some("config.personas[0].nope"));
+    let error = config.update_item(Kind::SystemPrompt, "Neutral", &map(json!({"nope": 1}))).unwrap_err();
+    assert_eq!(error.path(), Some("config.system_prompts[1].nope"));
     let error = config.create_item(Kind::Connection, None, "Bare", &Map::new()).unwrap_err();
     assert_eq!(error.path(), Some("config.connection_presets[2].provider"));
     assert!(matches!(
-        config.delete_item(Kind::Persona, builtin::DEFAULT_PERSONA),
-        Err(config::Error::DeleteDefault { kind: Kind::Persona })
+        config.delete_item(Kind::SystemPrompt, builtin::DEFAULT_SYSTEM_PROMPT),
+        Err(config::Error::DeleteDefault { kind: Kind::SystemPrompt })
     ));
     assert_eq!(config, self::config());
 }
@@ -841,12 +806,12 @@ fn every_ui_option_refuses_by_its_label() {
 fn a_settings_patch_saves_the_chat_and_config_it_changed() {
     let (memory, runtime) = seeded(&config_value());
     let id = runtime.create_chat();
-    let patch = settings_patch!(global_banned_tokens: Some(vec!["ban".to_owned()]), persona: Some("Ada".to_owned()));
+    let patch =
+        settings_patch!(global_banned_tokens: Some(vec!["ban".to_owned()]), system_prompt_preset: set("Neutral"));
     runtime.update_chat_settings(&id, &patch).unwrap();
     assert_eq!(saved_config(&memory).sampler_globals.banned_tokens, ["ban"]);
     assert_eq!(runtime.config().to_value(), saved_config(&memory).to_value());
-    assert_eq!(saved_state(&memory, &runtime, &id).selection(Kind::Persona), Some("Ada"));
-    assert_eq!(scratch::listed(&runtime, &id).unwrap().meta.persona, "Ada");
+    assert_eq!(saved_state(&memory, &runtime, &id).selection(Kind::SystemPrompt), Some("Neutral"));
 }
 
 #[test]
@@ -855,7 +820,7 @@ fn a_failing_settings_patch_changes_nothing() {
     let id = runtime.create_chat();
     let before = bundle::contents(&live_chat(&runtime, &id));
     let patch = settings_patch!(
-        global_banned_tokens: Some(vec!["ban".to_owned()]), persona: Some("Ada".to_owned()),
+        global_banned_tokens: Some(vec!["ban".to_owned()]), system_prompt_preset: set("Neutral"),
         lore_books: Some(vec!["Nowhere".to_owned()]),
     );
     assert!(runtime.update_chat_settings(&id, &patch).is_err());
@@ -867,11 +832,12 @@ fn a_failing_settings_patch_changes_nothing() {
 }
 
 #[test]
-fn a_chats_narrator_is_fixed_when_the_chat_is_made() {
+fn a_chats_names_are_fixed_when_the_chat_is_made() {
     let (_, runtime) = seeded(&config_value());
     let id = runtime.create_chat();
     let error = runtime.update_chat_settings(&id, &settings_patch!(narrator: Some("Nyx".to_owned()))).unwrap_err();
-    assert!(error.is_refusal() && error.to_string() == "A chat's Narrator is fixed when the chat is made.", "{error}");
+    let fixed = "A chat's Player and Narrator are fixed when the chat is made.";
+    assert!(error.is_refusal() && error.to_string() == fixed, "{error}");
 }
 
 #[test]
@@ -943,29 +909,29 @@ fn saving_a_preset_as_a_name_taken_or_blank_is_refused() {
 #[test]
 fn library_objects_are_created_or_renamed_and_updated() {
     let (memory, runtime) = seeded(&config_value());
-    let values = map(json!({"description": "Cat.", "display_name": "Night"}));
-    let name = runtime.save_library_object(Kind::Persona, None, "Nyx", &values).unwrap();
+    let kind = Kind::SystemPrompt;
+    let name = runtime.save_library_object(kind, None, "Nyx", &map(json!({"content": "Cat."}))).unwrap();
     assert_eq!(name, "Nyx");
-    let name = runtime.save_library_object(Kind::Persona, Some("Nyx"), "Nyx 2", &map(json!({"description": "Sly."})));
+    let name = runtime.save_library_object(kind, Some("Nyx"), "Nyx 2", &map(json!({"content": "Sly."})));
     assert_eq!(name.unwrap(), "Nyx 2");
     let saved = saved_config(&memory);
-    let nyx = saved.personas.iter().find(|persona| persona.name == "Nyx 2").unwrap();
-    assert_eq!((nyx.description.as_str(), nyx.display_name.as_str()), ("Sly.", "Night"));
+    let nyx = saved.system_prompts.iter().find(|prompt| prompt.name == "Nyx 2").unwrap();
+    assert_eq!(nyx.content, "Sly.");
 }
 
 #[test]
 fn a_built_in_item_can_be_edited_but_not_renamed() {
     let mut config = config();
     let before = config.clone();
-    let name = builtin::DEFAULT_PERSONA;
-    let renamed = config.rename_item(Kind::Persona, name, "Renamed");
-    assert!(matches!(renamed, Err(config::Error::RenameBuiltin { kind: Kind::Persona, .. })));
-    assert_eq!(config.rename_item(Kind::Persona, name, &format!(" {name} ")).unwrap(), name);
+    let (kind, name) = (Kind::SystemPrompt, builtin::DEFAULT_SYSTEM_PROMPT);
+    let renamed = config.rename_item(kind, name, "Renamed");
+    assert!(matches!(renamed, Err(config::Error::RenameBuiltin { kind: Kind::SystemPrompt, .. })));
+    assert_eq!(config.rename_item(kind, name, &format!(" {name} ")).unwrap(), name);
     assert_eq!(config, before);
-    config.update_item(Kind::Persona, "User", &map(json!({"description": "Me."}))).unwrap();
-    assert_eq!(config.current_fields(Kind::Persona, Some("User")).unwrap()["description"], json!("Me."));
-    config.create_item(Kind::Persona, Some("User"), "Copy", &Map::new()).unwrap();
-    assert!(config.item_exists(Kind::Persona, "Copy"));
+    config.update_item(kind, name, &map(json!({"content": "Me."}))).unwrap();
+    assert_eq!(config.current_fields(kind, Some(name)).unwrap()["content"], json!("Me."));
+    config.create_item(kind, Some(name), "Copy", &Map::new()).unwrap();
+    assert!(config.item_exists(kind, "Copy"));
 }
 
 #[test]
@@ -975,7 +941,7 @@ fn every_new_chat_starts_with_the_default_settings() {
     let patch = settings_patch!(
         connection_preset: set("Local"), sampler_preset: set("Precise"),
         sampler_overrides: map(json!({"top_k": 10})), system_prompt_preset: set("Neutral"),
-        persona: Some("Ada".to_owned()), narrator: Some("Nyx".to_owned()),
+        player: Some("Ada".to_owned()), narrator: Some("Nyx".to_owned()),
     );
     runtime.update_defaults(&patch).unwrap();
     let defaults = runtime.config().defaults;
@@ -994,13 +960,13 @@ fn a_changed_default_reaches_no_existing_chat() {
     let open_id = runtime.create_chat();
     let closed_id = runtime.create_chat();
     runtime.close_chat(&closed_id).unwrap();
-    let patch = settings_patch!(persona: Some("Ada".to_owned()), context_template: set("Story"));
+    let patch = settings_patch!(player: Some("Ada".to_owned()), context_template: set("Story"));
     runtime.update_defaults(&patch).unwrap();
     let fresh = Chat::new(None).state;
     assert_eq!(live_chat(&runtime, &open_id).state, fresh);
     assert_eq!(saved_state(&memory, &runtime, &closed_id), fresh);
     assert_eq!(runtime.open_chat(&closed_id).unwrap().state, fresh);
-    assert_eq!(runtime.config().defaults.selection(Kind::Persona), Some("Ada"));
+    assert_eq!(runtime.config().defaults.player, "Ada");
 }
 
 #[test]
@@ -1014,7 +980,7 @@ fn a_patch_on_the_defaults_is_saved_and_kept() {
 fn a_patch_on_the_defaults_that_fails_keeps_nothing() {
     let (memory, runtime) = seeded(&config_value());
     let patch = settings_patch!(
-        global_banned_tokens: Some(vec!["ban".to_owned()]), persona: Some("Ada".to_owned()),
+        global_banned_tokens: Some(vec!["ban".to_owned()]), player: Some("Ada".to_owned()),
         narrator: Some(" ".to_owned()),
     );
     assert_eq!(runtime.update_defaults(&patch).unwrap_err().to_string(), "Name is required.");
@@ -1035,7 +1001,7 @@ fn a_sampler_override_on_defaults_without_a_provider_is_refused_and_kept_out() {
 fn a_defaults_patch_whose_config_cannot_be_written_keeps_nothing() {
     let (memory, runtime) = seeded(&config_value());
     memory.fail(Name::Config, Some("blocked"));
-    let patch = settings_patch!(persona: Some("Ada".to_owned()));
+    let patch = settings_patch!(player: Some("Ada".to_owned()));
     let error = runtime.update_defaults(&patch).unwrap_err();
     assert!(matches!(error, runtime::Error::Config(_)), "{error}");
     assert_eq!(runtime.config().to_value(), config().to_value());
@@ -1071,14 +1037,13 @@ fn a_preset_saved_from_the_defaults_as_a_new_item_copies_the_selected_one_and_is
     assert_eq!(saved.defaults.selection(Kind::ContextTemplate), Some("Copy"));
 }
 
-const PRESETS: [(Kind, &str); 7] = [
+const PRESETS: [(Kind, &str); 6] = [
     (Kind::Connection, "Local"),
     (Kind::ChatCompletions, "Creative"),
     (Kind::TextCompletions, "Precise"),
     (Kind::SystemPrompt, "Neutral"),
     (Kind::ContextTemplate, "Story"),
     (Kind::InstructTemplate, "Plain"),
-    (Kind::Persona, "Ada"),
 ];
 
 struct Sites {
@@ -1096,8 +1061,7 @@ fn sites() -> Sites {
         "text_completions": {"preset": "Precise", "overrides": {"top_k": 10}},
         "system_prompt": {"preset": "Neutral", "overrides": {"content": "Be terse."}},
         "context_template": {"preset": "Story"}, "instruct_template": {"preset": "Plain"},
-        "persona": {"preset": "Ada", "overrides": {"description": "Tired."}},
-        "narrator": "Aria", "lore": {"books": ["World", "Kingdoms"]}
+        "player": "Ada", "narrator": "Aria", "lore": {"books": ["World", "Kingdoms"]}
     });
     chat_sites(seeded(&value))
 }
@@ -1130,8 +1094,10 @@ impl Sites {
         assert!(scratch::listed(&self.runtime, &self.unsaved).is_none(), "{kind:?} saved the unsaved chat");
         let listed = scratch::listed(&self.runtime, &self.saved).unwrap();
         for meta in [self.memory.store(&listed.name).open().unwrap().meta, listed.meta] {
-            let summary = (Some(meta.persona.as_str()), meta.narrator.as_str());
-            assert_eq!(summary, (expected.selection(Kind::Persona), expected.narrator.as_str()));
+            assert_eq!(
+                (meta.player.as_str(), meta.narrator.as_str()),
+                (expected.player.as_str(), expected.narrator.as_str())
+            );
         }
     }
 }
@@ -1164,7 +1130,6 @@ scenarios! { a_rename_follows_every_reference_to_the_preset:
     of_a_system_prompt => renamed(Kind::SystemPrompt, "Neutral");
     of_a_context_template => renamed(Kind::ContextTemplate, "Story");
     of_an_instruct_template => renamed(Kind::InstructTemplate, "Plain");
-    of_a_persona => renamed(Kind::Persona, "Ada");
 }
 
 scenarios! { a_delete_resolves_every_reference_to_the_preset:
@@ -1174,7 +1139,6 @@ scenarios! { a_delete_resolves_every_reference_to_the_preset:
     of_a_system_prompt => deleted(Kind::SystemPrompt, "Neutral");
     of_a_context_template => deleted(Kind::ContextTemplate, "Story");
     of_an_instruct_template => deleted(Kind::InstructTemplate, "Plain");
-    of_a_persona => deleted(Kind::Persona, "Ada");
 }
 
 #[test]
@@ -1254,18 +1218,18 @@ fn tuned() -> Sites {
 #[test]
 fn an_open_chat_is_written_from_memory_when_a_preset_it_names_is_renamed() {
     let sites = tuned();
-    sites.runtime.rename_preset(Kind::Persona, "Ada", "Augusta").unwrap();
+    sites.runtime.rename_preset(Kind::SystemPrompt, "Neutral", "Calm").unwrap();
     let state = live_chat(&sites.runtime, &sites.saved).state;
-    assert_eq!(state.selection(Kind::Persona), Some("Augusta"));
+    assert_eq!(state.selection(Kind::SystemPrompt), Some("Calm"));
     assert_eq!(saved_state(&sites.memory, &sites.runtime, &sites.saved), state);
 }
 
 #[test]
 fn an_open_chat_is_written_from_memory_with_its_overrides_when_a_preset_it_names_is_deleted() {
     let sites = tuned();
-    sites.runtime.delete_preset(Kind::Persona, "Ada").unwrap();
+    sites.runtime.delete_preset(Kind::SystemPrompt, "Neutral").unwrap();
     let state = live_chat(&sites.runtime, &sites.saved).state;
-    assert_eq!(state.selection(Kind::Persona), Some(builtin::DEFAULT_PERSONA));
+    assert_eq!(state.selection(Kind::SystemPrompt), Some(builtin::DEFAULT_SYSTEM_PROMPT));
     assert_eq!(*state.overrides(Kind::ChatCompletions).unwrap(), map(json!({"temperature": 0.5})));
     assert_eq!(saved_state(&sites.memory, &sites.runtime, &sites.saved), state);
 }
@@ -1273,9 +1237,9 @@ fn an_open_chat_is_written_from_memory_with_its_overrides_when_a_preset_it_names
 #[test]
 fn an_unsaved_chat_is_changed_in_memory_alone_when_a_preset_it_names_is_deleted() {
     let sites = tuned();
-    sites.runtime.delete_preset(Kind::Persona, "Ada").unwrap();
+    sites.runtime.delete_preset(Kind::SystemPrompt, "Neutral").unwrap();
     let unsaved = live_chat(&sites.runtime, &sites.unsaved).state;
-    assert_eq!(unsaved.selection(Kind::Persona), Some(builtin::DEFAULT_PERSONA));
+    assert_eq!(unsaved.selection(Kind::SystemPrompt), Some(builtin::DEFAULT_SYSTEM_PROMPT));
     assert!(scratch::listed(&sites.runtime, &sites.unsaved).is_none(), "never written, it is changed in memory alone");
 }
 

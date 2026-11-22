@@ -276,7 +276,7 @@ impl Picker {
             if name.is_empty() { "None".to_owned() } else { name.to_owned() }
         };
         let fields = [
-            ("Persona", none(&meta.persona)),
+            ("Player", none(&meta.player)),
             ("Narrator", none(&meta.narrator)),
             ("Turns", meta.turn_count.to_string()),
             ("Size", format::size(entry.stamp.size)),

@@ -494,15 +494,6 @@ fn toggle(field: &Field, index: usize) -> Option<Action> {
     Some(Action::Set(field.target.clone(), Value::Array(checked)))
 }
 
-fn text_title(row: &Row, field: &Field) -> String {
-    let described = match &field.target {
-        Target::Participant => true,
-        Target::Item(Kind::Persona, _, key) => key == "description",
-        _ => false,
-    };
-    if described { "Persona description".to_owned() } else { row.label.clone() }
-}
-
 fn row_line(row: &Row, nested: bool, columns: usize) -> Line<'static> {
     if let Some(entry) = &row.entry {
         let text = entry.text.lines().collect::<Vec<_>>().join(" ");
@@ -674,15 +665,6 @@ impl Board {
         let secret = self.field().is_some_and(|field| field.control == Control::Secret);
         self.mode = Mode::Edit(Editor::new(text).masked(secret));
         self.follow = true;
-    }
-
-    fn open_text(&mut self, key: Option<&'static str>, text: String) {
-        let title = match self.current() {
-            Some(Row { entry: Some(entry), .. }) => entry.title.clone(),
-            Some(row) => row.field.as_ref().map_or_else(|| row.label.clone(), |field| text_title(row, field)),
-            None => return,
-        };
-        self.mode = Mode::Text(Box::new(TextEditor::new(title, key, text)));
     }
 
     fn text_editor(&mut self) -> Option<&mut TextEditor> {
@@ -940,13 +922,6 @@ impl Board {
                 self.follow = true;
                 return Command::Do(action);
             }
-            EntryAction::EditPrefix => {
-                let prefix =
-                    self.entry().and_then(|(entry, field)| field.value.get(entry.index?)?.get("prefix").cloned());
-                if let Some(prefix) = prefix {
-                    self.open_text(Some("prefix"), prefix.as_str().unwrap_or_default().to_owned());
-                }
-            }
             EntryAction::Delete => self.ask_delete(back),
             EntryAction::Remove => {
                 let removed = self.set_entry(|list, index| {
@@ -989,7 +964,8 @@ impl Board {
                 Command::None
             }
             Control::TextArea => {
-                self.open_text(None, field.text());
+                let title = self.current().map(|row| row.label.clone()).unwrap_or_default();
+                self.mode = Mode::Text(Box::new(TextEditor::new(title, field.text())));
                 Command::None
             }
             _ => {
@@ -1189,10 +1165,6 @@ impl Board {
 
     fn save(&self, text: &TextEditor) -> Command {
         let written = text.text().to_owned();
-        if let Some(key) = text.key {
-            let set = self.set_entry(|list, index| list[index][key] = Value::String(written));
-            return set.map_or(Command::None, Command::Do);
-        }
         let Some(field) = self.field() else {
             return Command::None;
         };

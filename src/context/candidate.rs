@@ -4,8 +4,8 @@ use uuid::Uuid;
 use super::Budget;
 use super::lore::{LoreReport, LoreRolls, Scene, activate_lore, collect_lore_candidates};
 use crate::chat::{self, Chat, Message, Result, Turn};
-use crate::config::{Config, ContextSection, ContextTemplate, GenerationType, Kind, LoreBook};
-use crate::prompt::{Candidate, CandidateKind, Inputs, Macros, Role, apply_context_formatting};
+use crate::config::{Config, GenerationType, Kind, LoreBook};
+use crate::prompt::{Candidate, CandidateKind, Macros, Role, apply_context_formatting};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -143,32 +143,6 @@ impl Provenance {
     }
 }
 
-fn text_setting(chat: &Chat, config: &Config, kind: Kind, key: &str) -> Result<String> {
-    let value = chat.state.setting(config, kind, key)?.value;
-    Ok(value.as_str().unwrap_or_default().to_owned())
-}
-
-fn push_system_candidate(candidates: &mut Vec<Candidate>, kind: CandidateKind, source_id: &str, content: String) {
-    if !content.is_empty() {
-        let candidate = Candidate::new(kind, Role::System, content);
-        candidates.push(Candidate { source_id: Some(source_id.to_owned()), ..candidate });
-    }
-}
-
-fn collect_context_row_candidates(
-    candidates: &mut Vec<Candidate>,
-    (chat, config): (&Chat, &Config),
-    inputs: &Inputs,
-    (template, macros): (&ContextTemplate, &Macros),
-) -> Result<()> {
-    if inputs.rows.iter().any(|row| row.enabled && row.section == ContextSection::Persona) {
-        let text = macros.expand(&text_setting(chat, config, Kind::Persona, "description")?);
-        let text = apply_context_formatting(template, &text, false);
-        push_system_candidate(candidates, CandidateKind::Persona, &inputs.persona, text);
-    }
-    Ok(())
-}
-
 pub struct Transcript<'a> {
     entries: Vec<(&'a Turn, &'a Message)>,
 }
@@ -216,9 +190,13 @@ pub(crate) fn collect_system_prompt_candidate(
     config: &Config,
     macros: &Macros,
 ) -> Result<()> {
-    let raw = macros.expand(&text_setting(chat, config, Kind::SystemPrompt, "content")?);
-    let content = apply_context_formatting(chat.state.context_template(config)?, &raw, false);
-    push_system_candidate(candidates, CandidateKind::SystemPrompt, &chat.id, content);
+    let raw = chat.state.setting(config, Kind::SystemPrompt, "content")?.value;
+    let expanded = macros.expand(raw.as_str().unwrap_or_default());
+    let content = apply_context_formatting(chat.state.context_template(config)?, &expanded, false);
+    if !content.is_empty() {
+        let candidate = Candidate::new(CandidateKind::SystemPrompt, Role::System, content);
+        candidates.push(Candidate { source_id: Some(chat.id.clone()), ..candidate });
+    }
     Ok(())
 }
 
@@ -229,7 +207,6 @@ pub(crate) struct Collected {
 
 pub(crate) fn collect_fixed_candidates(
     (chat, config): (&Chat, &Config),
-    inputs: &mut Inputs,
     (transcript, generation): (&Transcript, GenerationType),
     (macros, budget): (&Macros, Option<Budget>),
     rolls: LoreRolls,
@@ -245,8 +222,6 @@ pub(crate) fn collect_fixed_candidates(
     let activated = activate_lore(&books, &scene, rolls);
     let mut candidates = Vec::new();
     collect_system_prompt_candidate(&mut candidates, chat, config, macros)?;
-    collect_context_row_candidates(&mut candidates, (chat, config), inputs, (template, macros))?;
     collect_lore_candidates(&mut candidates, &activated);
-    inputs.expand_row_prefixes(macros);
     Ok(Collected { candidates, lore: activated.report })
 }

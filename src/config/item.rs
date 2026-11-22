@@ -1,7 +1,7 @@
 use serde_json::{Map, Value};
 use strum::EnumProperty;
 
-use super::node::{self, DISPLAY_NAME, Item, Node, default_fields, fields, sort_by_name};
+use super::node::{self, Item, Node, default_fields, fields, sort_by_name};
 use super::registry::Lookup;
 use super::{Config, Error, Field, Protocol, ProviderKey, Result, builtin};
 use crate::text::trim_whitespace;
@@ -26,8 +26,6 @@ pub enum Kind {
     ContextTemplate,
     #[strum(serialize = "instruct template", props(path = "config.instruct_templates", file = "instruct_template"))]
     InstructTemplate,
-    #[strum(serialize = "persona", props(path = "config.personas", file = "persona"))]
-    Persona,
     #[strum(serialize = "lore book", props(path = "config.lore_books", file = "lore_book"))]
     LoreBook,
 }
@@ -46,7 +44,6 @@ impl Kind {
             Kind::SystemPrompt => Some(builtin::DEFAULT_SYSTEM_PROMPT),
             Kind::ContextTemplate => Some(builtin::DEFAULT_CONTEXT_TEMPLATE),
             Kind::InstructTemplate => Some(builtin::DEFAULT_INSTRUCT_TEMPLATE),
-            Kind::Persona => Some(builtin::DEFAULT_PERSONA),
         }
     }
 
@@ -74,7 +71,6 @@ macro_rules! with_items {
             SystemPrompt => system_prompts,
             ContextTemplate => context_templates,
             InstructTemplate => instruct_templates,
-            Persona => personas,
             LoreBook => lore_books)
     };
     (@@ $config:expr, $kind:expr, $items:ident, $mut:tt, $body:expr; $($variant:ident => $($path:ident).+),*) => {
@@ -193,11 +189,6 @@ fn rename<T: Item>(items: &mut [T], kind: Kind, name: &str, new_name: &str) -> R
     if new_name != name && Config::default().item_exists(kind, name) {
         return Err(Error::RenameBuiltin { kind, name: name.to_owned() });
     }
-    if let Some(display) = items[index].display_name_mut()
-        && display == name
-    {
-        display.clone_from(&new_name);
-    }
     items[index].set_name(new_name.clone());
     sort_by_name(items);
     Ok(new_name)
@@ -262,10 +253,7 @@ impl Config {
         values: &Map<String, Value>,
     ) -> Result<String> {
         let values = &self.number_lore_entries(kind, source, values);
-        let mut fields = self.current_fields(kind, source)?;
-        if source.is_none() || fields.get(DISPLAY_NAME) == fields.get("name") {
-            fields.shift_remove(DISPLAY_NAME);
-        }
+        let fields = self.current_fields(kind, source)?;
         let provider = self.preset_provider(kind, source);
         let name = with_items!(self, kind, &mut items => create(items, kind, fields, name, values, kind.path()))?;
         self.drop_foreign_account(kind, &name, provider, values);

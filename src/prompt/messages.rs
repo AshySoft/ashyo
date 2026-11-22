@@ -1,5 +1,4 @@
 use super::placement::arrange_items;
-use super::text::RowUnit;
 use super::{Candidate, Inputs, Role};
 use crate::config::PromptPostProcessing;
 
@@ -69,14 +68,6 @@ fn enforce_leading_user_message(mut messages: Vec<ChatMessage>) -> Vec<ChatMessa
     messages
 }
 
-fn chat_completions_content(units: &[RowUnit], items: &[Candidate], index: usize) -> String {
-    let item = &items[index];
-    match units.iter().find(|unit| unit.index == index) {
-        Some(unit) if item.is_context_row() => format!("{}{}", unit.prefix, item.content),
-        _ => item.content.clone(),
-    }
-}
-
 impl Inputs {
     pub fn render_speaker_label(&self, item: &Candidate) -> Option<String> {
         if self.prompt_post_processing != PromptPostProcessing::SingleUser || item.role == Role::System {
@@ -85,14 +76,6 @@ impl Inputs {
         let name = self.speaker_name(item.role, item.participant.as_deref());
         let label = format!("{name}: ");
         (!name.is_empty() && !item.content.starts_with(&label)).then_some(label)
-    }
-
-    pub fn render_chat_completions_item(&self, items: &[Candidate], index: usize) -> String {
-        let item = &items[index];
-        if !item.is_context_row() {
-            return item.content.clone();
-        }
-        chat_completions_content(&self.row_units(items), items, index)
     }
 
     fn post_process(&self, messages: Vec<ChatMessage>) -> Vec<ChatMessage> {
@@ -112,11 +95,10 @@ impl Inputs {
     }
 
     pub fn build_chat_completions_messages(&self, selected: &[Candidate]) -> Vec<ChatMessage> {
-        let units = self.row_units(selected);
         let messages = arrange_items(selected).into_iter().map(|index| {
             let item = &selected[index];
             let mut content = self.render_speaker_label(item).unwrap_or_default();
-            content.push_str(&chat_completions_content(&units, selected, index));
+            content.push_str(&item.content);
             (self.squash_system_messages && item.role == Role::System, message(item.role, content))
         });
         self.post_process(squash(messages))

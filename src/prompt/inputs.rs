@@ -1,11 +1,10 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use super::Macros;
 use crate::chat::{Chat, Error, Result};
 use crate::config::{
-    Config, ConnectionPreset, ContextRow, InstructTemplate, Kind, PromptPostProcessing, Protocol, ProviderKey,
-    sampler_active, sampler_keys,
+    Config, ConnectionPreset, InstructTemplate, Kind, PromptPostProcessing, Protocol, ProviderKey, sampler_active,
+    sampler_keys,
 };
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -18,11 +17,10 @@ pub struct Inputs {
     #[serde(default, skip_serializing_if = "Map::is_empty")]
     pub extra_fields: Map<String, Value>,
     pub instruct: Option<InstructTemplate>,
-    pub rows: Vec<ContextRow>,
     pub chat_start: String,
     pub squash_system_messages: bool,
     pub prompt_post_processing: PromptPostProcessing,
-    pub persona: String,
+    pub player: String,
     pub narrator: String,
 }
 
@@ -72,18 +70,11 @@ impl Inputs {
             routing: provider.adapter().assemble_routing(chat, config)?,
             extra_fields: extra.and_then(|extra| extra.value.as_object().cloned()).unwrap_or_default(),
             instruct: instruct.cloned(),
-            rows: context.rows.clone(),
             chat_start: context.chat_start.clone(),
             squash_system_messages: context.squash_system_messages,
             prompt_post_processing: if text { PromptPostProcessing::None } else { context.prompt_post_processing },
-            persona: chat.state.persona_name(config),
+            player: chat.state.player.clone(),
             narrator: chat.state.narrator.clone(),
         })
-    }
-
-    pub(crate) fn expand_row_prefixes(&mut self, macros: &Macros) {
-        for row in &mut self.rows {
-            row.prefix = macros.expand(&row.prefix);
-        }
     }
 }

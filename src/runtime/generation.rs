@@ -71,7 +71,7 @@ enum Strip {
 struct ReplyCleanup {
     strip: Strip,
     lead: String,
-    persona: Option<String>,
+    player: Option<String>,
     held: String,
     line_start: bool,
     ended: bool,
@@ -83,15 +83,15 @@ impl ReplyCleanup {
         let colon = |on: bool, name: String| (on && !name.is_empty()).then(|| format!("{name}:"));
         Ok(ReplyCleanup::named(
             colon(template.strip_narrator_name, chat.state.narrator.clone()),
-            colon(template.end_at_persona_line, chat.state.persona_name(config)),
+            colon(template.end_at_player_line, chat.state.player.clone()),
         ))
     }
 
-    fn named(narrator: Option<String>, persona: Option<String>) -> ReplyCleanup {
+    fn named(narrator: Option<String>, player: Option<String>) -> ReplyCleanup {
         ReplyCleanup {
             strip: narrator.map_or(Strip::Done, Strip::Pending),
             lead: String::new(),
-            persona,
+            player,
             held: String::new(),
             line_start: true,
             ended: false,
@@ -100,7 +100,7 @@ impl ReplyCleanup {
 
     fn end(&mut self, text: &str) -> String {
         let mut buffer = std::mem::take(&mut self.held) + text;
-        let Some(name) = &self.persona else {
+        let Some(name) = &self.player else {
             return buffer;
         };
         let lines = buffer.match_indices('\n').map(|(at, _)| at + 1);
@@ -283,7 +283,7 @@ mod tests {
     fn generating(chat: &Chat, config: &Config) -> (GenerationState, Message, Snapshot) {
         let inputs = Inputs::freeze(chat, config).unwrap();
         let snapshot = Snapshot::from_plan(Plan::new(Vec::new()), inputs);
-        (GenerationState::new(chat, config).unwrap(), Message::model(chat, config), snapshot)
+        (GenerationState::new(chat, config).unwrap(), Message::model(chat), snapshot)
     }
 
     fn at(second: i64) -> Timestamp {
@@ -373,23 +373,23 @@ mod tests {
     }
 
     #[test]
-    fn a_reply_cleanup_strips_the_narrators_name_and_ends_at_the_personas_unless_the_template_switches_them_off() {
+    fn a_reply_cleanup_strips_the_narrators_name_and_ends_at_the_players_unless_the_template_switches_them_off() {
         let (chat, mut config) = (Chat::new(None), Config::default());
         let cleanup = ReplyCleanup::new(&chat, &config).unwrap();
         assert_eq!(
-            (cleanup.strip, cleanup.persona),
-            (Strip::Pending("Narrator:".to_owned()), Some("User:".to_owned()))
+            (cleanup.strip, cleanup.player),
+            (Strip::Pending("Narrator:".to_owned()), Some("Player:".to_owned()))
         );
         let default = |template: &&mut ContextTemplate| template.name == builtin::DEFAULT_CONTEXT_TEMPLATE;
         let template = config.context_templates.iter_mut().find(default).unwrap();
-        (template.strip_narrator_name, template.end_at_persona_line) = (false, false);
+        (template.strip_narrator_name, template.end_at_player_line) = (false, false);
         let cleanup = ReplyCleanup::new(&chat, &config).unwrap();
-        assert_eq!((cleanup.strip, cleanup.persona), (Strip::Done, None));
+        assert_eq!((cleanup.strip, cleanup.player), (Strip::Done, None));
     }
 
-    fn cleanup(narrator: Option<&str>, persona: Option<&str>) -> ReplyCleanup {
+    fn cleanup(narrator: Option<&str>, player: Option<&str>) -> ReplyCleanup {
         let colon = |name: Option<&str>| name.map(|name| format!("{name}:"));
-        ReplyCleanup::named(colon(narrator), colon(persona))
+        ReplyCleanup::named(colon(narrator), colon(player))
     }
 
     fn streamed(cleanup: &mut ReplyCleanup, chunks: &[&str]) -> Vec<String> {
@@ -413,7 +413,7 @@ mod tests {
     }
 
     #[test]
-    fn a_reply_ends_before_a_line_that_opens_with_the_persona_name() {
+    fn a_reply_ends_before_a_line_that_opens_with_the_player_name() {
         for (chunks, shown, ended) in [
             (&["Hi.", "\n", "Ada", ": Bye.", " More."][..], &["Hi.", "", "", "", "", ""][..], true),
             (&["Ada: Hi."], &["", ""], true),

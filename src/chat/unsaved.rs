@@ -201,7 +201,6 @@ mod tests {
     use super::*;
     use crate::chat::Message;
     use crate::chat::tests::committed;
-    use crate::config::Config;
     use crate::support::bundle::contents;
     use crate::support::scratch;
 
@@ -210,7 +209,7 @@ mod tests {
         let store = scratch::store();
         let mut chat = Chat::new(None);
         let said = |chat: &mut Chat| {
-            chat.register_turn(Turn::new(Message::human(chat, &Config::default(), "Hi.".to_owned())));
+            chat.register_turn(Turn::new(Message::human(chat, "Hi.".to_owned())));
             chat.turns.last().unwrap().id
         };
         let ids: Vec<Uuid> = (0..4).map(|_| said(&mut chat)).collect();

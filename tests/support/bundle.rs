@@ -77,12 +77,11 @@ pub fn user_turn(name: &str, messages: &[&str]) -> Turn {
     turn(name, messages.iter().map(|name| user(name)).collect(), 0)
 }
 
-pub fn bundle(id: &str, persona: &str, narrator: &str, turns: Vec<Turn>) -> Bundle {
-    let mut state = State { narrator: narrator.to_owned(), ..State::default() };
+pub fn bundle(id: &str, turns: Vec<Turn>) -> Bundle {
+    let mut state = State::default();
     for kind in [Kind::SystemPrompt, Kind::ContextTemplate, Kind::InstructTemplate] {
         state.select(kind, None);
     }
-    state.select(Kind::Persona, Some(persona.to_owned()));
     Bundle {
         meta: Meta {
             id: id.to_owned(),
@@ -92,8 +91,8 @@ pub fn bundle(id: &str, persona: &str, narrator: &str, turns: Vec<Turn>) -> Bund
             duration: 0,
             turn_count: turns.len() as u64,
             last_message_excerpt: String::new(),
-            persona: persona.to_owned(),
-            narrator: narrator.to_owned(),
+            player: state.player.clone(),
+            narrator: state.narrator.clone(),
         },
         state,
         turns: shared(turns),

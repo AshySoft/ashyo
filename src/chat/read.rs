@@ -6,7 +6,7 @@ use crate::config::node::load_fields;
 use crate::config::{self, Refusal};
 use crate::text::is_blank;
 
-const NARRATOR: &str = "narrator";
+const NAMES: [&str; 2] = ["player", "narrator"];
 
 const LORE: &str = "lore";
 
@@ -68,8 +68,7 @@ fn overrides(value: &Value) -> Option<Overrides> {
 fn selection(object: &Object<'_>, slot: &Slot) -> Result<Selection> {
     let known: &[&str] = if slot.overrides { &["preset", "overrides"] } else { &["preset"] };
     let object = object.object(slot.key, known)?;
-    let preset =
-        if slot.required { Some(object.decode("preset", string)?) } else { object.nullable("preset", string)? };
+    let preset = object.nullable("preset", string)?;
     let overrides = if slot.overrides { object.decode("overrides", overrides)? } else { Overrides::new() };
     Ok(Selection { preset, overrides })
 }
@@ -91,19 +90,19 @@ fn lore(object: &Object<'_>) -> Result<LoreSettings> {
 }
 
 fn state(value: &Value) -> Result<State> {
-    let object = Object::new(value, "state".to_owned(), &[&["kind"], &slot_keys(), &[NARRATOR, LORE]])?;
+    let object = Object::new(value, "state".to_owned(), &[&["kind"], &slot_keys(), &NAMES, &[LORE]])?;
     object.decode("kind", |value| (value.as_str() == Some("state")).then_some(()))?;
     settings(&object)
 }
 
 fn settings(object: &Object<'_>) -> Result<State> {
     let selections = SLOTS.iter().map(|slot| Ok((slot.kind, selection(object, slot)?))).collect::<Result<_>>()?;
-    let narrator = object.decode(NARRATOR, |value| value.as_str().filter(|name| !is_blank(name)).map(str::to_owned))?;
-    Ok(State { selections, narrator, lore: lore(object)? })
+    let [player, narrator] = NAMES.map(|key| object.decode(key, |value| string(value).filter(|name| !is_blank(name))));
+    Ok(State { selections, player: player?, narrator: narrator?, lore: lore(object)? })
 }
 
 pub(crate) fn parse_settings(value: &Value, path: &str) -> Result<State> {
-    settings(&Object::new(value, path.to_owned(), &[&slot_keys(), &[NARRATOR, LORE]])?)
+    settings(&Object::new(value, path.to_owned(), &[&slot_keys(), &NAMES, &[LORE]])?)
 }
 
 pub fn parse_state(text: &str) -> Result<State> {

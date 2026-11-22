@@ -4,7 +4,7 @@ use strum::IntoEnumIterator;
 use super::item::{index_of, with_items};
 use super::load::check_preset_keys;
 use super::lore::number_entries;
-use super::node::{DISPLAY_NAME, Item, field_path, fields, is_known, load_fields, sort_by_name};
+use super::node::{Item, field_path, fields, load_fields, sort_by_name};
 use super::{Config, ConnectionPreset, Error, Field, Kind, Provider, Result, VERSION};
 use crate::json::plain;
 use crate::text::{is_blank, trim_whitespace};
@@ -53,9 +53,6 @@ fn import<T: Item>(items: &mut Vec<T>, mut object: Map<String, Value>) -> Result
         Some(Value::String(name)) if !is_blank(name) => trim_whitespace(name).to_owned(),
         Some(_) => return Err(Error::NameRequired),
     };
-    if is_known::<T>(DISPLAY_NAME) {
-        object.entry(DISPLAY_NAME).or_insert_with(|| Value::String(name.clone()));
-    }
     let taken = |name: &str| items.iter().any(|item| item.name() == name);
     #[expect(clippy::maybe_infinite_iter)]
     let name = if taken(&name) {

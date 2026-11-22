@@ -63,6 +63,18 @@ fn selection_without(snapshot: &Snapshot, dropped: &[usize]) -> Vec<usize> {
     (0..kept.len()).filter(|&index| kept[index]).collect()
 }
 
+fn evict_context_overflow(snapshot: &mut Snapshot, droppable: &[usize], drop_count: usize, over: i64) -> Option<usize> {
+    let (mut shed, mut next) = (0, drop_count);
+    while next < droppable.len() && shed < over {
+        shed += snapshot.plan.candidates[droppable[next]].estimate.value.unwrap_or(0);
+        next += 1;
+    }
+    (next > drop_count).then(|| {
+        snapshot.plan.selected = selection_without(snapshot, &droppable[..next]);
+        next
+    })
+}
+
 fn estimate_dropping(snapshot: &mut Snapshot, droppable: &[usize], count: usize) -> i64 {
     let selected = selection_without(snapshot, &droppable[..count]);
     let selected = std::mem::replace(&mut snapshot.plan.selected, selected);
@@ -106,39 +118,8 @@ impl Estimator<'_> {
     fn estimate_positions(&self, snapshot: &mut Snapshot, positions: Range<usize>) {
         for position in positions {
             snapshot.plan.candidates[position].estimate =
-                self.estimate_item(&snapshot.inputs, &snapshot.plan.candidates, position);
+                self.estimate_item(&snapshot.inputs, &snapshot.plan.candidates[position]);
         }
-    }
-
-    fn apply_context_eviction(&self, snapshot: &mut Snapshot, droppable: &[usize], drop_count: usize) {
-        snapshot.plan.selected = selection_without(snapshot, &droppable[..drop_count]);
-        if snapshot.inputs.rows.is_empty() {
-            return;
-        }
-        let selected = snapshot.plan.selected_items();
-        for (position, &index) in snapshot.plan.selected.iter().enumerate() {
-            if selected[position].is_context_row() {
-                snapshot.plan.candidates[index].estimate = self.estimate_item(&snapshot.inputs, &selected, position);
-            }
-        }
-    }
-
-    fn evict_context_overflow(
-        &self,
-        snapshot: &mut Snapshot,
-        droppable: &[usize],
-        drop_count: usize,
-        over: i64,
-    ) -> Option<usize> {
-        let (mut shed, mut next) = (0, drop_count);
-        while next < droppable.len() && shed < over {
-            shed += snapshot.plan.candidates[droppable[next]].estimate.value.unwrap_or(0);
-            next += 1;
-        }
-        (next > drop_count).then(|| {
-            self.apply_context_eviction(snapshot, droppable, next);
-            next
-        })
     }
 
     fn reveal_transcript(&self, snapshot: &mut Snapshot, transcript: &Transcript, window: &mut Window, first: usize) {
@@ -207,9 +188,7 @@ impl Estimator<'_> {
         let history = droppable.iter().take_while(|&&index| !lore(snapshot, index)).count();
         let cut = search_drop_count(snapshot, &droppable, history..droppable.len(), effective);
         let doomed = droppable[history..cut].to_vec();
-        if !doomed.is_empty() {
-            self.apply_context_eviction(snapshot, &doomed, doomed.len());
-        }
+        snapshot.plan.selected = selection_without(snapshot, &doomed);
         let room = effective - estimate_dropping(snapshot, &droppable, cut);
         let evicted = self.walk_transcript(snapshot, transcript, window, room);
         let rest = collect_droppable_context_items(snapshot).into_iter().filter(|index| !doomed.contains(index));
@@ -222,15 +201,13 @@ impl Estimator<'_> {
         });
         let range = doomed.len() + first..doomed.len() + last;
         let mut drop_count = search_drop_count(snapshot, &droppable, range, effective);
-        if drop_count > 0 {
-            self.apply_context_eviction(snapshot, &droppable, drop_count);
-        }
+        snapshot.plan.selected = selection_without(snapshot, &droppable[..drop_count]);
         for _ in 1..MAX_PREFLIGHT_PASSES {
             let over = build_prompt_estimate(snapshot).total - effective;
             if over <= 0 {
                 break;
             }
-            match self.evict_context_overflow(snapshot, &droppable, drop_count, over) {
+            match evict_context_overflow(snapshot, &droppable, drop_count, over) {
                 Some(next) => drop_count = next,
                 None => break,
             }
@@ -255,7 +232,7 @@ impl Estimator<'_> {
             if count <= effective || passes >= MAX_PREFLIGHT_PASSES {
                 break;
             }
-            match self.evict_context_overflow(snapshot, droppable, drop_count, count - effective) {
+            match evict_context_overflow(snapshot, droppable, drop_count, count - effective) {
                 Some(next) => drop_count = next,
                 None => break,
             }
@@ -384,7 +361,7 @@ impl Estimator<'_> {
         let inputs = Inputs::freeze(chat, config)?;
         let budget = freeze_context_budget(chat, config, &inputs)?;
         let transcript = Transcript::new(chat, skipped_turn, draft);
-        let macros = Macros::new(&inputs.persona, &inputs.narrator);
+        let macros = Macros::new(&inputs.player, &inputs.narrator);
         let framed = (chat, &transcript, &macros);
         let (rolls, overflow_retry) = match replan {
             Some(Replan::Overflowed(refused)) => (refused.lore.rolls.clone(), true),

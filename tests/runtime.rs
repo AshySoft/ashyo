@@ -65,11 +65,11 @@ fn cataloged() -> Cataloged {
     let (unnamed_name, damaged_name, written_coffee) = (name(&unnamed), name(&damaged), name(&coffee));
     drop(runtime);
     memory.rename(&written_coffee, "coffee.db");
-    let version = |connection: rusqlite::Connection| Ok(connection.pragma_update(None, "user_version", 15)?);
+    let version = |connection: rusqlite::Connection| Ok(connection.pragma_update(None, "user_version", 16)?);
     memory.publish(Name::Chat("newer.db"), Box::new(version)).unwrap();
     memory.publish(Name::Chat("broken.db"), Box::new(|_| Ok(()))).unwrap();
     memory.fail(Name::Chat("broken.db"), Some("file is not a database"));
-    let nameless = "UPDATE chat SET state = json_set(state, '$.persona.preset', 1)";
+    let nameless = "UPDATE chat SET state = json_set(state, '$.player', 1)";
     memory.connection(&damaged_name).execute(nameless, []).unwrap();
     let [unnamed_meta, coffee_meta] =
         [unnamed_name.as_str(), "coffee.db"].map(|name| memory.store(name).open().unwrap().meta);
@@ -88,12 +88,12 @@ fn cataloged() -> Cataloged {
 #[test]
 fn the_catalog_skips_a_newer_broken_or_invalid_chat_with_one_warning_each() {
     let Cataloged { mark, damaged, .. } = cataloged();
-    let skipped = "Skipped chat newer.db: chat newer.db has format version 15, not the 14 this app reads";
+    let skipped = "Skipped chat newer.db: chat newer.db has format version 16, not the 15 this app reads";
     assert_eq!(logs::reports_since(mark, skipped), [format!("WARN ashyo::runtime::catalog {skipped}")]);
     assert_eq!(logs::reports_since(mark, "Skipped chat broken.db: chat database").len(), 1);
     let skipped = logs::reports_since(mark, &format!("Skipped chat {damaged}: "));
-    let named = |report: &String| report.ends_with("invalid value for chat field at state.persona.preset");
-    assert!(matches!(&skipped[..], [report] if named(report)), "a persona preset that is no name: {skipped:?}");
+    let named = |report: &String| report.ends_with("invalid value for chat field at state.player");
+    assert!(matches!(&skipped[..], [report] if named(report)), "a Player that is no name: {skipped:?}");
 }
 
 #[test]
@@ -122,8 +122,8 @@ fn a_chat_converted_to_another_format_version_is_refused_by_an_open_an_export_an
     let id = runtime.create_chat();
     runtime.close_chat(&id).unwrap();
     let name = scratch::saved(&runtime, &id);
-    memory.connection(&name).pragma_update(None, "user_version", 13).unwrap();
-    let refused = format!("chat {name} has format version 13, not the 14 this app reads");
+    memory.connection(&name).pragma_update(None, "user_version", 14).unwrap();
+    let refused = format!("chat {name} has format version 14, not the 15 this app reads");
     let opened = runtime.open_chat(&id).map(|chat| chat.id);
     assert!(matches!(&opened, Err(error) if error.to_string() == refused), "{opened:?}");
     let exported = runtime.export_transcript(&id, "Tea", Format::Markdown);
@@ -200,11 +200,11 @@ fn lived() -> (Memory, Runtime, String, Chat, Bundle) {
     let created = runtime.open_chat(&id).unwrap();
     runtime
         .with_chat(&id, |chat| {
-            let message = Message::human(chat, &Config::default(), "Hello.".to_owned());
+            let message = Message::human(chat, "Hello.".to_owned());
             let turn = crate::transcript::turn(message);
             let turn_id = turn.id;
             chat.register_turn(turn);
-            let reply = Message::model(chat, &Config::default());
+            let reply = Message::model(chat);
             chat.append_message(turn_id, reply).unwrap();
         })
         .unwrap();
@@ -245,7 +245,7 @@ fn a_deleted_chat_leaves_no_file_or_listing_and_is_found_no_more() {
 fn normalized() -> (Runtime, String, Chat) {
     let runtime = scratch::runtime();
     let id = runtime.create_chat();
-    runtime.with_chat(&id, |chat| chat.state.select(Kind::Persona, Some("Ada".to_owned()))).unwrap();
+    runtime.with_chat(&id, |chat| chat.state.select(Kind::SystemPrompt, Some("Ada".to_owned()))).unwrap();
     runtime.close_chat(&id).unwrap();
     runtime.flush();
     let chat = runtime.open_chat(&id).unwrap();
@@ -255,7 +255,7 @@ fn normalized() -> (Runtime, String, Chat) {
 #[test]
 fn opening_normalizes_a_chat_and_writes_its_state_as_no_modification() {
     let (runtime, id, chat) = normalized();
-    assert_eq!(chat.state.selection(Kind::Persona), Some("User"));
+    assert_eq!(chat.state.selection(Kind::SystemPrompt), Some("Default"));
     let saved = saved(&runtime, &id);
     assert_eq!(saved.state, chat.state);
     assert_eq!(saved.meta.time_modified, None, "normalizing is no modification");
@@ -264,15 +264,9 @@ fn opening_normalizes_a_chat_and_writes_its_state_as_no_modification() {
 #[test]
 fn an_open_chat_is_normalized_again_on_the_next_open() {
     let (runtime, id, _) = normalized();
-    runtime
-        .with_chat(&id, |chat| {
-            chat.state.select(Kind::Persona, Some("Nobody".to_owned()));
-            chat.state.select(Kind::SystemPrompt, Some("Missing".to_owned()));
-        })
-        .unwrap();
+    runtime.with_chat(&id, |chat| chat.state.select(Kind::SystemPrompt, Some("Missing".to_owned()))).unwrap();
     let chat = runtime.open_chat(&id).unwrap();
-    let selections = (chat.state.selection(Kind::Persona), chat.state.selection(Kind::SystemPrompt));
-    assert_eq!(selections, (Some("User"), Some("Default")));
+    assert_eq!(chat.state.selection(Kind::SystemPrompt), Some("Default"));
     assert_eq!(saved(&runtime, &id).state, chat.state);
 }
 
@@ -281,9 +275,9 @@ fn a_new_untouched_chat_is_normalized_and_waits_for_a_change_or_its_close_to_be_
     let runtime = scratch::runtime();
     let id = runtime.create_chat();
     runtime.open_chat(&id).unwrap();
-    runtime.with_chat(&id, |chat| chat.state.select(Kind::Persona, Some("Nobody".to_owned()))).unwrap();
+    runtime.with_chat(&id, |chat| chat.state.select(Kind::SystemPrompt, Some("Nobody".to_owned()))).unwrap();
     let chat = runtime.open_chat(&id).unwrap();
-    assert_eq!(chat.state.selection(Kind::Persona), Some("User"));
+    assert_eq!(chat.state.selection(Kind::SystemPrompt), Some("Default"));
     runtime.flush();
     assert!(scratch::listed(&runtime, &id).is_none());
     runtime.close_chat(&id).unwrap();
@@ -406,11 +400,10 @@ fn editing_a_message_formats_it() {
 fn an_added_message_takes_its_role_and_the_formatting() {
     let runtime = scratch::runtime();
     let id = runtime.create_chat();
-    let (config, state) = (runtime.config(), runtime.open_chat(&id).unwrap().state);
-    let persona = state.persona_name(&config);
+    let state = runtime.open_chat(&id).unwrap().state;
     let cases = [
-        (Role::User, "  Hello.\n", persona.clone(), "Hello.".to_owned()),
-        (Role::Assistant, "{{user}} waves.", state.narrator.clone(), format!("{persona} waves.")),
+        (Role::User, "  Hello.\n", state.player.clone(), "Hello.".to_owned()),
+        (Role::Assistant, "{{user}} waves.", state.narrator.clone(), format!("{} waves.", state.player)),
         (Role::System, "Night falls.", "System".to_owned(), "Night falls.".to_owned()),
     ];
     for (role, text, participant, content) in cases {
@@ -437,7 +430,7 @@ fn turn_ops() -> (Runtime, String, Bundle) {
     runtime
         .with_chat(&id, |chat| {
             chat.register_turn(user_turn("a", &["a1", "a2", "a3"]));
-            chat.register_turn(crate::transcript::turn(Message::model(chat, &Config::default())));
+            chat.register_turn(crate::transcript::turn(Message::model(chat)));
         })
         .unwrap();
     runtime.rename_chat(&id, "Tea").unwrap();

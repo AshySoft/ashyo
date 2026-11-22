@@ -363,7 +363,7 @@ fn overview(prompt: &ItemizedPrompt, width: usize) -> Vec<Line<'static>> {
         ("Instruct template", inputs.instruct.as_ref().map(|template| template.name.clone()).unwrap_or_default()),
         ("Served by", snapshot.served_provider.clone().unwrap_or_default()),
         ("Served model", if served_model == model { String::new() } else { served_model }),
-        ("Persona", inputs.persona.clone()),
+        ("Player", inputs.player.clone()),
         ("Narrator", inputs.narrator.clone()),
         ("Generated", format::time(snapshot.time_created)),
     ];

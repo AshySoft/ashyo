@@ -31,7 +31,7 @@ CREATE TABLE chat (
     duration INTEGER NOT NULL,
     turn_count INTEGER NOT NULL,
     excerpt TEXT NOT NULL,
-    persona TEXT NOT NULL,
+    player TEXT NOT NULL,
     narrator TEXT NOT NULL,
     state TEXT NOT NULL,
     text_size INTEGER NOT NULL,
@@ -84,13 +84,13 @@ CREATE TABLE input (seq INTEGER PRIMARY KEY, text INTEGER NOT NULL UNIQUE);
 ";
 
 const CHAT_COLUMNS: &str =
-    "id, name, time_created, time_modified, duration, turn_count, excerpt, persona, narrator, state";
+    "id, name, time_created, time_modified, duration, turn_count, excerpt, player, narrator, state";
 
 const MESSAGE_COLUMNS: &str = "id, turn, position, generated, role, participant, time_created, time_modified, \
                                content, content_tokens, content_hash, moved, provider, model, reasoning, \
                                completion_tokens, reasoning_tokens, generation_duration, reply_received_time";
 
-pub(crate) const VERSION: i64 = 14;
+pub(crate) const VERSION: i64 = 15;
 
 const LEVEL: i32 = 3;
 pub(crate) const FIRST_DICTIONARY: i64 = 2 * 1024 * 1024;
@@ -378,7 +378,7 @@ fn chat_values(meta: &Meta, state: &State) -> Done<Vec<Column>> {
         Column::Integer(int(meta.duration)?),
         Column::Integer(int(meta.turn_count)?),
         Column::Text(meta.last_message_excerpt.clone()),
-        Column::Text(meta.persona.clone()),
+        Column::Text(meta.player.clone()),
         Column::Text(meta.narrator.clone()),
         Column::Text(state_to_string(state)),
     ])
@@ -408,7 +408,7 @@ fn read_chat(connection: &Connection) -> Done<(Meta, State)> {
             duration: count(row.get(4)?)?,
             turn_count: count(row.get(5)?)?,
             last_message_excerpt: row.get(6)?,
-            persona: row.get(7)?,
+            player: row.get(7)?,
             narrator: row.get(8)?,
         };
         Ok((meta, parse_state(&row.get::<_, String>(9)?)?))
@@ -1091,7 +1091,7 @@ mod tests {
             assert_eq!((orphaning, swept.as_str()), expected, "{what}");
         };
         let say = |chat: &mut Chat, text: &str| {
-            let message = Message::human(chat, &config, text.to_owned());
+            let message = Message::human(chat, text.to_owned());
             let id = message.id;
             chat.register_turn(Turn::new(message));
             id
@@ -1099,7 +1099,7 @@ mod tests {
         let prompt = |chat: &Chat| {
             let inputs = Inputs::freeze(chat, &config).unwrap();
             let transcript = Transcript::new(chat, None, None);
-            let macros = Macros::new(&inputs.persona, &inputs.narrator);
+            let macros = Macros::new(&inputs.player, &inputs.narrator);
             let framed = (chat, &transcript, &macros);
             let rolls = LoreRolls::default();
             let mut snapshot =
@@ -1111,7 +1111,7 @@ mod tests {
         };
         let reply = |chat: &mut Chat, text: &str| {
             let prompt = prompt(chat);
-            let mut message = Message::model(chat, &config);
+            let mut message = Message::model(chat);
             message.content = Arc::new(text.into());
             let id = message.id;
             chat.register_turn(Turn::new(message));

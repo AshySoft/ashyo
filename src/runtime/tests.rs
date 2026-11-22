@@ -69,10 +69,10 @@ fn the_context_marker_reads_no_record_until_every_turn_has_loaded() {
 
 fn closed_with_four_messages() -> (Runtime, String, String, Bundle) {
     let runtime = runtime();
-    let values = json!({"description": "Gone soon."});
-    runtime.save_library_object(Kind::Persona, None, "Ghost", values.as_object().unwrap()).unwrap();
+    runtime.save_library_object(Kind::SystemPrompt, None, "Ghost", &serde_json::Map::new()).unwrap();
     let id = runtime.create_chat();
-    runtime.update_chat_settings(&id, &settings_patch!(persona: Some("Ghost".to_owned()))).unwrap();
+    let ghost = settings_patch!(system_prompt_preset: chat::Patch::Set("Ghost".to_owned()));
+    runtime.update_chat_settings(&id, &ghost).unwrap();
     for n in 0..4 {
         runtime.add_message(&id, chat::Role::User, &format!("Message {n}.")).unwrap();
     }
@@ -131,15 +131,15 @@ fn an_open_waits_for_the_chats_load_to_finish() {
 fn a_chat_that_fails_to_open_closes_committing_what_is_pending() {
     let (runtime, id, name, _) = closed_with_four_messages();
     let events = staging::stream_events(&runtime);
-    runtime.delete_preset(Kind::Persona, "Ghost").unwrap();
+    runtime.delete_preset(Kind::SystemPrompt, "Ghost").unwrap();
     sql(&*runtime.storage, &name, "UPDATE turn SET active = 9 WHERE position = 0", []);
     runtime.start_open_chat(&id, 2);
     let failed = awaited(&events, |event| matches!(event, StreamEvent::LoadFailed { .. }));
     assert!(matches!(failed, StreamEvent::LoadFailed { error: Error::NotLoaded { .. }, .. }), "{failed:?}");
     assert!(matches!(runtime.with_chat(&id, |_| ()), Err(Error::ChatNotLoaded)), "the chat closes");
-    assert_eq!(runtime.saving(), std::slice::from_ref(&id), "with the persona reset it took on opening");
+    assert_eq!(runtime.saving(), std::slice::from_ref(&id), "with the system prompt reset it took on opening");
     assert!(runtime.flush().is_empty());
-    assert_ne!(runtime.store(&name).listing().unwrap().persona, "Ghost", "committed");
+    assert_eq!(scalar(&*runtime.storage, &name, "SELECT instr(state, 'Ghost') FROM chat"), 0, "committed");
 }
 
 #[test]

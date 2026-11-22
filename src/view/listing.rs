@@ -48,7 +48,7 @@ mod tests {
         ];
         let catalog: Catalog = (chats.into_iter())
             .map(|(id, name, turns, duration, file_size)| {
-                let mut meta = bundle(&uuid(id).to_string(), "User", "Assistant", Vec::new()).meta;
+                let mut meta = bundle(&uuid(id).to_string(), Vec::new()).meta;
                 meta.name = Some(name.to_owned());
                 (meta.turn_count, meta.duration) = (turns, duration);
                 match id {

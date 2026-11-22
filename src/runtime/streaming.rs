@@ -170,8 +170,7 @@ impl Runtime {
                     draft
                 } else {
                     let content = typed(chat, &config, content)?;
-                    (!content.is_empty())
-                        .then(|| Turn::with_source(Message::human(chat, &config, content), &chat.source))
+                    (!content.is_empty()).then(|| Turn::with_source(Message::human(chat, content), &chat.source))
                 };
                 let sent = match draft {
                     Some(turn) => {
@@ -332,7 +331,7 @@ impl<'a> Connection<'a> {
                     self.count_sent_message(chat_id, message_id);
                 }
                 let prepared = self.prepare_stream_message(chat_id, (GenerationType::Send, None), frozen)?;
-                let message = Message::model(&prepared.connection.chat, &prepared.connection.config);
+                let message = Message::model(&prepared.connection.chat);
                 let turn = Turn::with_source(message.clone(), &prepared.connection.chat.source);
                 self.stream_message(chat_id, prepared, message, Target::New(Box::new(turn)));
             }
@@ -348,7 +347,7 @@ impl<'a> Connection<'a> {
                 }
                 let planned = (GenerationType::Swipe, Some(turn_id));
                 let prepared = self.prepare_stream_message(chat_id, planned, frozen)?;
-                let message = Message::model(&prepared.connection.chat, &prepared.connection.config);
+                let message = Message::model(&prepared.connection.chat);
                 self.stream_message(chat_id, prepared, message, Target::Swipe(turn_id));
             }
         }
@@ -576,7 +575,7 @@ impl<'a> Connection<'a> {
                 runtime.publish_delta(chat_id, message.duration(), text);
             }
             if state.ended() && !request.stop_requested() {
-                info!("Generation in chat {chat_id} reached a line where the persona speaks; the reply ends there");
+                info!("Generation in chat {chat_id} reached a line where the player speaks; the reply ends there");
                 request.cancel();
                 runtime.start_abort(chat_id);
             }

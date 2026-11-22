@@ -32,10 +32,8 @@ fn config_value() -> Value {
             "text_completions": [{"name": "Precise", "temperature": 0.5, "top_k": 40}]
         },
         "system_prompts": [{"name": "Neutral", "content": "Be brief."}],
-        "context_templates": [{"name": "Story", "chat_start": "---",
-                               "rows": [{"section": "persona", "prefix": "P: "}]}],
+        "context_templates": [{"name": "Story", "chat_start": "---"}],
         "instruct_templates": [{"name": "Plain", "user_prefix": "U: ", "include_names": true}],
-        "personas": [{"name": "Ada", "description": "Me."}],
         "lore_books": [{"name": "World"}, {"name": "Kingdoms"}]
     })
 }
@@ -78,8 +76,8 @@ fn samplers_item(runtime: &Runtime, kind: Kind) -> Vec<Group<ItemValue>> {
     }
 }
 
-fn fields_item(runtime: &Runtime, kind: Kind, name: Option<&str>) -> Vec<LibraryField<ItemValue>> {
-    match runtime.library_item(kind, name).unwrap() {
+fn mill_fields(runtime: &Runtime) -> Vec<LibraryField<ItemValue>> {
+    match runtime.library_item(Kind::LoreBook, Some("Mill")).unwrap() {
         LibraryItem::Fields(fields) => fields,
         other => panic!("not a fields item: {other:?}"),
     }
@@ -116,14 +114,14 @@ fn chat_completions_sampler_fields_are_grouped_and_bounded() {
 fn every_control_displays_a_value_as_its_one_text() {
     use Control::*;
     let names = [LabeledOption { value: "always".to_owned(), label: "Always" }];
-    let rows = json!([{"section": "persona", "enabled": true}, {"section": "system_prompt", "enabled": false}]);
+    let entries = json!([{"comment": "Rain", "enabled": true}, {"comment": "Fog", "enabled": false}]);
     let cases: [(Control, Value, &str); 17] = [
         (Enum, json!("always"), "Always"),
         (Enum, json!("never"), "never"),
         (Boolean, json!(false), "[ ]"),
         (LoreBooks, json!([]), "None"),
         (LoreBooks, json!(["World"]), "1 book"),
-        (CheckboxList, rows, "1 of 2 enabled"),
+        (CheckboxList, entries, "1 of 2 enabled"),
         (ModelProviderPicker, json!([]), "Any provider"),
         (ModelProviderPicker, Value::Null, "Any provider"),
         (ModelProviderPicker, json!(["cerebras", "stepfun"]), "cerebras, stepfun"),
@@ -141,43 +139,8 @@ fn every_control_displays_a_value_as_its_one_text() {
     }
 }
 
-fn list_entry(
-    index: Option<usize>,
-    enabled: Option<bool>,
-    (text, title): (&str, &str),
-    actions: &[EntryAction],
-) -> ListEntry {
-    ListEntry {
-        index,
-        checkbox: enabled.map_or("", |enabled| if enabled { "[x]" } else { "[ ]" }).to_owned(),
-        text: text.to_owned(),
-        title: title.to_owned(),
-        actions: actions.to_vec(),
-    }
-}
-
-#[test]
-fn a_context_templates_rows_list_as_checkbox_entries_under_their_prefixes() {
-    let (_, runtime) = seeded(&config_value());
-    let item = fields_item(&runtime, Kind::ContextTemplate, Some("Story"));
-    let rows = find(&item, "rows");
-    assert_eq!((rows.control, rows.value.display.as_str()), (Control::CheckboxList, "1 of 1 enabled"));
-    assert_eq!(rows.value.value, json!([{"section": "persona", "prefix": "P: ", "enabled": true}]));
-    let persona = list_entry(Some(0), Some(true), ("Persona · P: ", "Persona prefix"), &[EntryAction::EditPrefix]);
-    assert_eq!(rows.value.entries, [persona]);
-}
-
-#[test]
-fn the_shipped_templates_rows_move_within_their_order() {
-    use EntryAction::{EditPrefix, MoveDown, MoveUp};
-    let (_, runtime) = seeded(&config_value());
-    let shipped = fields_item(&runtime, Kind::ContextTemplate, None);
-    let rows = &find(&shipped, "rows").value.entries;
-    assert_eq!(rows.len(), 2);
-    let system = ("System prompt", "System prompt prefix");
-    assert_eq!(rows[0], list_entry(Some(0), Some(true), system, &[MoveDown, EditPrefix]));
-    let persona = ("Persona", "Persona prefix");
-    assert_eq!(rows[1], list_entry(Some(1), Some(true), persona, &[MoveUp, EditPrefix]));
+fn list_entry(index: Option<usize>, text: &str, actions: &[EntryAction]) -> ListEntry {
+    ListEntry { index, checkbox: String::new(), text: text.to_owned(), actions: actions.to_vec() }
 }
 
 #[test]
@@ -193,9 +156,9 @@ fn a_chats_lore_books_list_as_entries_to_move_or_remove_with_every_book_a_choice
     assert_eq!(
         books.entries,
         [
-            list_entry(Some(0), None, ("World", "Lore book 1"), &[MoveDown, Remove]),
-            list_entry(Some(1), None, ("Kingdoms", "Lore book 2"), &[MoveUp, Remove]),
-            list_entry(None, None, (ADD_LORE_BOOK, "Lore book 3"), &[]),
+            list_entry(Some(0), "World", &[MoveDown, Remove]),
+            list_entry(Some(1), "Kingdoms", &[MoveUp, Remove]),
+            list_entry(None, ADD_LORE_BOOK, &[]),
         ]
     );
 }
@@ -204,7 +167,7 @@ fn mill_book() -> (Runtime, Vec<LibraryField<ItemValue>>) {
     let (_, runtime) = seeded(&config_value());
     let entries = json!([{"comment": "The mill", "keys": ["mill"]}, {"keys": ["road", "ford"], "enabled": false}]);
     runtime.save_library_object(Kind::LoreBook, None, "Mill", &map(json!({"entries": entries}))).unwrap();
-    let book = fields_item(&runtime, Kind::LoreBook, Some("Mill"));
+    let book = mill_fields(&runtime);
     (runtime, book)
 }
 
@@ -233,7 +196,7 @@ fn an_entry_of_the_only_lore_book_cannot_be_sent_to_another() {
     for book in ["Kingdoms", "World"] {
         runtime.delete_preset(Kind::LoreBook, book).unwrap();
     }
-    let alone = find(&fields_item(&runtime, Kind::LoreBook, Some("Mill")), "entries").value.entries[0].clone();
+    let alone = find(&mill_fields(&runtime), "entries").value.entries[0].clone();
     assert_eq!(alone.actions, [Edit, Duplicate, MoveDown, Delete]);
 }
 
@@ -257,7 +220,7 @@ fn a_lore_book_s_entries_follow_the_chosen_sort_ties_keeping_book_order() {
         {"comment": "Gamma", "insertion_order": 3}
     ]);
     runtime.save_library_object(Kind::LoreBook, None, "Mill", &map(json!({"entries": entries}))).unwrap();
-    let listed = || find(&fields_item(&runtime, Kind::LoreBook, Some("Mill")), "entries").value.clone();
+    let listed = || find(&mill_fields(&runtime), "entries").value.clone();
     let order = |rows: &[ListEntry]| rows.iter().map(|row| row.index).collect::<Vec<_>>();
     assert_eq!(order(&listed().entries), [Some(0), Some(1), Some(2), Some(3), None], "book order by default");
     for (by, ascending, sorted) in [
@@ -349,8 +312,8 @@ fn every_ui_option_saves_as_a_ui_preference() {
 #[test]
 fn an_unknown_library_item_is_refused() {
     let (_, runtime) = seeded(&config_value());
-    let error = runtime.library_item(Kind::Persona, Some("Nobody")).unwrap_err();
-    assert_eq!(error.to_string(), "No persona is named \"Nobody\".");
+    let error = runtime.library_item(Kind::SystemPrompt, Some("Nobody")).unwrap_err();
+    assert_eq!(error.to_string(), "No system prompt is named \"Nobody\".");
 }
 
 fn routed_to_work() -> ChatSettings {
@@ -441,7 +404,6 @@ fn neutral_router() -> ChatSettings {
     let patch = settings_patch!(
         system_prompt_preset: Patch::Set("Neutral".to_owned()),
         system_prompt: Patch::Set("Be terse.".to_owned()),
-        persona: Some("Ada".to_owned()),
     );
     runtime.update_chat_settings(&id, &patch).unwrap();
     runtime.chat_settings(&id).unwrap()
@@ -461,20 +423,16 @@ fn a_chats_settings_name_its_selections() {
         settings.system_prompt.as_deref(),
     );
     assert_eq!(prompts, ("Default", "Raw role labels", Some("Neutral"), "Be brief.", Some("Be terse.")));
-    assert_eq!((settings.persona.as_str(), settings.narrator.as_str()), ("Ada", "Narrator"));
+    assert_eq!((settings.player.as_str(), settings.narrator.as_str()), ("Player", "Narrator"));
 }
 
 #[test]
 fn a_chats_settings_list_the_choices() {
     let settings = neutral_router();
-    let named = (&settings.personas[..], &settings.system_prompts[..], &settings.context_templates[..]);
+    let named = (&settings.system_prompts[..], &settings.context_templates[..]);
     assert_eq!(
         named,
-        (
-            &["Ada".to_owned(), "User".to_owned()][..],
-            &["Default".to_owned(), "Neutral".to_owned()][..],
-            &["Default".to_owned(), "Story".to_owned()][..]
-        )
+        (&["Default".to_owned(), "Neutral".to_owned()][..], &["Default".to_owned(), "Story".to_owned()][..])
     );
     let presets: Vec<_> = (settings.connection_presets.iter())
         .map(|preset| (preset.name.as_str(), preset.provider, preset.protocol))

@@ -26,7 +26,7 @@ use bundle::contents;
 use http::{Answer, Gate, Routes, received};
 use staging::{
     STUB_ACCOUNT, STUB_KEY, add_model_turn, add_user_turn, brief_koboldcpp_chat, fixture, koboldcpp_chat, live_chat,
-    open_chat, populate, rain_trigger, roll_rain, scalar, set_connection, stage_book, stage_context, stage_rows,
+    open_chat, populate, rain_trigger, roll_rain, scalar, set_connection, stage_book, stage_context,
     stage_stub_account, staged, test_model_chat, turn_view, wait_refreshed,
 };
 use transcript::populate_standard_transcript;
@@ -367,7 +367,6 @@ fn a_draft_sent_from_the_preview_stamps_the_chat_when_it_is_sent() {
 #[test]
 fn a_preview_frozen_without_a_window_is_planned_again_within_it_keeping_its_lore_rolls() {
     let (runtime, _, _) = replying_chat(&["OK."]);
-    stage_rows(&runtime, &json!([{"section": "system_prompt"}]));
     stage_book(&runtime, &json!([{"constant": true, "probability": 30, "content": "Rain falls."}]));
     let id = koboldcpp_chat(&runtime, Some("Be brief."));
     let send = Generate::Send("Hi.".to_owned());
@@ -384,7 +383,6 @@ fn a_preview_frozen_without_a_window_is_planned_again_within_it_keeping_its_lore
 #[test]
 fn a_reopened_chat_reads_its_lore_periods_from_the_file_for_previews_and_sends() {
     let runtime = staged();
-    stage_rows(&runtime, &json!([{"section": "system_prompt"}]));
     stage_book(&runtime, &json!([{"keys": ["dragon"], "sticky": 4, "content": "A dragon circles."}]));
     let id = brief_koboldcpp_chat(&runtime);
     add_user_turn(&runtime, &id, "A dragon lands.");
@@ -817,8 +815,8 @@ fn a_reply_stopped_before_any_text_is_discarded() {
 }
 
 #[test]
-fn a_reply_reaching_a_line_the_persona_speaks_ends_there_finished_and_aborts_the_backend() {
-    let (runtime, _routes, id, requests, _) = holding_chat(&["Hi.", "\nUser", ": More.", " Even more."]);
+fn a_reply_reaching_a_line_the_player_speaks_ends_there_finished_and_aborts_the_backend() {
+    let (runtime, _routes, id, requests, _) = holding_chat(&["Hi.", "\nPlayer", ": More.", " Even more."]);
     let events = send(&runtime, &id, "Hello there.");
     assert_eq!(deltas(&events), [("Hi.", "")]);
     assert!(matches!(outcome(&events), StreamEvent::Finished { .. }), "{events:?}");

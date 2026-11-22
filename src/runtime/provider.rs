@@ -232,9 +232,8 @@ impl<'a> Connection<'a> {
         let protocol = self.chat.state.protocol(&self.config).ok_or(chat::Error::NoProvider)?;
         let mut chat = self.chat.clone();
         *chat.state.overrides_mut(Kind::samplers(protocol))? = Map::from_iter([("max_tokens".to_owned(), json!(1))]);
-        let mut inputs = Inputs::freeze(&chat, &self.config)?;
-        let macros = Macros::new(&inputs.persona, &inputs.narrator);
-        inputs.expand_row_prefixes(&macros);
+        let inputs = Inputs::freeze(&chat, &self.config)?;
+        let macros = Macros::new(&inputs.player, &inputs.narrator);
         let mut candidates = Vec::new();
         if protocol == Protocol::TextCompletions {
             collect_system_prompt_candidate(&mut candidates, &self.chat, &self.config, &macros)?;
@@ -298,8 +297,8 @@ impl ProviderCounts for Connection<'_> {
         self.adapter().max_context_size(self)
     }
 
-    fn count_item(&self, inputs: &Inputs, items: &[Candidate], index: usize) -> Option<i64> {
-        self.adapter().count_item(self, inputs, items, index)
+    fn count_item(&self, inputs: &Inputs, item: &Candidate) -> Option<i64> {
+        self.adapter().count_item(self, inputs, item)
     }
 
     fn count_envelope(&self, inputs: &Inputs, item: &Candidate) -> Option<i64> {

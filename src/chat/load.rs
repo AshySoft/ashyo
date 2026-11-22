@@ -69,7 +69,7 @@ impl Chat {
             duration: seconds.round_ties_even() as u64,
             turn_count: self.item_count() as u64,
             last_message_excerpt: tail.map(|message| collapse_extra_whitespace(&message.content)).unwrap_or_default(),
-            persona: self.state.selection(Kind::Persona).unwrap_or_default().to_owned(),
+            player: self.state.player.clone(),
             narrator: self.state.narrator.clone(),
         }
     }

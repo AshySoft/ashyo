@@ -72,15 +72,15 @@ fn cwd(app: &mut App) -> PathBuf {
     files(app).explorer.as_ref().expect("a listing").cwd().clone()
 }
 
-fn import_persona(app: &mut App) {
+fn import_item(app: &mut App) {
     command(app, "/library");
-    highlight_kind(app, Kind::Persona);
+    highlight_kind(app, Kind::SystemPrompt);
     run_act(app, "Import");
 }
 
 fn imports() -> (App, Written) {
     let (mut app, written) = at_home("imports");
-    import_persona(&mut app);
+    import_item(&mut app);
     settle(&mut app);
     (app, written)
 }
@@ -97,7 +97,7 @@ fn in_zed() -> (App, Written) {
 #[test]
 fn the_file_dialog_waits_on_its_worker_for_the_listing() {
     let (mut app, _) = at_home("imports");
-    import_persona(&mut app);
+    import_item(&mut app);
     assert_eq!(picker_box(&mut app).1[..2], ["", &format!(" {LOADING}")]);
 }
 
@@ -124,7 +124,7 @@ fn a_click_on_a_file_highlights_it_and_one_on_the_folders_path_does_nothing() {
 fn a_folder_that_cannot_be_listed_is_named_on_the_note_line_and_logged() {
     let (mut app, _) = at_home("absent");
     let mark = logfile::mark();
-    import_persona(&mut app);
+    import_item(&mut app);
     settle(&mut app);
     let note = format!("Cannot open {}: No such file or directory (os error 2).", dialog("absent").display());
     assert_eq!(files(&mut app).note.as_deref(), Some(note.as_str()));
@@ -135,7 +135,7 @@ fn a_folder_that_cannot_be_listed_is_named_on_the_note_line_and_logged() {
 #[test]
 fn the_next_key_clears_the_file_dialogs_note() {
     let (mut app, _) = at_home("absent");
-    import_persona(&mut app);
+    import_item(&mut app);
     settle(&mut app);
     press(&mut app, &[KeyCode::Down]);
     assert_eq!(files(&mut app).note, None);
@@ -268,7 +268,7 @@ fn a_picked_item_closes_the_dialog_onto_the_imported_item() {
 fn a_folder_that_cannot_be_remembered_is_reported_and_the_pick_still_lands() {
     let (mut app, _) = at_home("imports");
     refusing(&mut app, "file-dialog.json");
-    import_persona(&mut app);
+    import_item(&mut app);
     settle(&mut app);
     pick_at(&mut app, 5);
     assert!(failure(&mut app).is_some(), "reported");
@@ -279,14 +279,15 @@ fn a_folder_that_cannot_be_remembered_is_reported_and_the_pick_still_lands() {
 fn the_file_dialog_opens_at_home_when_its_remembered_folder_cannot_be_listed() {
     let (mut app, _) = at_home("imports");
     app.data = dialog("remembered");
-    import_persona(&mut app);
+    import_item(&mut app);
     assert_eq!(cwd(&mut app), dialog("imports"));
 }
 
 fn export_ada(app: &mut App) {
+    app.runtime.save_library_object(Kind::SystemPrompt, None, "Ada", &serde_json::Map::new()).unwrap();
     command(app, "/library");
-    highlight_kind(app, Kind::Persona);
-    board(app).show(Kind::Persona, "Ada".to_owned());
+    highlight_kind(app, Kind::SystemPrompt);
+    board(app).show(Kind::SystemPrompt, "Ada".to_owned());
     app.refresh();
     run_act(app, "Export");
     settle(app);
@@ -352,7 +353,7 @@ fn an_export_writes_where_the_dialog_points_and_remembers_the_folder() {
     let (mut app, written) = exports();
     save_ada(&mut app);
     settle(&mut app);
-    let ada = app.runtime.config().export_item(Kind::Persona, "Ada").unwrap();
+    let ada = app.runtime.config().export_item(Kind::SystemPrompt, "Ada").unwrap();
     assert_eq!(exported(&app, &written), [(dialog("exports").join("Ada.json"), ada)]);
     assert_eq!(remembered(&app, &written), Some(folder("exports")));
 }
@@ -394,7 +395,7 @@ fn replace_writes_over_the_existing_file() {
     press(&mut app, &[KeyCode::Down, KeyCode::Enter]);
     settle(&mut app);
     assert!(app.boxes.last().and_then(content::<Library>).is_some());
-    let ada = app.runtime.config().export_item(Kind::Persona, "Ada").unwrap();
+    let ada = app.runtime.config().export_item(Kind::SystemPrompt, "Ada").unwrap();
     assert_eq!(exported(&app, &written), [(dialog("exports").join("old").join("Ada.json"), ada)]);
 }
 

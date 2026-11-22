@@ -17,7 +17,7 @@ pub use library::{
     lore_entry_fields,
 };
 pub use sampler::UNSET;
-pub use settings::{ChatSettings, ChatStatus, ConnectionPresetOption, CredentialRow, setting_value};
+pub use settings::{ChatSettings, ChatStatus, ConnectionPresetOption, CredentialRow};
 pub use ui::{ui_fields, ui_values};
 
 pub(crate) use library::library_item;

@@ -536,6 +536,6 @@ mod tests {
 
     #[test]
     fn a_suggested_file_name_replaces_what_a_file_name_cannot_hold() {
-        assert_eq!(Pick::Export(Kind::Persona, "a/b\0c".to_owned()).suggested().as_deref(), Some("a_b_c.json"));
+        assert_eq!(Pick::Export(Kind::SystemPrompt, "a/b\0c".to_owned()).suggested().as_deref(), Some("a_b_c.json"));
     }
 }

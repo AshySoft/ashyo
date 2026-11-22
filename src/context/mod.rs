@@ -23,7 +23,7 @@ pub use estimate::{
 };
 pub use estimator::{
     Estimator, Overview, OverviewCategory, OverviewChild, OverviewKey, PromptEstimate, ProviderCounts,
-    build_prompt_estimate, build_prompt_overview, measure_context_row_item_weight, share_prompt_total,
+    build_prompt_estimate, build_prompt_overview, share_prompt_total,
 };
 pub use eviction::{EvictedEntry, EvictionRun, EvictionStrategy};
 pub use inspection::{Item, Itemization, ItemizationStatus, ItemizedPrompt, read_message_itemization};

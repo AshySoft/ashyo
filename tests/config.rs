@@ -2,12 +2,12 @@ use std::fs;
 use std::path::Path;
 
 use ashyo::config::{
-    Config, ConnectionPreset, Error, InstructTemplate, Kind, LoreEntry, Number, Persona, Protocol, Refusal,
-    StopSequence, builtin, join_keys, split_keys,
+    Config, ConnectionPreset, Error, InstructTemplate, Kind, LoreEntry, Number, Protocol, Refusal, StopSequence,
+    builtin, join_keys, split_keys,
 };
 use ashyo::provider::koboldcpp;
 use ashyo::storage::{Name, Storage};
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 use crate::json::map;
 use crate::memory::Memory;
@@ -70,8 +70,7 @@ fn loading_a_file_never_rewrites_it() {
 fn default_items() -> Value {
     json!({
         "version": 0, "connection_presets": [kobold_preset(json!({}))],
-        "sampler_presets": {"text_completions": [{"name": "Precise", "temperature": 0.5}]},
-        "personas": [{"name": "Ada", "description": "Me."}]
+        "sampler_presets": {"text_completions": [{"name": "Precise", "temperature": 0.5}]}
     })
 }
 
@@ -82,8 +81,7 @@ fn every_default() -> Value {
         "chat_completions": {"overrides": {"temperature": 0.5}},
         "text_completions": {"preset": "Precise", "overrides": {"top_k": 40}},
         "system_prompt": {"preset": null, "overrides": {"content": "Be terse."}},
-        "instruct_template": {"preset": "ChatML"}, "persona": {"preset": "Ada", "overrides": {"description": "Tired."}},
-        "narrator": "Nyx"
+        "instruct_template": {"preset": "ChatML"}, "player": "Ada", "narrator": "Nyx"
     });
     every
 }
@@ -94,7 +92,8 @@ fn the_chat_defaults_load_their_selections_and_overrides() {
     let state = &config.defaults;
     let selections = [Kind::Connection, Kind::ChatCompletions, Kind::TextCompletions, Kind::SystemPrompt]
         .map(|kind| state.selection(kind));
-    assert_eq!((selections, state.narrator.as_str()), ([Some("Local"), None, Some("Precise"), None], "Nyx"));
+    let names = (state.player.as_str(), state.narrator.as_str());
+    assert_eq!((selections, names), ([Some("Local"), None, Some("Precise"), None], ("Ada", "Nyx")));
     let overrides = (state.overrides(Kind::Connection).unwrap(), state.overrides(Kind::ChatCompletions).unwrap());
     assert_eq!((&overrides.0["port"], &overrides.1["temperature"]), (&json!(5002), &json!(0.5)));
 }
@@ -117,10 +116,10 @@ fn the_chat_defaults_round_trip() {
 #[test]
 fn the_chat_defaults_write_only_what_differs_from_the_built_in() {
     let mut config = load(&default_items()).unwrap();
-    config.defaults.select(Kind::Persona, Some("Ada".to_owned()));
+    config.defaults.player = "Ada".to_owned();
     config.defaults.select(Kind::ContextTemplate, Some(builtin::DEFAULT_CONTEXT_TEMPLATE.to_owned()));
     let mut expected = default_items();
-    expected["defaults"] = json!({"persona": {"preset": "Ada"}});
+    expected["defaults"] = json!({"player": "Ada"});
     assert_eq!(config.to_value(), expected);
 }
 
@@ -195,38 +194,11 @@ fn a_value_set_back_to_its_default_disappears() {
 }
 
 #[test]
-fn rows_are_written_whole_when_they_differ() {
-    let mut config = Config::default();
-    config.context_templates[0].rows[0].enabled = false;
-    config.context_templates[0].rows[1].prefix = "{{user}}:\n".to_owned();
-    assert_eq!(
-        config.to_value()["context_templates"],
-        json!([{"name": "Default", "rows": [
-            {"section": "system_prompt", "enabled": false},
-            {"section": "persona", "prefix": "{{user}}:\n"}
-        ]}])
-    );
-    assert_eq!(load(&config.to_value()).unwrap(), config);
-}
-
-#[test]
-fn a_partial_built_in_fills_in_from_its_shipped_values() {
-    let config = load(&json!({"personas": [{"name": "User"}]})).unwrap();
-    assert_eq!(config.personas, builtin::personas());
-}
-
-#[test]
 fn a_user_item_is_its_required_keys_plus_changed_fields() {
     let mut config = Config::default();
     let copy = InstructTemplate { name: "My ChatML".to_owned(), ..chatml(&mut config).clone() };
     config.instruct_templates.push(copy);
-    config.personas.push(Persona {
-        name: "Ada".to_owned(),
-        display_name: "Ada".to_owned(),
-        description: String::new(),
-    });
     let saved = config.to_value();
-    assert_eq!(saved["personas"], json!([{"name": "Ada", "description": ""}]));
     assert_eq!(
         saved["instruct_templates"],
         json!([{
@@ -254,55 +226,11 @@ fn a_user_item_is_its_required_keys_plus_changed_fields() {
 }
 
 #[test]
-fn a_display_name_reads_as_the_library_name_until_one_is_set_apart() {
-    let config = load(&json!({
-        "personas": [
-            {"name": "Ada", "description": ""},
-            {"name": "Nyx", "display_name": "Night", "description": ""}
-        ]
-    }))
-    .unwrap();
-    assert_eq!(
-        config.personas.iter().map(|persona| persona.display_name.as_str()).collect::<Vec<_>>(),
-        ["Ada", "Night", "User"]
-    );
-    let saved = config.to_value();
-    assert_eq!(saved["personas"][1], json!({"name": "Nyx", "display_name": "Night", "description": ""}));
-    let (error, path) = error_path(&json!({"personas": [{"name": "Ada", "display_name": " ", "description": ""}]}));
-    assert!(matches!(error, Error::InvalidValue { reason: Refusal::Required, .. }), "{error:?}");
-    assert_eq!(path, "config.personas[0].display_name");
-}
-
-#[test]
-fn the_display_name_follows_the_library_name_while_the_two_match() {
-    let display = |config: &Config, name: &str| {
-        config.personas.iter().find(|persona| persona.name == name).unwrap().display_name.clone()
-    };
-    let mut config = Config::default();
-    config.update_item(Kind::Persona, "User", &map(json!({"display_name": "Mike"}))).unwrap();
-    config.create_item(Kind::Persona, None, "Ada", &Map::new()).unwrap();
-    assert_eq!(display(&config, "Ada"), "Ada", "a new item's display name is its name");
-    config.rename_item(Kind::Persona, "Ada", "Bea").unwrap();
-    assert_eq!(display(&config, "Bea"), "Bea");
-    config.create_item(Kind::Persona, Some("Bea"), "Cat", &Map::new()).unwrap();
-    assert_eq!(display(&config, "Cat"), "Cat", "a copy of an item whose names match");
-    config.create_item(Kind::Persona, Some("User"), "Dot", &Map::new()).unwrap();
-    assert_eq!(display(&config, "Dot"), "Mike", "a copy of an item whose names differ");
-    config.rename_item(Kind::Persona, "Dot", "Eve").unwrap();
-    assert_eq!(display(&config, "Eve"), "Mike");
-}
-
-#[test]
 fn named_vectors_sort_case_insensitively_at_load() {
-    let persona = |name: &str| json!({"name": name, "description": ""});
-    let config = load(&json!({"personas": [
-        persona("bob"),
-        persona("Alice"),
-        persona("carol"),
-    ]}))
-    .unwrap();
-    let names: Vec<&str> = config.personas.iter().map(|p| p.name.as_str()).collect();
-    assert_eq!(names, ["Alice", "bob", "carol", "User"]);
+    let prompt = |name: &str| json!({"name": name});
+    let config = load(&json!({"system_prompts": [prompt("bob"), prompt("Alice"), prompt("carol")]})).unwrap();
+    let names: Vec<&str> = config.system_prompts.iter().map(|p| p.name.as_str()).collect();
+    assert_eq!(names, ["Alice", "bob", "carol", "Default"]);
     let names: Vec<&str> = config.instruct_templates.iter().map(|t| t.name.as_str()).collect();
     let mut sorted = names.clone();
     sorted.sort_by_key(|name| name.to_lowercase());
@@ -311,15 +239,12 @@ fn named_vectors_sort_case_insensitively_at_load() {
 
 #[test]
 fn unknown_keys_are_errors_at_every_level() {
-    let row_template = json!({"name": "t", "rows": [{"section": "persona", "color": "red"}]});
     refused! { UnknownKey:
         json!({"future": 1}) => "config.future",
         json!({"backend": {"retries": 3}}) => "config.backend.retries",
-        json!({"personas": [{"name": "Ada", "description": "", "mood": "happy"}]}) => "config.personas[0].mood",
         json!({"instruct_templates": [{"name": "ChatML", "id": ""}]}) => "config.instruct_templates[0].id",
         json!({"sampler_presets": {"text_completions": [{"name": "tc", "temperature": 1, "top_z": 0}]}})
             => "config.sampler_presets.text_completions[0].top_z",
-        json!({"context_templates": [row_template]}) => "config.context_templates[0].rows[0].color",
         json!({"sampler_presets": {"other": []}}) => "config.sampler_presets.other",
         json!({"connection_presets": [kobold_preset(json!({"legacy": true}))]}) => "config.connection_presets[0].legacy",
         json!({"defaults": {"leaf": "t"}}) => "config.defaults.leaf",
@@ -327,8 +252,6 @@ fn unknown_keys_are_errors_at_every_level() {
             => "config.defaults.chat_completions.hidden",
         json!({"defaults": {"instruct_template": {"overrides": {}}}})
             => "config.defaults.instruct_template.overrides",
-        json!({"defaults": {"persona": {"overrides": {"mood": "x"}}}})
-            => "config.defaults.persona.overrides.mood",
         json!({"defaults": {"connection": {"overrides": {"name": "x"}}}}) => "config.defaults.connection.overrides.name",
     }
 }
@@ -386,10 +309,6 @@ fn invalid_values_name_their_path() {
             => "config.connection_presets[0].provider",
         json!({"sampler_presets": {"chat_completions": [{"name": "cc", "logit_bias": {"42": 101}}]}})
             => "config.sampler_presets.chat_completions[0].logit_bias",
-        json!({"context_templates": [{"name": "t", "rows": [{"section": "persona", "enabled": "yes"}]}]})
-            => "config.context_templates[0].rows[0].enabled",
-        json!({"personas": [{"name": 7}]}) => "config.personas[0].name",
-        json!({"personas": {}}) => "config.personas",
         json!({"defaults": []}) => "config.defaults",
         json!({"defaults": {"connection": {"preset": "Nowhere"}}}) => "config.defaults.connection.preset",
         json!({"defaults": {"narrator": " "}}) => "config.defaults.narrator",
@@ -424,10 +343,7 @@ fn version_other_than_zero_is_invalid() {
 #[test]
 fn missing_required_keys_are_errors() {
     refused! { MissingKey:
-        json!({"personas": [{"name": "Ada"}]}) => "config.personas[0].description",
         json!({"system_prompts": [{"content": "Hi."}]}) => "config.system_prompts[0].name",
-        json!({"context_templates": [{"name": "t", "rows": [{"prefix": ""}]}]})
-            => "config.context_templates[0].rows[0].section",
         json!({"connection_presets": [{"name": "x", "provider": "koboldcpp"}]}) => "config.connection_presets[0].protocol",
     }
 }
@@ -439,7 +355,7 @@ fn duplicate_names_within_a_vector_are_errors() {
         json!({"instruct_templates": [{"name": "ChatML"}, {"name": "ChatML", "user_prefix": "x"}]})
             => "config.instruct_templates[1].name",
     }
-    let ok = json!({"system_prompts": [{"name": "Same"}], "personas": [{"name": "Same", "description": ""}]});
+    let ok = json!({"system_prompts": [{"name": "Same"}], "context_templates": [{"name": "Same"}]});
     assert!(load(&ok).is_ok());
 }
 #[test]

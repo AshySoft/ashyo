@@ -1,7 +1,7 @@
 use log::info;
 use serde_json::{Map, Value};
 
-use super::node::{DISPLAY_NAME, Item, Shipped, allow_all, save_node};
+use super::node::{Item, Shipped, allow_all, save_node};
 use super::schema::ConnectionPreset;
 use super::{Config, Result, VERSION, builtin, defaults};
 use crate::storage::{Name, Storage};
@@ -11,10 +11,7 @@ fn items<T: Item>(items: &[T], builtins: &[T]) -> Vec<Value> {
         .iter()
         .filter_map(|item| {
             let base = builtins.iter().find(|builtin| builtin.name() == item.name());
-            let mut object = save_node(item, base, &allow_all);
-            if object.get(DISPLAY_NAME) == object.get("name") {
-                object.shift_remove(DISPLAY_NAME);
-            }
+            let object = save_node(item, base, &allow_all);
             (base.is_none() || object.len() > 1).then_some(Value::Object(object))
         })
         .collect()
@@ -61,7 +58,6 @@ impl Config {
         insert_shipped(&mut out, &self.context_templates);
         insert_shipped(&mut out, &self.instruct_templates);
         insert_shipped(&mut out, &self.system_prompts);
-        insert_shipped(&mut out, &self.personas);
         insert_array(&mut out, "lore_books", items(&self.lore_books, &[]));
         insert_object(&mut out, "defaults", defaults::save(&self.defaults));
         Value::Object(out)

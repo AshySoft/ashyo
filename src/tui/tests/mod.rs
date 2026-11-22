@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use ashyo::chat::{Message, Patch, Timing};
-use ashyo::config::{ChatSortBy, ColorScheme, Config, GenerationType, Kind, PromptPostProcessing, Protocol};
+use ashyo::config::{ChatSortBy, ColorScheme, GenerationType, Kind, PromptPostProcessing, Protocol};
 use ashyo::context::{
     self, Budget, Estimate, Eviction, EvictionRun, Item, ItemizationStatus, ItemizedPrompt, Method, Origin, Overview,
     OverviewCategory, OverviewChild, OverviewKey, Plan, Presentation, PromptBudget, Snapshot,
@@ -68,8 +68,7 @@ fn config() -> Value {
         "ui": {"color_scheme": "blue_graphite"},
         "connection_presets": [
             {"name": "Local", "provider": "koboldcpp", "protocol": "text_completions"}
-        ],
-        "personas": [{"name": "Ada", "description": "Me."}]
+        ]
     })
 }
 
@@ -837,11 +836,10 @@ fn synthetic_inputs() -> Inputs {
         routing: Map::new(),
         extra_fields: Map::new(),
         instruct: None,
-        rows: Vec::new(),
         chat_start: String::new(),
         squash_system_messages: false,
         prompt_post_processing: PromptPostProcessing::None,
-        persona: String::new(),
+        player: String::new(),
         narrator: String::new(),
     }
 }
@@ -898,7 +896,7 @@ fn synthetic_prompt() -> ItemizedPrompt {
                     OverviewKey::Category(context::Category::Injections),
                     200,
                     1,
-                    vec![OverviewChild { kind: CandidateKind::Persona, total: 200 }],
+                    vec![OverviewChild { kind: CandidateKind::Lore, total: 200 }],
                 ),
             ],
         },
@@ -1141,7 +1139,7 @@ fn queued() -> ashyo::chat::Timestamp {
 
 fn add_figured_turn(app: &App, id: &str, figures: Figures) {
     add_turn(app, id, |chat| {
-        let mut message = Message::model(chat, &Config::default());
+        let mut message = Message::model(chat);
         message.content = Arc::new("Answer.".into());
         message.time_created = queued();
         message.content_tokens = figures.content_tokens;

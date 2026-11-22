@@ -4,12 +4,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use strum::{IntoStaticStr, VariantArray};
 
-use super::node::{DISPLAY_NAME, Node, field_path, fields, invalid, is_known, load_vec, nodes, sparse_elements};
-use super::refusal::Refusal;
+use super::node::{Node, field_path, fields, is_known, load_vec, nodes, sparse_elements};
 use super::registry::{Lookup, fields};
 use super::value as v;
 use crate::provider::ProviderKey;
-use crate::text::is_blank;
 
 pub use crate::chat::Role as LoreRole;
 
@@ -23,14 +21,6 @@ pub enum Protocol {
 }
 
 crate::labels!(Protocol);
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, IntoStaticStr)]
-#[serde(rename_all = "snake_case")]
-pub enum ContextSection {
-    #[strum(serialize = "System prompt")]
-    SystemPrompt,
-    Persona,
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -413,19 +403,6 @@ pub struct SamplerPresets {
     pub chat_completions: Vec<ChatCompletionsPreset>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct ContextRow {
-    pub section: ContextSection,
-    pub prefix: String,
-    pub enabled: bool,
-}
-
-impl Default for ContextRow {
-    fn default() -> Self {
-        ContextRow { section: ContextSection::SystemPrompt, prefix: String::new(), enabled: true }
-    }
-}
-
 fields! {
     #[derive(Debug, Clone, PartialEq, Serialize)]
     pub struct ContextTemplate {
@@ -433,7 +410,6 @@ fields! {
             name: String => Text,
         }
         "Context template" {
-            rows: Vec<ContextRow> => CheckboxList,
             squash_system_messages: bool = true => Boolean,
             prompt_post_processing: PromptPostProcessing => Enum "Prompt post-processing",
             chat_start: String => Text,
@@ -441,28 +417,12 @@ fields! {
             names_as_stop_strings: bool = true => Boolean,
             strip_narrator_name: bool = true => Boolean "Strip the Narrator's name from replies"
                 "Remove a leading “Name:” from the Narrator's replies.",
-            end_at_persona_line: bool = true => Boolean "End replies where the persona speaks"
-                "Cut a reply at a line that starts with the persona's name.",
+            end_at_player_line: bool = true => Boolean "End replies where the player speaks"
+                "Cut a reply at a line that starts with the Player's name.",
             normalize_whitespace: bool => Boolean,
             trim_spaces: bool = true => Boolean,
             trim_incomplete_sentences: bool => Boolean,
         }
-    }
-}
-
-impl Node for ContextTemplate {
-    const REQUIRED: &'static [&'static str] = &["name"];
-
-    fn load_field(key: &str, value: &Value, path: &str) -> super::Result<Value> {
-        if key != "rows" {
-            return Ok(value.clone());
-        }
-        let rows = load_vec::<ContextRow>(value, &field_path(path, key))?;
-        Ok(Value::Array(rows.iter().map(|row| Value::Object(fields(row))).collect()))
-    }
-
-    fn write_field(key: &str, value: Value) -> Value {
-        if key == "rows" { sparse_elements::<ContextRow>(value) } else { value }
     }
 }
 
@@ -503,32 +463,6 @@ fields! {
         }
         "System prompt" {
             content: String => TextArea "System prompt",
-        }
-    }
-}
-
-fields! {
-    #[derive(Debug, Clone, PartialEq, Serialize)]
-    pub struct Persona {
-        _ {
-            name: String => Text,
-        }
-        "Persona" {
-            display_name: String => Text "Name",
-            description: String => TextArea,
-        }
-    }
-}
-
-impl Node for Persona {
-    const REQUIRED: &'static [&'static str] = &["name", "description"];
-
-    fn load_field(key: &str, value: &Value, path: &str) -> super::Result<Value> {
-        match value {
-            Value::String(text) if key == DISPLAY_NAME && is_blank(text) => {
-                Err(invalid(field_path(path, key), Refusal::Required))
-            }
-            _ => Ok(value.clone()),
         }
     }
 }
@@ -668,7 +602,7 @@ nodes! {
     ChatCompletionsSamplers;
     TextCompletionsPreset ["name"];
     ChatCompletionsPreset ["name"];
-    ContextRow ["section"];
+    ContextTemplate ["name"];
     InstructTemplate ["name"];
     SystemPrompt ["name"];
     LoreEntry ["uid"];

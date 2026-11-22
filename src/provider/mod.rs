@@ -161,9 +161,9 @@ pub trait Adapter: Sync {
         counted(tokens(connection, text, false), &format!("Counting content with {}", self.key().label())).flatten()
     }
 
-    fn count_item(&self, connection: &Connection, inputs: &Inputs, items: &[Candidate], index: usize) -> Option<i64> {
+    fn count_item(&self, connection: &Connection, inputs: &Inputs, item: &Candidate) -> Option<i64> {
         self.server_tokens()?;
-        count_instruct_item(connection, inputs, items, index)
+        count_instruct_item(connection, inputs, item)
     }
 
     fn count_envelope(&self, connection: &Connection, inputs: &Inputs, item: &Candidate) -> Option<i64> {
@@ -303,14 +303,13 @@ fn count_fragment_tokens(connection: &Connection, text: &str) -> Option<i64> {
     Some(count)
 }
 
-fn count_instruct_item(connection: &Connection, inputs: &Inputs, items: &[Candidate], index: usize) -> Option<i64> {
+fn count_instruct_item(connection: &Connection, inputs: &Inputs, item: &Candidate) -> Option<i64> {
     let instruct = inputs.instruct.as_ref()?;
-    let item = &items[index];
     if item.kind == CandidateKind::ChatMessage {
         let content = connection.resolve_content_tokens(item)?;
         Some(content + count_instruct_envelope(connection, inputs, item)?)
-    } else if item.is_context_row() {
-        count_fragment_tokens(connection, &inputs.render_context_row_item(items, index)?)
+    } else if item.is_system_prompt() {
+        count_fragment_tokens(connection, &item.content)
     } else {
         count_fragment_tokens(connection, &instruct.render_message(inputs, item))
     }
@@ -345,7 +344,7 @@ mod tests {
 
     #[test]
     fn a_reply_counts_its_content_and_its_reasoning() {
-        let mut message = Message::model(&Chat::new(None), &Config::default());
+        let mut message = Message::model(&Chat::new(None));
         message.content = Arc::new("Hi.".into());
         message.reply_mut().reasoning = Arc::new("Greet.".into());
         count_reply(&mut message, |text| Ok(Some(text.chars().count() as i64 + 1))).unwrap();

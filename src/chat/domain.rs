@@ -335,11 +335,11 @@ mod tests {
     use super::*;
     use crate::chat::hash;
     use crate::chat::tests::{committed, reopened, replied, snapshot};
-    use crate::config::{GenerationType, Kind};
+    use crate::config::GenerationType;
     use crate::support::scratch;
 
     fn said(chat: &Chat) -> Turn {
-        Turn::new(Message::human(chat, &Config::default(), "Hi.".to_owned()))
+        Turn::new(Message::human(chat, "Hi.".to_owned()))
     }
 
     #[test]
@@ -361,7 +361,7 @@ mod tests {
     fn a_chat_read_in_parts_counts_its_duration_and_saves_a_stored_one_that_is_off() {
         let mut chat = Chat::new(None);
         for _ in 0..4 {
-            let mut message = Message::model(&chat, &Config::default());
+            let mut message = Message::model(&chat);
             message.reply_mut().timing.generation_duration = 1.0;
             chat.register_turn(Turn::new(message));
         }
@@ -385,7 +385,7 @@ mod tests {
         for _ in 0..3 {
             chat.register_turn(said(&chat));
         }
-        chat.state.select(Kind::Persona, Some("Ada".to_owned()));
+        chat.state.player = "Ada".to_owned();
         chat.keep_input("Hello.", 10);
         chat.set_draft("Draft.");
         chat
@@ -417,7 +417,7 @@ mod tests {
     fn a_fork_holds_for_its_record_only_the_prompts_of_the_replies_it_copies() {
         let (_, config, mut chat, first) = replied(&["One."]);
         let through = chat.turns[1].id;
-        let second = Message::model(&chat, &config);
+        let second = Message::model(&chat);
         let id = second.id;
         chat.register_turn(Turn::new(second));
         chat.keep_snapshot(id, snapshot(&chat, &config, GenerationType::Send));
@@ -447,7 +447,7 @@ mod tests {
         for _ in 0..4 {
             chat.register_turn(said(&chat));
         }
-        chat.append_message(chat.turns[1].id, Message::human(&chat, &Config::default(), "Hey.".to_owned())).unwrap();
+        chat.append_message(chat.turns[1].id, Message::human(&chat, "Hey.".to_owned())).unwrap();
         chat.unsaved = Unsaved::default();
         let id = |turn: usize, message: usize| (chat.turns[turn].id, chat.turns[turn].alternates[message].id);
         let hi = hash("Hi.");

@@ -3,20 +3,8 @@ use std::borrow::Cow;
 use super::placement::arrange_items;
 use super::{Candidate, CandidateKind, Inputs, Role};
 use crate::chat::SYSTEM_NAME;
-use crate::config::{ContextSection, InstructTemplate};
+use crate::config::InstructTemplate;
 use crate::text::{WHITESPACE, trim_whitespace};
-
-pub(super) struct RowUnit<'a> {
-    pub index: usize,
-    pub prefix: &'a str,
-}
-
-fn section_kind(section: ContextSection) -> CandidateKind {
-    match section {
-        ContextSection::SystemPrompt => CandidateKind::SystemPrompt,
-        ContextSection::Persona => CandidateKind::Persona,
-    }
-}
 
 #[derive(Clone, Copy)]
 struct Speech<'a> {
@@ -32,39 +20,11 @@ impl<'a> From<&'a Candidate> for Speech<'a> {
 }
 
 impl Inputs {
-    pub(super) fn row_units(&self, items: &[Candidate]) -> Vec<RowUnit<'_>> {
-        let found: Vec<(usize, CandidateKind)> = (items.iter().enumerate())
-            .filter(|(_, item)| item.is_context_row())
-            .map(|(at, item)| (at, item.kind))
-            .collect();
-        let mut units = Vec::new();
-        let mut seen = Vec::new();
-        for row in self.rows.iter().filter(|row| row.enabled) {
-            if seen.contains(&row.section) {
-                continue;
-            }
-            seen.push(row.section);
-            let (kind, mut prefix) = (section_kind(row.section), row.prefix.as_str());
-            for &(index, _) in found.iter().filter(|(_, found)| *found == kind) {
-                units.push(RowUnit { index, prefix });
-                prefix = "";
-            }
-        }
-        units
-    }
-
-    pub fn render_context_row_item(&self, items: &[Candidate], index: usize) -> Option<String> {
-        let units = self.row_units(items);
-        let position = units.iter().position(|unit| unit.index == index)?;
-        let newline = if position + 1 < units.len() { "\n" } else { "" };
-        Some(format!("{}{}{newline}", units[position].prefix, items[index].content))
-    }
-
     pub(super) fn speaker_name<'a>(&'a self, role: Role, participant: Option<&'a str>) -> &'a str {
         match participant {
             Some(name) => name,
             None => match role {
-                Role::User => &self.persona,
+                Role::User => &self.player,
                 Role::Assistant => &self.narrator,
                 Role::System => SYSTEM_NAME,
             },
@@ -95,20 +55,18 @@ impl InstructTemplate {
         }
     }
 
-    pub fn render_story_string(&self, inputs: &Inputs, selected: &[Candidate]) -> String {
-        let units = inputs.row_units(selected).into_iter();
-        let rows: Vec<String> = units.map(|unit| format!("{}{}", unit.prefix, selected[unit.index].content)).collect();
-        let context = rows.join("\n");
+    pub fn render_story_string(&self, selected: &[Candidate]) -> String {
+        let context = selected.iter().find(|item| item.is_system_prompt()).map_or("", |item| item.content.as_str());
         let (prefix, suffix) = (&self.story_string_prefix, &self.story_string_suffix);
         let mut out = String::new();
-        if prefix.is_empty() && trim_whitespace(&context).is_empty() {
+        if prefix.is_empty() && trim_whitespace(context).is_empty() {
             return out;
         }
         if !prefix.is_empty() {
             out.push_str(prefix);
             out.push_str(self.separator());
         }
-        out.push_str(&context);
+        out.push_str(context);
         if suffix.is_empty() && self.wrap_sequences_with_newlines {
             out.push('\n');
         } else {
@@ -221,8 +179,8 @@ impl InstructTemplate {
 impl Inputs {
     pub fn render_text_completions_prompt(&self, selected: &[Candidate]) -> Option<String> {
         let instruct = self.instruct.as_ref()?;
-        let items: Vec<&Candidate> = selected.iter().filter(|item| !item.is_context_row()).collect();
-        let mut out = instruct.render_story_string(self, selected);
+        let items: Vec<&Candidate> = selected.iter().filter(|item| !item.is_system_prompt()).collect();
+        let mut out = instruct.render_story_string(selected);
         out.push_str(&instruct.render_messages(self, &items));
         out.push_str(&instruct.render_generation_prefix(self));
         Some(out)

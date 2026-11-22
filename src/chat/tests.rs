@@ -41,7 +41,7 @@ impl ProviderCounts for NoCounts {}
 pub(crate) fn snapshot(chat: &Chat, config: &Config, request_type: GenerationType) -> Snapshot {
     let inputs = Inputs::freeze(chat, config).unwrap();
     let transcript = Transcript::new(chat, None, None);
-    let macros = Macros::new(&inputs.persona, &inputs.narrator);
+    let macros = Macros::new(&inputs.player, &inputs.narrator);
     let framed = (chat, &transcript, &macros);
     let rolls = LoreRolls::default();
     let mut snapshot = Snapshot::frame(framed, config, inputs, None, (request_type, None), rolls).unwrap();
@@ -56,10 +56,10 @@ pub(crate) fn replied(prompts: &[&str]) -> (Store, Config, Chat, Uuid) {
     let provider = Patch::from(ProviderKey::all().next());
     chat.update_settings(&mut config, &SettingsPatch { connection_provider: provider, ..Default::default() }).unwrap();
     for text in prompts {
-        chat.register_turn(Turn::new(Message::human(&chat, &config, (*text).to_owned())));
+        chat.register_turn(Turn::new(Message::human(&chat, (*text).to_owned())));
     }
     let prompt = snapshot(&chat, &config, GenerationType::Send);
-    let message = Message::model(&chat, &config);
+    let message = Message::model(&chat);
     let reply = message.id;
     chat.register_turn(Turn::new(message));
     chat.keep_snapshot(reply, prompt);
@@ -81,7 +81,7 @@ fn meta() -> Meta {
         duration: 3,
         turn_count: 1,
         last_message_excerpt: "Hi.".to_owned(),
-        persona: "User".to_owned(),
+        player: "User".to_owned(),
         narrator: "Assistant".to_owned(),
     }
 }
@@ -94,13 +94,13 @@ fn state() -> State {
         (Kind::SystemPrompt, "Neutral", json!({"content": "Be brief."})),
         (Kind::ContextTemplate, "Default", json!({})),
         (Kind::InstructTemplate, "ChatML", json!({})),
-        (Kind::Persona, "User", json!({"description": "Kind."})),
     ];
     let selection = |(kind, preset, overrides): (Kind, &str, Value)| {
         (kind, Selection { preset: Some(preset.to_owned()), overrides: map(overrides) })
     };
     State {
         selections: selected.into_iter().map(selection).collect(),
+        player: "User".to_owned(),
         narrator: "Assistant".to_owned(),
         lore: LoreSettings {
             books: vec!["World".to_owned(), "Kingdoms".to_owned()],
@@ -207,9 +207,9 @@ fn nulls_round_trip() {
         ..Message::with_participant(Role::Assistant, "Assistant", String::new(), source())
     };
     let chat = Chat::with_source(None, source().clone());
-    let null_model = Message { time_created: at, ..Message::model(&chat, &Config::default()) };
+    let null_model = Message { time_created: at, ..Message::model(&chat) };
     let mut state = state();
-    for slot in SLOTS.iter().filter(|slot| !slot.required) {
+    for slot in SLOTS {
         state.select(slot.kind, None);
         state.clear_overrides(slot.kind);
     }
@@ -316,7 +316,6 @@ fn a_bad_key_or_value_is_rejected_with_its_path() {
         (&|v| v["context_template"]["overrides"] = json!({}), UnknownKey, "state.context_template.overrides"),
         (&|v| remove(v, "kind"), MissingKey, "state.kind"),
         (&|v| remove(&mut v["chat_completions"], "preset"), MissingKey, "state.chat_completions.preset"),
-        (&|v| v["persona"]["preset"] = Value::Null, InvalidValue, "state.persona.preset"),
         (&|v| v["connection"]["overrides"] = json!([]), InvalidValue, "state.connection.overrides"),
         (&|v| remove(v, "lore"), MissingKey, "state.lore"),
         (&|v| remove(&mut v["lore"], "books"), MissingKey, "state.lore.books"),
@@ -364,7 +363,7 @@ fn text_saved_past_the_first_dictionary_threshold_is_compressed_against_a_traine
             text.push(' ');
             text.push_str(WORDS[(state >> 33) as usize % WORDS.len()]);
         }
-        let message = Message::human(&chat, &Config::default(), text);
+        let message = Message::human(&chat, text);
         chat.register_turn(Turn::new(message));
     }
     committed(&mut chat, &store);
@@ -377,7 +376,7 @@ fn repeating() -> Chat {
     let store = scratch::store();
     let mut chat = Chat::new(None);
     for (content, reasoning) in [("Why.", "Hmm."), ("Hmm.", "Why."), ("A.", ""), ("B.", "")] {
-        let mut message = Message::model(&chat, &Config::default());
+        let mut message = Message::model(&chat);
         message.content = Arc::new(content.into());
         let model = message.reply_mut();
         model.reasoning = Arc::new(reasoning.into());
@@ -426,7 +425,7 @@ fn a_load_shares_each_text_among_the_messages_that_repeat_it_as_content_or_reaso
 fn said(texts: &[&str]) -> Chat {
     let mut chat = Chat::with_source(None, source().clone());
     for text in texts {
-        chat.register_turn(Turn::new(Message::human(&chat, &Config::default(), (*text).to_owned())));
+        chat.register_turn(Turn::new(Message::human(&chat, (*text).to_owned())));
     }
     chat
 }
@@ -466,7 +465,7 @@ fn a_turn_added_and_moved_before_its_first_save_reopens_where_it_was_moved() {
     let store = scratch::store();
     let mut chat = said(&["A.", "B.", "C."]);
     committed(&mut chat, &store);
-    chat.register_turn(Turn::new(Message::human(&chat, &Config::default(), "D.".to_owned())));
+    chat.register_turn(Turn::new(Message::human(&chat, "D.".to_owned())));
     let added = chat.turns[3].id;
     chat.move_turns(&[added], 1).unwrap();
     committed(&mut chat, &store);

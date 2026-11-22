@@ -54,7 +54,7 @@ const PASS_INTERVAL: Duration = Duration::from_millis(100);
 const BATCH: (usize, usize) = (256, 8192);
 
 fn typed(chat: &Chat, config: &Config, content: &str) -> chat::Result<String> {
-    let macros = Macros::new(&chat.state.persona_name(config), &chat.state.narrator);
+    let macros = Macros::new(&chat.state.player, &chat.state.narrator);
     Ok(apply_context_formatting(chat.state.context_template(config)?, &macros.expand(content), false))
 }
 
@@ -622,7 +622,7 @@ impl Runtime {
         let chat = shared.open_chat(chat_id).ok_or(Error::ChatNotLoaded)?;
         chat.check_streamable()?;
         let content = typed(chat, &config, content)?;
-        let message = Message::with_participant(role, chat::participant(chat, &config, role), content, &chat.source);
+        let message = Message::with_participant(role, chat::participant(chat, role), content, &chat.source);
         let turn = Turn::with_source(message, &chat.source);
         let turn_id = turn.id;
         chat.register_turn(turn);

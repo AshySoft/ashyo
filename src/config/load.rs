@@ -20,7 +20,6 @@ const TOP_LEVEL_KEYS: &[&str] = &[
     "context_templates",
     "instruct_templates",
     "system_prompts",
-    "personas",
     "lore_books",
     "defaults",
 ];
@@ -142,7 +141,6 @@ impl Config {
             context_templates: shipped(root)?,
             instruct_templates: shipped(root)?,
             system_prompts: shipped(root)?,
-            personas: shipped(root)?,
             lore_books,
             defaults: State::default(),
         };

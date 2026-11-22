@@ -75,28 +75,22 @@ impl Fact {
 
 struct Entry {
     category: Category,
-    order: u8,
     evictable: bool,
     header: &'static [Fact],
     origin: Origin,
 }
 
-const LABEL_HEADER: &[Fact] = &[Fact::Label];
-
 impl CandidateKind {
     fn entry(self) -> Entry {
-        use CandidateKind::{ChatMessage, Lore, Persona, SystemPrompt};
-        use Category::Injections;
-        use Origin::{ContextTemplate, LoreBook};
-        let (category, order, evictable, header, origin): (Category, u8, bool, &'static [Fact], Origin) = match self {
-            SystemPrompt => (Category::SystemPrompt, 0, false, LABEL_HEADER, ContextTemplate),
-            Persona => (Injections, 2, false, LABEL_HEADER, ContextTemplate),
-            Lore => (Injections, 3, true, &[Fact::Label, Fact::Placement, Fact::Entry], LoreBook),
+        use CandidateKind::{ChatMessage, Lore, SystemPrompt};
+        let (category, evictable, header, origin): (Category, bool, &'static [Fact], Origin) = match self {
+            SystemPrompt => (Category::SystemPrompt, false, &[Fact::Label], Origin::ContextTemplate),
+            Lore => (Category::Injections, true, &[Fact::Label, Fact::Placement, Fact::Entry], Origin::LoreBook),
             ChatMessage => {
-                (Category::ChatHistory, 0, true, &[Fact::Label, Fact::Ordinal, Fact::Participant], Origin::ChatHistory)
+                (Category::ChatHistory, true, &[Fact::Label, Fact::Ordinal, Fact::Participant], Origin::ChatHistory)
             }
         };
-        Entry { category, order, evictable, header, origin }
+        Entry { category, evictable, header, origin }
     }
 
     pub fn overview_label(self) -> &'static str {
@@ -158,7 +152,6 @@ fn collect_group_children<'a>(items: &[&'a Candidate]) -> Vec<GroupChild<'a>> {
             kinds.push(item.kind);
         }
     }
-    kinds.sort_by_key(|kind| kind.entry().order);
     (kinds.into_iter())
         .map(|kind| GroupChild { kind, items: items.iter().copied().filter(|item| item.kind == kind).collect() })
         .collect()

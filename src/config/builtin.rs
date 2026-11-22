@@ -1,12 +1,10 @@
 use super::ProviderKey;
-use super::schema::{
-    ContextRow, ContextSection, ContextTemplate, InstructTemplate, Persona, Provider, StopSequence, SystemPrompt, s,
-};
+use super::schema::{ContextTemplate, InstructTemplate, Provider, StopSequence, SystemPrompt, s};
 
 pub const DEFAULT_CONTEXT_TEMPLATE: &str = "Default";
 pub const DEFAULT_INSTRUCT_TEMPLATE: &str = "Raw role labels";
 pub const DEFAULT_SYSTEM_PROMPT: &str = "Default";
-pub const DEFAULT_PERSONA: &str = "User";
+pub const DEFAULT_PLAYER: &str = "Player";
 pub const DEFAULT_NARRATOR: &str = "Narrator";
 
 const FILLER: &str = "Let's get started. Please respond based on the information and instructions provided above.";
@@ -19,13 +17,8 @@ pub fn provider(key: ProviderKey) -> Provider {
     key.adapter().shipped()
 }
 
-fn row(section: ContextSection) -> ContextRow {
-    ContextRow { section, prefix: String::new(), enabled: true }
-}
-
 pub fn context_templates() -> Vec<ContextTemplate> {
-    let rows = vec![row(ContextSection::SystemPrompt), row(ContextSection::Persona)];
-    vec![ContextTemplate { name: s(DEFAULT_CONTEXT_TEMPLATE), rows, ..Default::default() }]
+    vec![ContextTemplate { name: s(DEFAULT_CONTEXT_TEMPLATE), ..Default::default() }]
 }
 
 fn instruct(name: &str) -> InstructTemplate {
@@ -213,9 +206,4 @@ pub fn instruct_templates() -> Vec<InstructTemplate> {
 
 pub fn system_prompts() -> Vec<SystemPrompt> {
     vec![SystemPrompt { name: s(DEFAULT_SYSTEM_PROMPT), content: String::new() }]
-}
-
-pub fn personas() -> Vec<Persona> {
-    let description = s("A curious human.");
-    vec![Persona { name: s(DEFAULT_PERSONA), display_name: s(DEFAULT_PERSONA), description }]
 }

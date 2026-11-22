@@ -596,7 +596,7 @@ fn a_failed_inspection_closes_the_inspector_and_is_reported() {
 fn a_box_popup_opens_under_its_row_in_the_raised_color() {
     let (mut app, _events) = start();
     new_chat(&mut app);
-    open_settings(&mut app, Category::Participants);
+    open_settings(&mut app, Category::Prompt);
     select_row(&mut app, "Preset", 0);
     press(&mut app, &[KeyCode::Tab]);
     let buffer = draw(&mut app, 80, 30);
@@ -898,7 +898,7 @@ fn the_details_start_every_value_one_space_after_the_widest_label() {
     run_act(&mut app, "Details");
     let rows = picker_box(&mut app).1;
     let tags = [
-        "Persona:  ",
+        "Player:   ",
         "Narrator: ",
         "Turns:    ",
         "Size:     ",

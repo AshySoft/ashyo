@@ -87,9 +87,9 @@ fn sharegpt_reads_as_an_object_an_array_or_lines_and_skips_unknown_speakers() {
     let spoken = |role, name: &str, content: &str| (role, name.to_owned(), content.to_owned(), role == Role::Assistant);
     let expected = [
         spoken(Role::System, "System", "Be kind."),
-        spoken(Role::User, "User", "Hi."),
+        spoken(Role::User, "Player", "Hi."),
         spoken(Role::Assistant, "Narrator", "Hello."),
-        spoken(Role::User, "User", "Bye."),
+        spoken(Role::User, "Player", "Bye."),
         spoken(Role::Assistant, "Narrator", "Farewell."),
         spoken(Role::Assistant, "Narrator", "Truly."),
     ];
@@ -109,8 +109,7 @@ fn an_imported_chat_stamps_itself_its_turns_and_their_messages_with_one_time() {
 
 fn imported() -> (Runtime, Imported) {
     let config = json!({
-        "personas": [{"name": "Ada", "description": "Me."}],
-        "defaults": {"persona": {"preset": "Ada"}, "narrator": "Aria"}
+        "defaults": {"player": "Ada", "narrator": "Aria"}
     });
     let (_, runtime) = scratch::seeded(&config);
     let two = json!([

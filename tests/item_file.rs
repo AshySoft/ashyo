@@ -21,7 +21,6 @@ fn exported() -> Config {
     config.create_item(Kind::Connection, None, "Local", &map(local)).unwrap();
     config.create_item(Kind::ChatCompletions, None, "Warm", &map(json!({"temperature": 1.5}))).unwrap();
     config.create_item(Kind::TextCompletions, None, "Cold", &map(json!({"top_k": 5}))).unwrap();
-    config.update_item(Kind::Persona, "User", &map(json!({"display_name": "Mike"}))).unwrap();
     let entry = json!({"keys": ["mill"], "content": "It burned.", "triggers": ["swipe"]});
     let world = json!({"entries": [entry]});
     config.create_item(Kind::LoreBook, None, "World", &map(world)).unwrap();
@@ -38,7 +37,6 @@ fn every_kind_exports_its_full_fields_and_imports_back_under_a_free_name() {
         (Kind::SystemPrompt, "Default"),
         (Kind::ContextTemplate, "Default"),
         (Kind::InstructTemplate, "ChatML"),
-        (Kind::Persona, "User"),
         (Kind::LoreBook, "World"),
     ];
     for (kind, name) in items {
@@ -93,17 +91,8 @@ fn an_item_file_is_refused_for_anything_its_export_would_not_write() {
         (json!({}), "Not a valid item file.".to_owned()),
         (json!({"kind": "character", "name": "Nyx"}), "Unknown item kind \"character\".".to_owned()),
         (
-            json!({"kind": "persona", "name": "Ada", "description": "", "color.hue": "red"}),
-            "Unknown key \"color.hue\" in this persona.".to_owned(),
-        ),
-        (
-            json!({"kind": "context_template", "name": "Rows", "rows": [{"section": "persona", "bogus": 1}]}),
-            "Unknown key \"bogus\" in this context template.".to_owned(),
-        ),
-        (json!({"kind": "persona", "name": "Ada"}), "Missing key \"description\" in this persona.".to_owned()),
-        (
-            json!({"kind": "context_template", "name": "Rows", "rows": [{"prefix": "x"}]}),
-            "Missing key \"section\" in this context template.".to_owned(),
+            json!({"kind": "system_prompt", "name": "Ada", "color.hue": "red"}),
+            "Unknown key \"color.hue\" in this system prompt.".to_owned(),
         ),
         (
             json!({"kind": "connection_preset", "name": "Local", "provider": "koboldcpp"}),
@@ -116,7 +105,7 @@ fn an_item_file_is_refused_for_anything_its_export_would_not_write() {
         ),
     ];
     for (version, named) in [(json!(1), "1"), (json!("0"), "\"0\"")] {
-        let file = json!({"version": version, "kind": "persona", "name": "Ada", "description": ""});
+        let file = json!({"version": version, "kind": "system_prompt", "name": "Ada"});
         cases.push((file, format!("Unsupported item file version {named}.")));
     }
     for (key, value) in [("account", json!("Work")), ("api_key", json!("sk-1")), ("model", json!("m"))] {
@@ -134,26 +123,24 @@ fn an_item_file_is_refused_for_anything_its_export_would_not_write() {
 }
 
 #[test]
-fn an_absent_field_takes_its_type_s_default_and_a_display_name_the_file_s_own_name() {
+fn an_absent_field_takes_its_type_s_default_and_a_name_is_trimmed_before_it_is_suffixed() {
     let mut config = Config::default();
-    config.create_item(Kind::Persona, None, "Nyx", &map(json!({"description": "A courier."}))).unwrap();
-    let persona = json!({"kind": "persona", "name": " Nyx ", "description": "Cat."});
-    assert_eq!(import(&mut config, &persona).unwrap(), (Kind::Persona, "Nyx (2)".to_owned()));
-    let nyx = config.personas.iter().find(|persona| persona.name == "Nyx (2)").unwrap();
-    assert_eq!(nyx.display_name, "Nyx", "the file's own name");
-    import(&mut config, &json!({"kind": "context_template", "name": "Bare"})).unwrap();
-    let bare = config.context_templates.iter().find(|template| template.name == "Bare").unwrap();
-    assert!(bare.rows.is_empty(), "the type's default, not the built-in's");
+    config.create_item(Kind::SystemPrompt, None, "Nyx", &Map::new()).unwrap();
+    let prompt = json!({"kind": "system_prompt", "name": " Nyx "});
+    assert_eq!(import(&mut config, &prompt).unwrap(), (Kind::SystemPrompt, "Nyx (2)".to_owned()));
+    import(&mut config, &json!({"kind": "instruct_template", "name": "Bare"})).unwrap();
+    let bare = config.instruct_templates.iter().find(|template| template.name == "Bare").unwrap();
+    assert!(bare.user_prefix.is_empty(), "the type's default, not the built-in's");
 }
 
 #[test]
 fn the_runtime_saves_an_import_and_logs_it() {
     let (memory, runtime) = scratch::prepared();
     let mark = logs::mark();
-    let file = json!({"kind": "persona", "name": "Ada", "description": "Me."});
+    let file = json!({"kind": "system_prompt", "name": "Ada"});
     runtime.import_item(file.to_string().as_bytes()).unwrap();
-    let logged = "INFO ashyo::runtime Imported library item Persona \"Ada\"";
+    let logged = "INFO ashyo::runtime Imported library item SystemPrompt \"Ada\"";
     assert!(logs::lines_since(mark).iter().any(|line| line == logged), "{logged}");
     let saved = Config::load(&memory).unwrap();
-    assert!(saved.personas.iter().any(|persona| persona.name == "Ada"), "the import is saved in the config");
+    assert!(saved.system_prompts.iter().any(|prompt| prompt.name == "Ada"), "the import is saved in the config");
 }

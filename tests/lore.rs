@@ -22,7 +22,7 @@ use transcript::{add_model_turn, add_user_turn, tail_turn_id};
 use uuid::Uuid;
 
 fn book_config(entries: &Value) -> Config {
-    let mut config = chats::config(&json!([{"section": "system_prompt"}]));
+    let mut config = chats::config();
     config.create_item(Kind::LoreBook, None, "World", &map(json!({"entries": entries}))).unwrap();
     config
 }
@@ -128,7 +128,7 @@ fn the_scan_window_holds_the_messages_the_prompt_is_built_from() {
     let tail = tail_turn_id(&chat);
     let swiped = fired(&chat, &config, GenerationType::Swipe, Some(tail));
     assert_eq!(swiped, ["Always."], "the message swiped is not scanned");
-    let draft = transcript::turn(Message::human(&chat, &config, "Is the dragon gone?".to_owned()));
+    let draft = transcript::turn(Message::human(&chat, "Is the dragon gone?".to_owned()));
     Arc::make_mut(&mut chat.turns).pop();
     let planned = plan((&chat, Some(&draft)), &config, (send, None));
     assert_eq!(lore(&planned).len(), 2, "the new user message is scanned");
@@ -162,7 +162,7 @@ fn chat_completions_sends_each_entry_as_a_system_message_squashed_into_the_syste
 
 #[test]
 fn the_chat_s_books_merge_with_each_book_once() {
-    let mut config = chats::config(&json!([]));
+    let mut config = chats::config();
     let constant = |order: i64, content: &str| json!({"constant": true, "insertion_order": order, "content": content});
     for (book, entries) in [
         ("World", json!([constant(50, "Earliest."), constant(100, "World.")])),
@@ -925,7 +925,7 @@ fn an_entry_goes_into_the_history_from_top_or_bottom_at_its_distance_as_its_role
         placed,
         [
             at("Lore from top 0 (system) · Fog", Placement::FromTop(0), Role::System, "Fog rolls in."),
-            at("Lore from top 2 (user) · Wave", Placement::FromTop(2), Role::User, "User waves."),
+            at("Lore from top 2 (user) · Wave", Placement::FromTop(2), Role::User, "Player waves."),
             at("Lore from bottom 4 (system) · Rain", Placement::FromBottom(4), Role::System, "Rain falls."),
         ],
         "lowest insertion order first, from top at distance 0 as system by default, and an empty entry emits nothing"

@@ -176,8 +176,8 @@ mod tests {
     #[test]
     fn a_settings_change_reloads_as_the_chat_stands() {
         let (runtime, chat_id) = tea();
-        let described = json!({"description": "Cat."}).as_object().unwrap().clone();
-        runtime.update_chat_settings(&chat_id, &settings_patch!(persona_overrides: described)).unwrap();
+        let prompt = settings_patch!(system_prompt: crate::chat::Patch::Set("Be brief.".to_owned()));
+        runtime.update_chat_settings(&chat_id, &prompt).unwrap();
         reloads(&runtime, &chat_id);
     }
 

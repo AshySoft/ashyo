@@ -53,23 +53,23 @@ fn finding_an_unknown_message_fails() {
 }
 
 #[test]
-fn constructors_stamp_the_selected_persona_and_the_narrator() {
+fn constructors_stamp_the_player_and_the_narrator() {
     let mut chat = Chat::new(None);
-    chat.state.select(Kind::Persona, Some("Ada".to_owned()));
+    "Ada".clone_into(&mut chat.state.player);
     "Aria".clone_into(&mut chat.state.narrator);
 
-    let human = Message::human(&chat, &Config::default(), "Hello.".to_owned());
-    assert_ne!(human.id, Message::human(&chat, &Config::default(), String::new()).id);
+    let human = Message::human(&chat, "Hello.".to_owned());
+    assert_ne!(human.id, Message::human(&chat, String::new()).id);
     assert_eq!((human.role, &*human.participant, human.content.as_str()), (Role::User, "Ada", "Hello."));
 
-    let reply = Message::model(&chat, &Config::default());
+    let reply = Message::model(&chat);
     assert_eq!((reply.role, &*reply.participant, reply.content.as_str()), (Role::Assistant, "Aria", ""));
 }
 
 #[test]
 fn a_new_turn_takes_its_message_s_time_for_both_its_times_and_stamps_the_chat_it_joins_with_it() {
     let mut chat = stepped(Chat::new(None));
-    let message = Message::human(&chat, &Config::default(), "Hi.".to_owned());
+    let message = Message::human(&chat, "Hi.".to_owned());
     let at = message.time_created;
     chat.register_turn(Turn::with_source(message, &chat.source));
     let turn = &chat.turns[0];
@@ -120,7 +120,7 @@ fn cycling_a_turn_of_one_message_changes_nothing() {
 #[test]
 fn append_message_activates_it() {
     let mut chat = chat_of(&["a"]);
-    let message = Message::model(&chat, &Config::default());
+    let message = Message::model(&chat);
     let made = message.id;
     chat.append_message(id("a"), message).unwrap();
     let turn = &chat.turns[0];
@@ -295,7 +295,7 @@ fn transcript() -> Vec<Turn> {
 fn a_chat_s_metadata_is_derived_from_its_turns_and_selections() {
     let mut chat = chat(transcript());
     chat.name = Some("Tea".to_owned());
-    chat.state.select(Kind::Persona, Some("Ada".to_owned()));
+    "Ada".clone_into(&mut chat.state.player);
     assert_eq!(
         chat.meta(),
         Meta {
@@ -306,7 +306,7 @@ fn a_chat_s_metadata_is_derived_from_its_turns_and_selections() {
             duration: 2,
             turn_count: 3,
             last_message_excerpt: "m8 says hi".to_owned(),
-            persona: "Ada".to_owned(),
+            player: "Ada".to_owned(),
             narrator: "Narrator".to_owned(),
         }
     );
@@ -363,9 +363,10 @@ fn a_new_chat_selects_the_shipped_defaults() {
         && b"89ab".contains(&bytes[19]);
     assert!(v4, "{id} is not a v4 uuid");
     assert_eq!((chat.name.as_deref(), chat.time_modified, chat.turns.is_empty()), (Some("Tea"), None, true));
-    let kinds = [Kind::Connection, Kind::ChatCompletions, Kind::TextCompletions, Kind::Persona];
+    let kinds = [Kind::Connection, Kind::ChatCompletions, Kind::TextCompletions];
     let selected = kinds.map(|kind| chat.state.selection(kind));
-    assert_eq!((selected, chat.state.narrator.as_str()), ([None, None, None, Some("User")], "Narrator"));
+    let names = (chat.state.player.as_str(), chat.state.narrator.as_str());
+    assert_eq!((selected, names), ([None, None, None], ("Player", "Narrator")));
 }
 
 fn loads_without(kind: &str, remove: fn(&mut Value)) {
@@ -380,8 +381,7 @@ fn loads_without(kind: &str, remove: fn(&mut Value)) {
         },
         "system_prompts": [{"name": "Neutral", "content": "Be brief."}],
         "context_templates": [{"name": "Story"}],
-        "instruct_templates": [{"name": "Plain"}],
-        "personas": [{"name": "Ada", "description": "Me."}]
+        "instruct_templates": [{"name": "Plain"}]
     });
     let mut full_state = State::default();
     full_state.select(Kind::Connection, Some("Local".to_owned()));
@@ -394,8 +394,7 @@ fn loads_without(kind: &str, remove: fn(&mut Value)) {
     *full_state.overrides_mut(Kind::SystemPrompt).unwrap() = map(json!({"content": "Be terse."}));
     full_state.select(Kind::ContextTemplate, Some("Story".to_owned()));
     full_state.select(Kind::InstructTemplate, Some("Plain".to_owned()));
-    full_state.select(Kind::Persona, Some("Ada".to_owned()));
-    *full_state.overrides_mut(Kind::Persona).unwrap() = map(json!({"description": "Tired."}));
+    "Ada".clone_into(&mut full_state.player);
     "Aria".clone_into(&mut full_state.narrator);
     let loaded_turns = vec![turn(
         "t",
@@ -427,7 +426,6 @@ fn loads_without(kind: &str, remove: fn(&mut Value)) {
             "system_prompt" => (Kind::SystemPrompt, Some("Default")),
             "context_template" => (Kind::ContextTemplate, Some("Default")),
             "instruct_template" => (Kind::InstructTemplate, Some("Raw role labels")),
-            "persona" => (Kind::Persona, Some("User")),
             _ => return,
         };
         expected.select(kind, preset.map(str::to_owned));
@@ -451,7 +449,6 @@ scenarios! { loading_resets_only_the_selections_whose_items_are_absent:
     with_no_connection_presets => loads_without("connection", |c| c["connection_presets"] = json!([]));
     with_no_chat_completions_presets =>
         loads_without("chat_completions", |c| c["sampler_presets"]["chat_completions"] = json!([]));
-    with_no_personas => loads_without("persona", |c| c["personas"] = json!([]));
     with_every_item_present => loads_without("none", |_| {});
     with_no_items_at_all => loads_without("all", |c| *c = json!({}));
 }

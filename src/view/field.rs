@@ -21,8 +21,6 @@ pub enum EntryAction {
     MoveToBook,
     #[strum(serialize = "Copy to book")]
     CopyToBook,
-    #[strum(serialize = "Edit prefix")]
-    EditPrefix,
     Delete,
     Remove,
 }
@@ -34,13 +32,12 @@ pub struct ListEntry {
     pub index: Option<usize>,
     pub checkbox: String,
     pub text: String,
-    pub title: String,
     pub actions: Vec<EntryAction>,
 }
 
 impl ListEntry {
-    pub(super) fn new(index: Option<usize>, text: String, title: String, actions: Vec<EntryAction>) -> ListEntry {
-        ListEntry { index, checkbox: String::new(), text, title, actions }
+    pub(super) fn new(index: Option<usize>, text: String, actions: Vec<EntryAction>) -> ListEntry {
+        ListEntry { index, checkbox: String::new(), text, actions }
     }
 
     pub(super) fn checked(self, enabled: bool) -> ListEntry {

@@ -50,7 +50,7 @@ struct Frame {
 }
 
 pub struct Macros {
-    persona: String,
+    player: String,
     narrator: String,
     random: Cell<u64>,
 }
@@ -98,14 +98,10 @@ fn trimmed(text: String) -> String {
 }
 
 impl Macros {
-    pub fn new(persona: &str, narrator: &str) -> Macros {
+    pub fn new(player: &str, narrator: &str) -> Macros {
         let mut seed = [0; 8];
         let _ = SystemRandom::new().fill(&mut seed);
-        Macros {
-            persona: persona.to_owned(),
-            narrator: narrator.to_owned(),
-            random: Cell::new(u64::from_le_bytes(seed)),
-        }
+        Macros { player: player.to_owned(), narrator: narrator.to_owned(), random: Cell::new(u64::from_le_bytes(seed)) }
     }
 
     pub fn expand(&self, text: &str) -> String {
@@ -161,7 +157,7 @@ impl Macros {
         };
         let name = body[..end].to_lowercase();
         let value = match (name.as_str(), args.as_slice()) {
-            ("user", []) => Some(self.persona.clone()),
+            ("user", []) => Some(self.player.clone()),
             ("char", []) => Some(self.narrator.clone()),
             ("random", list) => {
                 let items: Vec<String> = match list {
@@ -226,7 +222,7 @@ mod tests {
     use super::*;
 
     fn macros() -> Macros {
-        Macros { persona: "Ada".to_owned(), narrator: "Nyx".to_owned(), random: Cell::new(7) }
+        Macros { player: "Ada".to_owned(), narrator: "Nyx".to_owned(), random: Cell::new(7) }
     }
 
     fn expand(text: &str) -> String {

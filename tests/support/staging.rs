@@ -77,10 +77,6 @@ pub fn stage_context(runtime: &Runtime, values: Value) {
     runtime.save_library_object(Kind::ContextTemplate, Some("Default"), "Default", &map(values)).unwrap();
 }
 
-pub fn stage_rows(runtime: &Runtime, rows: &Value) {
-    stage_context(runtime, json!({"rows": rows, "trim_spaces": false, "names_as_stop_strings": false}));
-}
-
 pub fn stage_book(runtime: &Runtime, entries: &Value) {
     runtime.save_library_object(Kind::LoreBook, None, "World", &map(json!({"entries": entries}))).unwrap();
     runtime.update_defaults(&settings_patch!(lore_books: Some(vec!["World".to_owned()]))).unwrap();
@@ -97,7 +93,7 @@ pub fn rain_trigger(snapshot: &Snapshot) -> String {
 
 pub fn stage(runtime: &Runtime, values: Value) {
     stage_instruct(runtime, values);
-    stage_rows(runtime, &json!([{"section": "system_prompt"}]));
+    stage_context(runtime, json!({"trim_spaces": false, "names_as_stop_strings": false}));
 }
 
 pub fn staged() -> Runtime {

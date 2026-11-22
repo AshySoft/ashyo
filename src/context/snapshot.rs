@@ -51,13 +51,13 @@ impl Snapshot {
     pub fn frame(
         (chat, transcript, macros): (&Chat, &Transcript, &Macros),
         config: &Config,
-        mut inputs: Inputs,
+        inputs: Inputs,
         budget: Option<Budget>,
         (request_type, skipped_turn): (GenerationType, Option<Uuid>),
         rolls: LoreRolls,
     ) -> Result<Snapshot> {
         let Collected { candidates, lore } =
-            collect_fixed_candidates((chat, config), &mut inputs, (transcript, request_type), (macros, budget), rolls)?;
+            collect_fixed_candidates((chat, config), (transcript, request_type), (macros, budget), rolls)?;
         let plan = Plan::new(candidates);
         let snapshot = Snapshot::with_source(plan, inputs, budget, request_type, skipped_turn, &chat.source);
         Ok(Snapshot { lore, ..snapshot })

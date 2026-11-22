@@ -258,19 +258,19 @@ mod tests {
     #[test]
     fn a_recorded_reply_whose_text_is_gone_reads_unavailable_while_a_later_swipe_stands_over_it() {
         let (config, mut chat) = provided();
-        chat.register_turn(Turn::new(Message::human(&chat, &config, "One.".to_owned())));
-        let said = Turn::new(Message { content: Arc::new("Two.".to_owned().into()), ..Message::model(&chat, &config) });
+        chat.register_turn(Turn::new(Message::human(&chat, "One.".to_owned())));
+        let said = Turn::new(Message { content: Arc::new("Two.".to_owned().into()), ..Message::model(&chat) });
         let (turn, said_id) = (said.id, said.active().id);
         chat.register_turn(said);
-        chat.register_turn(Turn::new(Message::human(&chat, &config, "Three.".to_owned())));
+        chat.register_turn(Turn::new(Message::human(&chat, "Three.".to_owned())));
         let prompt = snapshot(&chat, &config, GenerationType::Send);
-        let reply = Message::model(&chat, &config);
+        let reply = Message::model(&chat);
         let id = reply.id;
         chat.register_turn(Turn::new(reply));
         chat.keep_snapshot(id, prompt);
         let (memory, store) = crate::support::scratch::stored();
         committed(&mut chat, &store);
-        chat.append_message(turn, Message::model(&chat, &config)).unwrap();
+        chat.append_message(turn, Message::model(&chat)).unwrap();
         memory.connection("chat.db").execute("DELETE FROM text WHERE hash = unhex(?1)", [hex(&hash("Two."))]).unwrap();
         let records = store.records().unwrap().unwrap();
         let decoded = decode_context_record(&records, &chat, &records.record(id).unwrap().unwrap()).unwrap().unwrap();
@@ -281,21 +281,21 @@ mod tests {
     #[test]
     fn the_nearest_recorded_reply_s_lore_periods_are_read_from_its_record() {
         let (config, mut chat) = provided();
-        chat.register_turn(Turn::new(Message::human(&chat, &config, "One.".to_owned())));
+        chat.register_turn(Turn::new(Message::human(&chat, "One.".to_owned())));
         let inputs = Inputs::freeze(&chat, &config).unwrap();
         let transcript = Transcript::new(&chat, None, None);
-        let macros = Macros::new(&inputs.persona, &inputs.narrator);
+        let macros = Macros::new(&inputs.player, &inputs.narrator);
         let framed = (&chat, &transcript, &macros);
         let send = GenerationType::Send;
         let mut snapshot = Snapshot::frame(framed, &config, inputs, None, (send, None), LoreRolls::default()).unwrap();
         let sticky = TimedEffect { book: "World".to_owned(), uid: 0, start: 1, end: 5, protected: false };
         snapshot.lore.timed = TimedEffects { sticky: vec![sticky], cooldown: Vec::new() };
-        let message = Message::model(&chat, &config);
+        let message = Message::model(&chat);
         let reply = message.id;
         chat.register_turn(Turn::new(message));
         chat.keep_snapshot(reply, snapshot.clone());
-        chat.register_turn(Turn::new(Message::human(&chat, &config, "Two.".to_owned())));
-        chat.register_turn(Turn::new(Message::model(&chat, &config)));
+        chat.register_turn(Turn::new(Message::human(&chat, "Two.".to_owned())));
+        chat.register_turn(Turn::new(Message::model(&chat)));
         let store = crate::support::scratch::store();
         committed(&mut chat, &store);
         let chat = Chat::from_bundle(store.open().unwrap());

@@ -30,7 +30,6 @@ pub enum Typed {
 #[derive(Debug, Clone, PartialEq)]
 pub struct TextEditor {
     pub title: String,
-    pub key: Option<&'static str>,
     pub composer: Composer,
     original: String,
     pub asking: Option<Popup>,
@@ -40,10 +39,9 @@ pub struct TextEditor {
 }
 
 impl TextEditor {
-    pub fn new(title: String, key: Option<&'static str>, text: String) -> TextEditor {
+    pub fn new(title: String, text: String) -> TextEditor {
         TextEditor {
             title,
-            key,
             composer: Composer::new(text.clone()),
             original: text,
             asking: None,

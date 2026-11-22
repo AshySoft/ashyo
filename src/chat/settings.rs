@@ -2,11 +2,11 @@ use log::debug;
 use serde_json::{Map, Value};
 
 use super::{Chat, Error, Overrides, Result, Selection, State};
-use crate::config::node::{self, DISPLAY_NAME, Item};
+use crate::config::node::{self, Item};
 use crate::config::value as v;
 use crate::config::{
-    self, Config, ConnectionPreset, ContextTemplate, EndpointIntent, InstructTemplate, Kind, LoreSettings, Persona,
-    Protocol, Provider, ProviderEndpoint, ProviderKey, Refusal, StopSequence, builtin, sampler_keys,
+    self, Config, ConnectionPreset, ContextTemplate, EndpointIntent, InstructTemplate, Kind, LoreSettings, Protocol,
+    Provider, ProviderEndpoint, ProviderKey, Refusal, StopSequence, builtin, sampler_keys,
 };
 use crate::storage::Stamp;
 use crate::text::is_blank;
@@ -59,10 +59,8 @@ pub struct SettingsPatch {
     pub system_prompt: Patch<String>,
     pub context_template: Patch<String>,
     pub instruct_template: Patch<String>,
-    pub persona: Option<String>,
+    pub player: Option<String>,
     pub narrator: Option<String>,
-    pub persona_resets: Vec<String>,
-    pub persona_overrides: Overrides,
     pub lore_books: Option<Vec<String>>,
     pub lore_settings: Overrides,
 }
@@ -100,21 +98,19 @@ pub struct Slot {
     pub kind: Kind,
     pub key: &'static str,
     pub overrides: bool,
-    pub required: bool,
 }
 
-const fn slot(kind: Kind, key: &'static str, overrides: bool, required: bool) -> Slot {
-    Slot { kind, key, overrides, required }
+const fn slot(kind: Kind, key: &'static str, overrides: bool) -> Slot {
+    Slot { kind, key, overrides }
 }
 
-pub const SLOTS: [Slot; 7] = [
-    slot(Kind::Connection, "connection", true, false),
-    slot(Kind::ChatCompletions, "chat_completions", true, false),
-    slot(Kind::TextCompletions, "text_completions", true, false),
-    slot(Kind::SystemPrompt, "system_prompt", true, false),
-    slot(Kind::ContextTemplate, "context_template", false, false),
-    slot(Kind::InstructTemplate, "instruct_template", false, false),
-    slot(Kind::Persona, "persona", true, true),
+pub const SLOTS: [Slot; 6] = [
+    slot(Kind::Connection, "connection", true),
+    slot(Kind::ChatCompletions, "chat_completions", true),
+    slot(Kind::TextCompletions, "text_completions", true),
+    slot(Kind::SystemPrompt, "system_prompt", true),
+    slot(Kind::ContextTemplate, "context_template", false),
+    slot(Kind::InstructTemplate, "instruct_template", false),
 ];
 
 impl Slot {
@@ -148,6 +144,7 @@ impl Default for State {
         };
         State {
             selections: SLOTS.iter().map(selection).collect(),
+            player: builtin::DEFAULT_PLAYER.to_owned(),
             narrator: builtin::DEFAULT_NARRATOR.to_owned(),
             lore: LoreSettings::default(),
         }
@@ -160,11 +157,9 @@ impl State {
     }
 
     pub fn select(&mut self, kind: Kind, name: Option<String>) {
-        let Some(slot) = Slot::of(kind) else {
-            return;
-        };
-        let fallback = || slot.required.then(|| kind.default_name().unwrap_or_default().to_owned());
-        self.selections.entry(kind).or_default().preset = name.or_else(fallback);
+        if Slot::of(kind).is_some() {
+            self.selections.entry(kind).or_default().preset = name;
+        }
     }
 
     pub fn overrides(&self, kind: Kind) -> Option<&Overrides> {
@@ -351,13 +346,6 @@ impl State {
         Ok(())
     }
 
-    fn set_values(&mut self, config: &Config, kind: Kind, values: &Overrides) -> Result<()> {
-        for (key, value) in values {
-            self.set_value(config, kind, key, value)?;
-        }
-        Ok(())
-    }
-
     fn reset_values(&mut self, config: &Config, kind: Kind, keys: &[String]) -> Result<()> {
         for key in keys {
             self.reset_value(config, kind, key)?;
@@ -427,7 +415,9 @@ impl State {
             self.refresh_connection(config)?;
         }
         if !patch.connection_overrides.is_empty() {
-            self.set_values(config, kind, &patch.connection_overrides)?;
+            for (key, value) in &patch.connection_overrides {
+                self.set_value(config, kind, key, value)?;
+            }
             self.refresh_connection(config)?;
         }
         Ok(())
@@ -522,17 +512,6 @@ impl State {
         self.current(&config.instruct_templates, Kind::InstructTemplate)
     }
 
-    pub fn persona<'a>(&self, config: &'a Config) -> Result<&'a Persona> {
-        self.current(&config.personas, Kind::Persona)
-    }
-
-    pub fn persona_name(&self, config: &Config) -> String {
-        let kind = Kind::Persona;
-        let name = self.selection(kind).unwrap_or_default();
-        let display = (config.item_exists(kind, name)).then(|| self.value(config, kind, DISPLAY_NAME).ok()).flatten();
-        display.as_ref().and_then(Value::as_str).unwrap_or(name).to_owned()
-    }
-
     pub(crate) fn update_settings(&mut self, config: &mut Config, patch: &SettingsPatch) -> Result<()> {
         if let Some(tokens) = &patch.global_banned_tokens {
             config.sampler_globals.banned_tokens.clone_from(tokens);
@@ -546,21 +525,13 @@ impl State {
         if patch.instruct_template.changes() {
             self.select_existing(config, Kind::InstructTemplate, patch.instruct_template.value().cloned())?;
         }
-        if let Some(name) = &patch.persona {
-            let changed = self.selection(Kind::Persona) != Some(name.as_str());
-            self.select_existing(config, Kind::Persona, Some(name.clone()))?;
-            if changed {
-                self.clear_overrides(Kind::Persona);
+        for (name, held) in [(&patch.player, &mut self.player), (&patch.narrator, &mut self.narrator)] {
+            match name {
+                Some(name) if is_blank(name) => return Err(config::Error::NameRequired.into()),
+                Some(name) => name.clone_into(held),
+                None => {}
             }
         }
-        if let Some(name) = &patch.narrator {
-            if is_blank(name) {
-                return Err(config::Error::NameRequired.into());
-            }
-            name.clone_into(&mut self.narrator);
-        }
-        self.reset_values(config, Kind::Persona, &patch.persona_resets)?;
-        self.set_values(config, Kind::Persona, &patch.persona_overrides)?;
         if let Some(books) = &patch.lore_books {
             for name in books {
                 config.check_item(Kind::LoreBook, Some(name))?;
@@ -664,7 +635,7 @@ impl Chat {
         }
         let context = state.context_template(config)?;
         if context.names_as_stop_strings {
-            collect_stop(&mut strings, &format!("\n{}:", state.persona_name(config)));
+            collect_stop(&mut strings, &format!("\n{}:", state.player));
         }
         if context.chat_start_as_stop_string {
             collect_stop(&mut strings, &format!("\n{}", context.chat_start));
@@ -674,8 +645,8 @@ impl Chat {
 
     pub fn update_settings(&mut self, config: &mut Config, patch: &SettingsPatch) -> Result<()> {
         debug!("Patching the settings of chat {}: {patch:?}", self.id);
-        if patch.narrator.is_some() {
-            return Err(Error::NarratorFixed);
+        if patch.player.is_some() || patch.narrator.is_some() {
+            return Err(Error::NamesFixed);
         }
         self.state.update_settings(config, patch)?;
         self.mark_modified(self.source.now());

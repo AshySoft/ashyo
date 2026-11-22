@@ -20,15 +20,11 @@ use crate::staging;
 use crate::transcript;
 
 use bundle::sorted;
-use chats::{chat, openrouter_chat, stage_context, stage_instruct};
+use chats::{chat, config, openrouter_chat, stage_instruct};
 use estimate::{NoCounts, estimator, placed, tokens};
 use json::map;
 use staging::{live_chat, scalar};
 use transcript::{add_model_turn, add_user_turn, model_message};
-
-fn config() -> Config {
-    chats::config(&json!([{"section": "system_prompt"}]))
-}
 
 fn save(runtime: &Runtime, chat: &mut Chat) {
     runtime.with_chat(&chat.id, |open| open.clone_from(chat)).unwrap();
@@ -568,11 +564,6 @@ fn reconfigured() -> Reconfigured {
     add_user_turn(&mut chat, "Tell me a story.");
     let second = generate_priced(&runtime, &config, &mut chat, "Once upon a time.", &NoCounts, None);
     stage_instruct(&mut config, json!({"user_prefix": "### Instruction:\n", "assistant_prefix": "### Response:\n"}));
-    let rows = json!([
-        {"section": "system_prompt"},
-        {"section": "persona", "prefix": "Rewritten persona prefix: "},
-    ]);
-    stage_context(&mut config, json!({"rows": rows}));
     Reconfigured { store, chat, first, second }
 }
 
@@ -594,7 +585,7 @@ fn a_recorded_itemization_lists_the_items_sent_under_their_headers() {
     let expected = ["You are a concise storyteller.", "Hello there.", "Well met, traveler.", "Tell me a story."];
     assert_eq!(contents(&prompt), expected);
     let headers: Vec<&str> = prompt.items.iter().map(|item| item.presentation.header.as_str()).collect();
-    assert_eq!(headers, ["System prompt", "Turn 1 · User", "Turn 2 · Narrator", "Turn 3 · User"]);
+    assert_eq!(headers, ["System prompt", "Turn 1 · Player", "Turn 2 · Narrator", "Turn 3 · Player"]);
 }
 
 #[test]

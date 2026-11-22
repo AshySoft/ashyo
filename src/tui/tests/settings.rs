@@ -753,57 +753,28 @@ fn up_and_down_step_the_edited_number() {
     assert_eq!(value_of(&mut app, "Port", 0), saved, "esc puts the saved value back");
 }
 
-fn participants() -> App {
+#[test]
+fn a_chats_name_rows_show_the_names_fixed_when_the_chat_was_made() {
     let (mut app, _events) = start();
     new_chat(&mut app);
     open_settings(&mut app, Category::Participants);
-    app
+    let rows = ["Player", "Narrator"]
+        .map(|label| with_row(&mut app, label, 0, |row| (row.value.clone(), row.note.clone(), row.field.is_none())));
+    let fixed = |name: &str| (Some(name.to_owned()), Some("Fixed when the chat was made.".to_owned()), true);
+    assert_eq!(rows, [fixed("Player"), fixed("Narrator")]);
 }
 
 #[test]
-fn a_participant_override_marks_its_row_and_notes_the_presets_value() {
-    let mut app = participants();
-    write_field(&mut app, "Description", 0, "Curious, today.");
-    assert_eq!(value_of(&mut app, "Description", 0), ("Curious, today.".to_owned(), true));
-    assert_shows(&mut app, "Preset: A curious human.");
-    assert_shows(&mut app, "1 unsaved change.");
-}
-
-#[test]
-fn a_chats_narrator_row_shows_the_name_fixed_when_the_chat_was_made() {
-    let mut app = participants();
-    let row = with_row(&mut app, "Narrator", 0, |row| (row.value.clone(), row.note.clone(), row.field.is_none()));
-    assert_eq!(row, (Some("Narrator".to_owned()), Some("Fixed when the chat was made.".to_owned()), true));
-}
-
-#[test]
-fn the_defaults_narrator_row_sets_the_name_new_chats_start_with() {
+fn the_defaults_name_rows_set_the_names_new_chats_start_with() {
     let (mut app, _events) = start();
     open_settings(&mut app, Category::Participants);
+    set_field(&mut app, "Player", 0, "Ada");
     set_field(&mut app, "Narrator", 0, "Nyx");
-    let note = with_row(&mut app, "Narrator", 0, |row| row.note.clone());
-    assert_eq!((failure(&mut app), note.as_deref()), (None, Some("New chats start with this name.")));
-    assert_eq!(
-        (value_of(&mut app, "Narrator", 0).0, app.runtime.config().defaults.narrator),
-        ("Nyx".into(), "Nyx".into())
-    );
-}
-
-#[test]
-fn the_default_persona_unchanged_offers_only_save_as_and_rename() {
-    let mut app = participants();
-    select_row(&mut app, "Preset", 0);
-    assert_eq!(acts(&mut app), ["Save as", "Rename"]);
-}
-
-#[test]
-fn another_personas_delete_names_the_default_its_chats_switch_to() {
-    let mut app = participants();
-    pick(&mut app, "Preset", 0, "Ada");
-    select_row(&mut app, "Preset", 0);
-    assert_eq!(acts(&mut app), ["Save as", "Rename", "Delete"]);
-    run_act(&mut app, "Delete");
-    asks_delete(&mut app, "Delete Ada?", Some("Chats using this persona will switch to User."));
+    let notes = ["Player", "Narrator"].map(|label| with_row(&mut app, label, 0, |row| row.note.clone()));
+    let note = Some("New chats start with this name.".to_owned());
+    assert_eq!((failure(&mut app), notes), (None, [note.clone(), note]));
+    let defaults = app.runtime.config().defaults;
+    assert_eq!((defaults.player, defaults.narrator), ("Ada".into(), "Nyx".into()));
 }
 
 fn prompt() -> App {
@@ -1748,84 +1719,4 @@ fn an_account_the_provider_lacks_shows_an_inert_credential_row() {
     assert!(acts(&mut app).is_empty());
     press(&mut app, &[KeyCode::Enter]);
     assert!(on_rows(&mut app));
-}
-
-fn context_rows() -> App {
-    let mut app = prompt();
-    open_row(&mut app, "Rows");
-    app
-}
-
-#[test]
-fn the_context_rows_open_no_json_edit_and_down_reaches_their_sub_rows() {
-    let mut app = context_rows();
-    assert!(on_rows(&mut app));
-    press(&mut app, &[KeyCode::Down]);
-    assert_eq!(entry_text(&mut app).as_deref(), Some("System prompt"));
-    assert_eq!(footer(&mut app), "enter: change, tab: actions, esc: close");
-}
-
-fn sections(app: &mut App) -> Vec<(String, String)> {
-    sub_rows(app, "Rows")
-}
-
-#[test]
-fn enter_toggles_a_context_rows_checkbox() {
-    let mut app = context_rows();
-    press(&mut app, &[KeyCode::Down, KeyCode::Enter]);
-    assert_eq!(sections(&mut app)[0], ("[ ]".to_owned(), "System prompt".to_owned()));
-    assert_eq!(value_of(&mut app, "Rows", 0).0, "1 of 2 enabled");
-}
-
-#[test]
-fn tab_offers_a_context_rows_actions_and_esc_closes_them() {
-    let mut app = context_rows();
-    press(&mut app, &[KeyCode::Down, KeyCode::Tab]);
-    assert_eq!(asked(&app), (None, None, vec!["Move down".to_owned(), "Edit prefix".to_owned()]));
-    press(&mut app, &[KeyCode::Esc]);
-    assert!(on_rows(&mut app));
-}
-
-fn moved_down() -> App {
-    let mut app = context_rows();
-    press(&mut app, &[KeyCode::Down]);
-    run_act(&mut app, "Move down");
-    app
-}
-
-#[test]
-fn a_moved_context_row_keeps_the_highlight() {
-    let mut app = moved_down();
-    let texts: Vec<String> = sections(&mut app).into_iter().map(|(_, text)| text).take(2).collect();
-    assert_eq!(texts, ["Persona", "System prompt"]);
-    assert_eq!(entry_text(&mut app).as_deref(), Some("System prompt"));
-}
-
-#[test]
-fn a_context_rows_prefix_editor_opens_on_its_empty_prefix() {
-    let mut app = moved_down();
-    run_act(&mut app, "Edit prefix");
-    assert_eq!(written(&mut app).text(), "");
-}
-
-fn prefixed() -> App {
-    let mut app = moved_down();
-    run_act(&mut app, "Edit prefix");
-    submit(&mut app, "S:");
-    ctrl(&mut app, 's');
-    app
-}
-
-#[test]
-fn a_context_rows_prefix_is_saved_with_its_newline_and_nothing_else() {
-    let mut app = prefixed();
-    assert!(on_rows(&mut app));
-    assert_eq!(sections(&mut app)[1], ("[x]".to_owned(), "System prompt · S:\n".to_owned()));
-}
-
-#[test]
-fn a_context_rows_prefix_editor_is_prefilled() {
-    let mut app = prefixed();
-    run_act(&mut app, "Edit prefix");
-    assert_eq!(written(&mut app).text(), "S:\n");
 }

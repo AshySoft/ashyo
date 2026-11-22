@@ -3,19 +3,14 @@
 use std::sync::Arc;
 
 use ashyo::chat::{Chat, Message, Role, SYSTEM_NAME, Source, Turn};
-use ashyo::config::Config;
 use uuid::Uuid;
 
 pub const SYSTEM_PROMPT: &str = "You are a concise, imaginative storyteller.\nKeep replies under three sentences.";
 
-fn reply(chat: &Chat, config: &Config, content: &str) -> Message {
-    let mut message = Message::model(chat, config);
+pub fn model_message(chat: &Chat, content: &str) -> Message {
+    let mut message = Message::model(chat);
     message.content = Arc::new(content.into());
     message
-}
-
-pub fn model_message(chat: &Chat, content: &str) -> Message {
-    reply(chat, &Config::default(), content)
 }
 
 pub fn turn(message: Message) -> Turn {
@@ -29,20 +24,12 @@ pub fn add_turn(chat: &mut Chat, message: impl FnOnce(&Chat) -> Message) -> Uuid
     id
 }
 
-fn add_user_turn_with(chat: &mut Chat, config: &Config, content: &str) -> Uuid {
-    add_turn(chat, |chat| Message::human(chat, config, content.to_owned()))
-}
-
-fn add_model_turn_with(chat: &mut Chat, config: &Config, content: &str) -> Uuid {
-    add_turn(chat, |chat| reply(chat, config, content))
-}
-
 pub fn add_user_turn(chat: &mut Chat, content: &str) -> Uuid {
-    add_user_turn_with(chat, &Config::default(), content)
+    add_turn(chat, |chat| Message::human(chat, content.to_owned()))
 }
 
 pub fn add_model_turn(chat: &mut Chat, content: &str) -> Uuid {
-    add_model_turn_with(chat, &Config::default(), content)
+    add_turn(chat, |chat| model_message(chat, content))
 }
 
 pub fn add_system_turn(chat: &mut Chat, content: &str) -> Uuid {
@@ -68,7 +55,7 @@ pub fn populate_greeting_first_transcript(chat: &mut Chat) {
 
 pub fn populate_past_participant_transcript(chat: &mut Chat) {
     add_turn(chat, |chat| {
-        let mut message = Message::human(chat, &Config::default(), "The road forks ahead.".to_owned());
+        let mut message = Message::human(chat, "The road forks ahead.".to_owned());
         message.participant = "Wanderer".into();
         message
     });
@@ -82,12 +69,9 @@ pub fn populate_past_participant_transcript(chat: &mut Chat) {
 }
 
 pub fn populate_long_transcript(chat: &mut Chat, pairs: usize) {
-    let config = Config::default();
     for index in 1..=pairs {
-        let question = format!("Question {index} about the road past the old mill.");
-        add_user_turn_with(chat, &config, &question);
-        let answer = format!("Answer {index}: it climbs toward the quiet village.");
-        add_model_turn_with(chat, &config, &answer);
+        add_user_turn(chat, &format!("Question {index} about the road past the old mill."));
+        add_model_turn(chat, &format!("Answer {index}: it climbs toward the quiet village."));
     }
-    add_user_turn_with(chat, &config, "And what lies beyond the village?");
+    add_user_turn(chat, "And what lies beyond the village?");
 }

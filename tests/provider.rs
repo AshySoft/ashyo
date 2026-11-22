@@ -4,7 +4,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use ashyo::chat::{self, Message, SettingsPatch};
-use ashyo::config::{Config, ConnectionPreset, GenerationType, Kind, Protocol};
+use ashyo::config::{ConnectionPreset, GenerationType, Kind, Protocol};
 use ashyo::context::{Estimate, ItemizedPrompt, Method, ProviderCounts, Snapshot};
 use ashyo::prompt::Inputs;
 use ashyo::provider::{ADAPTERS, Price, ProviderKey, koboldcpp, openai_compatible, openrouter};
@@ -108,7 +108,7 @@ fn encode_request(snapshot: &Snapshot) -> String {
 }
 
 fn reply(runtime: &Runtime, id: &str) -> Message {
-    Message::model(&runtime.open_chat(id).unwrap(), &Config::default())
+    Message::model(&runtime.open_chat(id).unwrap())
 }
 
 fn counts(message: &Message) -> (u32, u32) {
@@ -521,7 +521,7 @@ fn inspect(runtime: &Runtime, id: &str) -> ItemizedPrompt {
 #[test]
 fn inspecting_a_send_shows_its_formatted_content_and_changes_nothing() {
     let runtime = staged();
-    let values = map(json!({"rows": [{"section": "system_prompt"}], "trim_spaces": true}));
+    let values = map(json!({"trim_spaces": true}));
     runtime.save_library_object(Kind::ContextTemplate, Some("Default"), "Default", &values).unwrap();
     let id = koboldcpp_chat(&runtime, Some(SYSTEM_PROMPT));
     populate(&runtime, &id, populate_standard_transcript);

@@ -1,13 +1,13 @@
 use super::*;
 
-fn open_description(app: &mut App, text: &str) {
-    let values = json!({"description": text});
-    app.runtime.save_library_object(Kind::Persona, Some("Ada"), "Ada", values.as_object().unwrap()).unwrap();
+fn open_filler(app: &mut App, text: &str) {
+    let values = json!({"user_filler_message": text});
+    app.runtime.save_library_object(Kind::InstructTemplate, None, "Ada", values.as_object().unwrap()).unwrap();
     command(app, "/library");
-    highlight_kind(app, Kind::Persona);
-    board(app).show(Kind::Persona, "Ada".to_owned());
+    highlight_kind(app, Kind::InstructTemplate);
+    board(app).show(Kind::InstructTemplate, "Ada".to_owned());
     app.refresh();
-    open_row(app, "Description");
+    open_row(app, FILLER);
 }
 
 fn cursor(app: &mut App) -> usize {
@@ -23,21 +23,27 @@ fn selected(app: &mut App) -> Option<String> {
     written(app).selected_text().map(str::to_owned)
 }
 
-fn description(app: &mut App) -> String {
-    value_of(app, "Description", 0).0
+const FILLER: &str = "User filler message";
+
+fn filler(app: &mut App) -> String {
+    value_of(app, FILLER, 0).0
 }
 
-fn persona_description() -> App {
+fn system_prompt() -> App {
     let (mut app, _events) = start();
+    let content = json!({"content": "A curious human."});
+    app.runtime
+        .save_library_object(Kind::SystemPrompt, Some("Default"), "Default", content.as_object().unwrap())
+        .unwrap();
     new_chat(&mut app);
-    open_settings(&mut app, Category::Participants);
-    open_row(&mut app, "Description");
+    open_settings(&mut app, Category::Prompt);
+    open_row(&mut app, "System prompt");
     app
 }
 
 #[test]
 fn a_text_area_opens_in_the_whole_box_over_its_keys() {
-    let mut app = persona_description();
+    let mut app = system_prompt();
     let (_, rows) = picker_box(&mut app);
     assert_eq!(rows[0], "A curious human.", "from the content's left edge:\n{}", rows.join("\n"));
     assert!(rows[1..].iter().all(String::is_empty), "nothing else in the box:\n{}", rows.join("\n"));
@@ -46,14 +52,14 @@ fn a_text_area_opens_in_the_whole_box_over_its_keys() {
 
 #[test]
 fn tab_types_nothing_in_a_text_area() {
-    let mut app = persona_description();
+    let mut app = system_prompt();
     press(&mut app, &[KeyCode::Tab]);
     assert_eq!(written(&mut app).text(), "A curious human.");
 }
 
 #[test]
 fn ctrl_s_saves_a_text_area_and_brings_the_panes_back() {
-    let mut app = persona_description();
+    let mut app = system_prompt();
     ctrl(&mut app, 's');
     assert!(on_rows(&mut app));
     assert_eq!(box_title(&mut app), SETTINGS);
@@ -63,7 +69,7 @@ fn ctrl_s_saves_a_text_area_and_brings_the_panes_back() {
 fn a_refused_save_keeps_the_editor_open_with_the_reason_in_the_footer() {
     let mut app = me();
     type_text(&mut app, " Again.");
-    app.runtime.rename_preset(Kind::Persona, "Ada", "Eve").unwrap();
+    app.runtime.rename_preset(Kind::InstructTemplate, "Ada", "Eve").unwrap();
     ctrl(&mut app, 's');
     let reason = refused(&mut app).expect("the save is refused");
     assert_eq!(written(&mut app).text(), "Me. Again.", "the editor stays open over its text");
@@ -75,7 +81,7 @@ fn a_refused_save_keeps_the_editor_open_with_the_reason_in_the_footer() {
 
 fn me() -> App {
     let (mut app, _events) = start();
-    open_description(&mut app, "Me.");
+    open_filler(&mut app, "Me.");
     app
 }
 
@@ -129,20 +135,20 @@ fn esc_or_cancel_over_changes_goes_back_to_the_text() {
 fn discard_and_close_leaves_the_text_unsaved() {
     let mut app = changed();
     press(&mut app, &[KeyCode::Enter]);
-    assert!(on_rows(&mut app) && description(&mut app) == "Me.");
+    assert!(on_rows(&mut app) && filler(&mut app) == "Me.");
 }
 
 #[test]
 fn save_then_close_saves_the_text() {
     let mut app = changed();
     press(&mut app, &[KeyCode::Tab, KeyCode::Enter]);
-    assert!(on_rows(&mut app) && description(&mut app) == "Me.x");
+    assert!(on_rows(&mut app) && filler(&mut app) == "Me.x");
 }
 
 fn forty_lines() -> (App, String) {
     let (mut app, _events) = start();
     let text: String = (0..40).map(|n| format!("line {n}")).collect::<Vec<_>>().join("\n");
-    open_description(&mut app, &text);
+    open_filler(&mut app, &text);
     draw(&mut app, 120, 30);
     (app, text)
 }
@@ -184,7 +190,7 @@ fn page_up_on_the_first_row_goes_to_the_start_and_page_down_on_the_last_to_the_e
 
 fn me_hi() -> App {
     let (mut app, _events) = start();
-    open_description(&mut app, "Me. Hi");
+    open_filler(&mut app, "Me. Hi");
     type_text(&mut app, "!");
     app
 }
@@ -243,7 +249,7 @@ fn an_overflowing_transcript_composer_or_text_area_keeps_no_room_for_a_scrollbar
     let thumbs = |app: &mut App| rows(&draw(app, 80, 24)).concat().matches('█').count();
     assert_eq!(thumbs(&mut app), 0, "beside the transcript and the composer");
     let columns = usize::from(app.box_areas().2.width);
-    open_description(&mut app, &format!("{}\n{}", "x".repeat(columns), "line\n".repeat(40)));
+    open_filler(&mut app, &format!("{}\n{}", "x".repeat(columns), "line\n".repeat(40)));
     press(&mut app, &[KeyCode::Up; 42]);
     let first = box_at(&mut app, 80, 24).1.swap_remove(0);
     assert_eq!((first, thumbs(&mut app)), ("x".repeat(columns), 0), "a text area's row reaches the box's width");
@@ -253,7 +259,7 @@ fn an_overflowing_transcript_composer_or_text_area_keeps_no_room_for_a_scrollbar
 fn the_mouse_places_selects_and_scrolls_in_the_text_editor() {
     let (mut app, _events) = start();
     let text: String = (0..40).map(|n| format!("line {n}")).collect::<Vec<_>>().join("\n");
-    open_description(&mut app, &text);
+    open_filler(&mut app, &text);
     press(&mut app, &[KeyCode::Up; 40]);
     draw(&mut app, 120, 30);
     let window = app.box_content();
@@ -288,15 +294,11 @@ fn every_text_area_opens_the_editor_under_its_name() {
         assert!(on_rows(app));
         title
     };
-    open_settings(&mut app, Category::Participants);
-    assert_eq!(opens(&mut app, "Description"), "Persona description");
+    open_settings(&mut app, Category::Prompt);
+    assert_eq!(opens(&mut app, "System prompt"), "System prompt");
     press(&mut app, &[KeyCode::Esc]);
     command(&mut app, "/library");
-    let library_fields = [
-        (Kind::Persona, "Description", "Persona description"),
-        (Kind::InstructTemplate, "User filler message", "User filler message"),
-        (Kind::Persona, "Name", "inline"),
-    ];
+    let library_fields = [(Kind::InstructTemplate, FILLER, FILLER), (Kind::ContextTemplate, "Chat start", "inline")];
     for (kind, label, title) in library_fields {
         highlight_kind(&mut app, kind);
         assert_eq!(opens(&mut app, label), title, "{kind:?} {label}");

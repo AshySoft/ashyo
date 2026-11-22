@@ -145,12 +145,12 @@ mod tests {
             for index in 0..40 {
                 let text = format!("Message {index} tells a long story about the old lighthouse keeper.");
                 let message = match index % 2 {
-                    0 => Message::human(&chat, &config, text),
-                    _ => Message { content: Arc::new(text.into()), ..Message::model(&chat, &config) },
+                    0 => Message::human(&chat, text),
+                    _ => Message { content: Arc::new(text.into()), ..Message::model(&chat) },
                 };
                 chat.register_turn(Turn::new(message));
             }
-            let draft = Turn::new(Message::human(&chat, &config, "And then?".to_owned()));
+            let draft = Turn::new(Message::human(&chat, "And then?".to_owned()));
             let mut registered = chat.clone();
             registered.register_turn(draft.clone());
             let itemize = |chat: &Chat, draft: Option<&Turn>| {
@@ -174,7 +174,7 @@ mod tests {
         let provider = Patch::from(ProviderKey::all().next());
         chat.update_settings(&mut config, &SettingsPatch { connection_provider: provider, ..Default::default() })
             .unwrap();
-        chat.register_turn(Turn::new(Message::human(&chat, &config, "Hello there.".to_owned())));
+        chat.register_turn(Turn::new(Message::human(&chat, "Hello there.".to_owned())));
         let mut snapshot = snapshot(&chat, &config, GenerationType::Send);
         let doubled = 2 * build_prompt_estimate(&snapshot).total;
         snapshot.measured_count = Some(Estimate::measured(doubled, Method::TokenCount));
@@ -215,6 +215,6 @@ mod tests {
         let itemization = read_message_itemization(records.as_ref(), &chat, reply).unwrap();
         let headers: Vec<String> =
             itemization.prompt.unwrap().items.into_iter().map(|item| item.presentation.header).collect();
-        assert_eq!(headers, ["Persona · Description", "Turn 2 · User", "Turn · User", "Turn 1 · User"]);
+        assert_eq!(headers, ["Turn 2 · Player", "Turn · Player", "Turn 1 · Player"]);
     }
 }

@@ -22,8 +22,6 @@ use crate::context::{Estimate, Provenance};
 pub enum CandidateKind {
     #[strum(serialize = "System prompt", props(overview = "System Prompt"))]
     SystemPrompt,
-    #[strum(serialize = "Persona · Description", props(overview = "Persona description"))]
-    Persona,
     #[strum(props(overview = "Lore"))]
     Lore,
     #[strum(serialize = "Turn", props(overview = "Chat Message"))]
@@ -79,7 +77,7 @@ impl Candidate {
         }
     }
 
-    pub fn is_context_row(&self) -> bool {
-        matches!(self.kind, CandidateKind::SystemPrompt | CandidateKind::Persona)
+    pub fn is_system_prompt(&self) -> bool {
+        self.kind == CandidateKind::SystemPrompt
     }
 }

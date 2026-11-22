@@ -10,7 +10,7 @@ pub trait ProviderCounts {
         None
     }
 
-    fn count_item(&self, _inputs: &Inputs, _items: &[Candidate], _index: usize) -> Option<i64> {
+    fn count_item(&self, _inputs: &Inputs, _item: &Candidate) -> Option<i64> {
         None
     }
 
@@ -70,10 +70,6 @@ pub struct OverviewChild {
     pub total: i64,
 }
 
-pub fn measure_context_row_item_weight(inputs: &Inputs, items: &[Candidate], index: usize) -> i64 {
-    inputs.render_context_row_item(items, index).map_or(0, |text| measure_token_weight(&text))
-}
-
 pub struct Estimator<'a> {
     pub provider: &'a dyn ProviderCounts,
 }
@@ -85,19 +81,15 @@ impl Estimator<'_> {
         }
     }
 
-    pub fn estimate_item(&self, inputs: &Inputs, items: &[Candidate], index: usize) -> Estimate {
-        let item = &items[index];
-        if let Some(count) = self.provider.count_item(inputs, items, index) {
+    pub fn estimate_item(&self, inputs: &Inputs, item: &Candidate) -> Estimate {
+        if let Some(count) = self.provider.count_item(inputs, item) {
             self.store_content_count(inputs, item, count);
             return Estimate::measured(count, Method::TokenCount);
         }
-        let rendered = match &inputs.instruct {
-            Some(_) if item.is_context_row() => inputs.render_context_row_item(items, index),
-            Some(instruct) => Some(instruct.render_message(inputs, item)),
-            None => Some(inputs.render_chat_completions_item(items, index)),
+        let content = match &inputs.instruct {
+            Some(instruct) if !item.is_system_prompt() => measure_token_weight(&instruct.render_message(inputs, item)),
+            _ => measure_token_weight(&item.content),
         };
-        let weight = |text: Option<String>| text.map_or(0, |text| measure_token_weight(&text));
-        let content = weight(rendered);
         let counted = item.source_message.as_ref().is_some_and(|message| {
             let tokens = message.current_tokens();
             tokens.content.is_some() || tokens.completion.is_some_and(|completion| completion > 0)
@@ -105,7 +97,9 @@ impl Estimator<'_> {
         if !counted {
             self.store_content_count(inputs, item, estimate_token_weight(content).value.unwrap_or(0));
         }
-        estimate_token_weight(content + weight(inputs.render_speaker_label(item)))
+        estimate_token_weight(
+            content + inputs.render_speaker_label(item).map_or(0, |label| measure_token_weight(&label)),
+        )
     }
 
     pub fn measure_prompt_snapshot(&self, snapshot: &mut Snapshot) {
@@ -121,18 +115,16 @@ fn estimate_overhead(snapshot: &Snapshot) -> Vec<i64> {
         let messages = inputs.build_chat_completions_messages(&selected);
         return vec![messages.len() as i64 * CHAT_MESSAGE_OVERHEAD_TOKENS];
     };
-    let items: Vec<&Candidate> = selected.iter().filter(|item| !item.is_context_row()).collect();
-    let story_string = instruct.render_story_string(inputs, &selected);
+    let items: Vec<&Candidate> = selected.iter().filter(|item| !item.is_system_prompt()).collect();
+    let story_string = instruct.render_story_string(&selected);
     let messages = instruct.render_messages(inputs, &items);
     let item_weight: i64 = items.iter().map(|item| measure_token_weight(&instruct.render_message(inputs, item))).sum();
-    let row_weight: i64 = (0..selected.len())
-        .filter(|&index| selected[index].is_context_row())
-        .map(|index| measure_context_row_item_weight(inputs, &selected, index))
-        .sum();
+    let prompt_weight: i64 =
+        selected.iter().filter(|item| item.is_system_prompt()).map(|item| measure_token_weight(&item.content)).sum();
     let prefix = instruct.render_generation_prefix(inputs);
     let tokens = |weight: i64| estimate_token_weight(weight).value.unwrap_or(0);
     vec![
-        tokens(measure_token_weight(&story_string) - row_weight),
+        tokens(measure_token_weight(&story_string) - prompt_weight),
         tokens(measure_token_weight(&messages) - item_weight),
         tokens(measure_token_weight(&prefix)),
     ]

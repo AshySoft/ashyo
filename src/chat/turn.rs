@@ -5,11 +5,10 @@ use uuid::Uuid;
 use super::{
     Chat, Direction, Hash, Message, ModelReply, Role, SWIPE_LIMIT, SYSTEM_NAME, Source, Text, Timestamp, Tokens, Turn,
 };
-use crate::config::Config;
 
-pub(crate) fn participant(chat: &Chat, config: &Config, role: Role) -> String {
+pub(crate) fn participant(chat: &Chat, role: Role) -> String {
     match role {
-        Role::User => chat.state.persona_name(config),
+        Role::User => chat.state.player.clone(),
         Role::Assistant => chat.state.narrator.clone(),
         Role::System => SYSTEM_NAME.to_owned(),
     }
@@ -24,8 +23,8 @@ fn swipe(index: usize) -> u16 {
 }
 
 impl Message {
-    pub fn human(chat: &Chat, config: &Config, content: String) -> Message {
-        Message::with_participant(Role::User, participant(chat, config, Role::User), content, &chat.source)
+    pub fn human(chat: &Chat, content: String) -> Message {
+        Message::with_participant(Role::User, participant(chat, Role::User), content, &chat.source)
     }
 
     pub fn with_participant(role: Role, participant: impl Into<Arc<str>>, content: String, source: &Source) -> Message {
@@ -43,13 +42,10 @@ impl Message {
         }
     }
 
-    pub fn model(chat: &Chat, config: &Config) -> Message {
+    pub fn model(chat: &Chat) -> Message {
         let reply = Some(Box::new(ModelReply { reasoning: Text::empty(), ..ModelReply::default() }));
         let role = Role::Assistant;
-        Message {
-            reply,
-            ..Message::with_participant(role, participant(chat, config, role), String::new(), &chat.source)
-        }
+        Message { reply, ..Message::with_participant(role, participant(chat, role), String::new(), &chat.source) }
     }
 
     pub fn reply_mut(&mut self) -> &mut ModelReply {
