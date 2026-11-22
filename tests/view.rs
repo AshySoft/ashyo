@@ -4,9 +4,9 @@ use ashyo::provider::{koboldcpp, openrouter};
 use ashyo::runtime::{Error, Runtime};
 use ashyo::settings_patch;
 use ashyo::view::{
-    ADD_CHARACTER, ADD_LORE_BOOK, ChatSettings, Control, CredentialRow, EntryAction, Group, ItemValue, LabeledOption,
-    LibraryField, LibraryItem, ListEntry, NEW_ENTRY, NEW_EXAMPLE, NamedOption, Number, ViewField, display,
-    lore_entry_fields, ui_fields, ungrouped,
+    ADD_LORE_BOOK, ChatSettings, Control, CredentialRow, EntryAction, Group, ItemValue, LabeledOption, LibraryField,
+    LibraryItem, ListEntry, NEW_ENTRY, NEW_EXAMPLE, NamedOption, Number, ViewField, display, lore_entry_fields,
+    ui_fields, ungrouped,
 };
 use serde_json::{Value, json};
 
@@ -119,7 +119,7 @@ fn every_control_displays_a_value_as_its_one_text() {
     use Control::*;
     let names = [LabeledOption { value: "always".to_owned(), label: "Always" }];
     let rows = json!([{"section": "persona", "enabled": true}, {"section": "character", "enabled": false}]);
-    let cases: [(Control, Value, &str); 20] = [
+    let cases: [(Control, Value, &str); 18] = [
         (Enum, json!("always"), "Always"),
         (Enum, json!("never"), "never"),
         (Boolean, json!(false), "[ ]"),
@@ -138,8 +138,6 @@ fn every_control_displays_a_value_as_its_one_text() {
         (Number, json!(1.0), "1.0"),
         (Tristate, json!(true), "Yes"),
         (Tristate, json!(false), "No"),
-        (Characters, json!(["Aria"]), "1 character"),
-        (Characters, json!(["Aria", "Bram"]), "2 characters"),
     ];
     for (control, value, shown) in cases {
         assert_eq!(display(&value, control, &names), shown, "{control:?} {value}");
@@ -289,7 +287,7 @@ fn an_entry_of_the_only_lore_book_cannot_be_sent_to_another() {
 #[test]
 fn an_entry_hides_secondary_logic_unless_selective_and_shows_its_default_depth_and_triggers() {
     let (_, book) = mill_book();
-    let entry = lore_entry_fields(&find(&book, "entries").value.value[1], &[]);
+    let entry = lore_entry_fields(&find(&book, "entries").value.value[1]);
     assert!(!keys(&entry).contains(&"selective_logic"), "secondary logic shows only while selective is on");
     let shown = |key| find(&entry, key).value.display.clone();
     assert_eq!([shown("scan_depth"), shown("triggers")], ["Default", "All"]);
@@ -333,7 +331,7 @@ fn a_lore_book_s_entries_follow_the_chosen_sort_ties_keeping_book_order() {
 fn an_entry_s_distance_and_role_show_under_either_position() {
     let after_position = |position: &str| {
         let value = json!({"position": position, "distance": 2, "role": "user"});
-        let entry = lore_entry_fields(&value, &[]);
+        let entry = lore_entry_fields(&value);
         let at = entry.iter().position(|field| field.key == "position").unwrap();
         let rows = entry[at + 1..].iter().take_while(|field| field.key != "scan_depth");
         rows.map(|field| (field.label.clone(), field.control, field.value.display.clone())).collect::<Vec<_>>()
@@ -342,18 +340,16 @@ fn an_entry_s_distance_and_role_show_under_either_position() {
     let rows = [row("Distance", Control::Number, "2"), row("Role", Control::Enum, "User")];
     assert_eq!((after_position("from_top"), after_position("from_bottom")), (rows.to_vec(), rows.to_vec()));
     let value = json!({"position": "from_top"});
-    let roles: Vec<&str> =
-        find(&lore_entry_fields(&value, &[]), "role").options.iter().map(|option| option.label).collect();
+    let roles: Vec<&str> = find(&lore_entry_fields(&value), "role").options.iter().map(|option| option.label).collect();
     assert_eq!(roles, ["System", "User", "Assistant"]);
 }
 
 fn matching_entry() -> Vec<LibraryField<ItemValue>> {
     let value = json!({
         "selective": true, "selective_logic": "not_all", "scan_depth": 4, "case_sensitive": false,
-        "match_whole_words": true, "character_filter": {"names": ["Aria"], "exclude": true},
-        "triggers": ["swipe", "send"]
+        "match_whole_words": true, "triggers": ["swipe", "send"]
     });
-    lore_entry_fields(&value, &["Aria".to_owned(), "Bram".to_owned()])
+    lore_entry_fields(&value)
 }
 
 #[test]
@@ -363,20 +359,6 @@ fn an_entrys_secondary_logic_reads_as_its_board_row() {
     assert_eq!((logic.label.as_str(), logic.value.display.as_str()), ("Secondary logic", "Not all secondary keys"));
     let labels: Vec<&str> = logic.options.iter().map(|option| option.label).collect();
     assert_eq!(labels, ["Any secondary key", "All secondary keys", "No secondary key", "Not all secondary keys"]);
-}
-
-#[test]
-fn an_entrys_character_filter_reads_as_its_board_rows() {
-    let entry = matching_entry();
-    let names = find(&entry, "character_filter.names");
-    assert_eq!(names.value.value, json!(["Aria"]));
-    let rows: Vec<(Option<usize>, &str, &str, &[EntryAction])> = (names.value.entries.iter())
-        .map(|row| (row.index, row.text.as_str(), row.title.as_str(), row.actions.as_slice()))
-        .collect();
-    let expected =
-        [(Some(0), "Aria", "Character 1", &[EntryAction::Remove][..]), (None, ADD_CHARACTER, "Character 2", &[])];
-    assert_eq!(rows, expected);
-    assert_eq!(find(&entry, "character_filter.exclude").value.display, "[x]");
 }
 
 #[test]

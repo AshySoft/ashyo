@@ -616,19 +616,6 @@ pub enum GenerationType {
     Swipe,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct CharacterFilter {
-    pub names: Vec<String>,
-    pub exclude: bool,
-}
-
-impl CharacterFilter {
-    pub fn admits(&self, character: &str) -> bool {
-        self.names.is_empty() || self.names.iter().any(|name| name == character) != self.exclude
-    }
-}
-
 fields! {
     #[derive(Debug, Clone, PartialEq, Serialize)]
     pub struct LoreEntry {
@@ -662,9 +649,6 @@ fields! {
             scan_depth: Option<i64> => Number(0..=1000),
             case_sensitive: Option<bool> => Tristate "Case-sensitive",
             match_whole_words: Option<bool> => Tristate,
-            match_character_description: bool => Boolean,
-            match_persona_description: bool => Boolean,
-            character_filter: CharacterFilter => Characters "Characters",
             triggers: Vec<GenerationType> => Checkboxes "Generation types",
             content: String => TextArea,
         }

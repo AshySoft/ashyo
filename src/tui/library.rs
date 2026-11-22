@@ -167,8 +167,7 @@ impl Content for Library {
             && let (Some(name), Some(entry)) = (&self.shown[index], self.entry)
             && let Some(value) = self.entries.get(entry)
         {
-            let characters = self.reveal(Kind::Character).map_or(&[][..], |at| &self.names[at]);
-            return entry_sections(name, entry, value, characters);
+            return entry_sections(name, entry, value);
         }
         let Some(name) = &self.shown[index] else {
             return vec![
@@ -328,8 +327,8 @@ fn field_rows(target: Target, field: &LibraryField<ItemValue>) -> Vec<Row> {
     row.note_if(notes([field.description.map(str::to_owned), limits(field)])).with_entries(&value.entries)
 }
 
-fn entry_sections(book: &str, index: usize, entry: &Value, characters: &[String]) -> Vec<Section> {
-    let fields = lore_entry_fields(entry, characters);
+fn entry_sections(book: &str, index: usize, entry: &Value) -> Vec<Section> {
+    let fields = lore_entry_fields(entry);
     let rows = fields.iter().flat_map(|field| field_rows(Target::LoreEntry(book.to_owned(), index, field.key), field));
     vec![Section::new(format!("Entry {}", index + 1), rows.collect())]
 }

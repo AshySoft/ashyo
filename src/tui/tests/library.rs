@@ -815,37 +815,17 @@ fn an_entrys_scan_depth_notes_its_bounds() {
 }
 
 #[test]
-fn an_entrys_character_filter_offers_every_character() {
-    let mut app = mill_entry();
-    select_row(&mut app, "Characters", 0);
-    press(&mut app, &[KeyCode::Down, KeyCode::Enter]);
-    assert_eq!(list_labels(&mut app), ["Aria", "Assistant"]);
-}
-
-#[test]
-fn an_entrys_matching_rows_show_what_was_picked_checked_and_listed() {
+fn an_entrys_matching_rows_show_what_was_picked_and_checked() {
     let mut app = mill_entry();
     open_row(&mut app, "Selective");
     pick(&mut app, "Secondary logic", 0, "Not all secondary keys");
     pick(&mut app, "Match whole words", 0, "No");
     set_field(&mut app, "Scan depth", 0, "4");
-    select_row(&mut app, "Characters", 0);
-    press(&mut app, &[KeyCode::Down, KeyCode::Enter]);
-    choose(&mut app, "Aria");
-    open_row(&mut app, "Exclude listed characters");
     select_row(&mut app, "Generation types", 0);
     press(&mut app, &[KeyCode::Down, KeyCode::Enter, KeyCode::Down, KeyCode::Enter]);
-    let labels = [
-        "Selective",
-        "Secondary logic",
-        "Match whole words",
-        "Scan depth",
-        "Exclude listed characters",
-        "Generation types",
-    ];
-    let shown = ["[x]", "Not all secondary keys", "No", "4", "[x]", "Send, Swipe"];
+    let labels = ["Selective", "Secondary logic", "Match whole words", "Scan depth", "Generation types"];
+    let shown = ["[x]", "Not all secondary keys", "No", "4", "Send, Swipe"];
     assert_eq!(values(&mut app, &labels), shown);
-    assert_eq!(sub_rows(&mut app, "Characters")[0].1, "Aria");
 }
 
 #[test]

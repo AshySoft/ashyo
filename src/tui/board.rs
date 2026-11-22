@@ -480,11 +480,7 @@ fn name_spans(row: &Row, name: String) -> Vec<Span<'static>> {
 }
 
 fn lists(control: Control) -> bool {
-    matches!(control, Control::CheckboxList | Control::Checkboxes | Control::TextList) || adds_names(control)
-}
-
-fn adds_names(control: Control) -> bool {
-    matches!(control, Control::LoreBooks | Control::Characters)
+    matches!(control, Control::CheckboxList | Control::Checkboxes | Control::TextList | Control::LoreBooks)
 }
 
 fn toggle(field: &Field, index: usize) -> Option<Action> {
@@ -884,7 +880,7 @@ impl Board {
         if field.control == Control::Checkboxes {
             return entry.index.and_then(|index| toggle(field, index)).map_or(Command::None, Command::Do);
         }
-        if adds_names(field.control) {
+        if field.control == Control::LoreBooks {
             self.mode = match entry.index {
                 Some(_) => self.menu(0),
                 None => Mode::List(List::adding(field.clone(), field.options.clone())),

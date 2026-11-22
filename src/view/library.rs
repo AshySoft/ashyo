@@ -19,10 +19,6 @@ pub const NEW_ENTRY: &str = "New entry";
 
 pub const ADD_LORE_BOOK: &str = "Add lore book";
 
-pub const ADD_CHARACTER: &str = "Add character";
-
-const EXCLUDE_LISTED_CHARACTERS: &str = "Exclude listed characters";
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LibraryKind {
     pub key: Kind,
@@ -106,41 +102,20 @@ fn moves(index: usize, last: usize) -> impl Iterator<Item = EntryAction> {
         .filter_map(|(offered, act)| offered.then_some(act))
 }
 
-pub(super) fn names_value(control: Control, names: &[String], choices: Vec<String>) -> ItemValue {
-    let (title, add, ordered) = match control {
-        Control::LoreBooks => ("Lore book", ADD_LORE_BOOK, true),
-        _ => ("Character", ADD_CHARACTER, false),
-    };
+pub(super) fn names_value(names: &[String], choices: Vec<String>) -> ItemValue {
     let last = names.len().saturating_sub(1);
-    let title = |index: usize| format!("{title} {}", index + 1);
+    let title = |index: usize| format!("Lore book {}", index + 1);
     let mut entries: Vec<ListEntry> = (names.iter().enumerate())
         .map(|(index, name)| {
-            let mut actions: Vec<EntryAction> = moves(index, last).filter(|_| ordered).collect();
+            let mut actions: Vec<EntryAction> = moves(index, last).collect();
             actions.push(EntryAction::Remove);
             ListEntry::new(Some(index), name.clone(), title(index), actions)
         })
         .collect();
-    entries.push(ListEntry::new(None, add.to_owned(), title(names.len()), Vec::new()));
+    entries.push(ListEntry::new(None, ADD_LORE_BOOK.to_owned(), title(names.len()), Vec::new()));
     let value = json!(names);
-    let display = display(&value, control, &[]);
+    let display = display(&value, Control::LoreBooks, &[]);
     ItemValue { value, display, entries, choices: Some(choices) }
-}
-
-fn character_filter_fields(
-    field: LibraryField<()>,
-    filter: &Value,
-    characters: &[String],
-) -> [LibraryField<ItemValue>; 2] {
-    let names: Vec<String> =
-        (filter["names"].as_array().into_iter().flatten()).filter_map(|name| Some(name.as_str()?.to_owned())).collect();
-    let list = names_value(Control::Characters, &names, characters.to_vec());
-    let exclude = Value::Bool(filter["exclude"] == Value::Bool(true));
-    let switch =
-        ItemValue { display: display(&exclude, Control::Boolean, &[]), value: exclude, ..ItemValue::default() };
-    let (mut names, mut excluding) = (field.clone(), field);
-    (names.field.key, excluding.field.key) = ("character_filter.names", "character_filter.exclude");
-    (excluding.field.control, excluding.label) = (Control::Boolean, EXCLUDE_LISTED_CHARACTERS.to_owned());
-    [names.with(list), excluding.with(switch)]
 }
 
 fn checkbox_entries(value: &Value, options: &[LabeledOption]) -> Vec<ListEntry> {
@@ -153,26 +128,20 @@ fn checkbox_entries(value: &Value, options: &[LabeledOption]) -> Vec<ListEntry> 
         .collect()
 }
 
-pub fn lore_entry_fields(entry: &Value, characters: &[String]) -> Vec<LibraryField<ItemValue>> {
+pub fn lore_entry_fields(entry: &Value) -> Vec<LibraryField<ItemValue>> {
     let selective = entry["selective"] == Value::Bool(true);
-    let mut fields = Vec::new();
-    for field in shown(LoreEntry::FIELDS) {
-        let value = entry.get(field.key).cloned().unwrap_or(Value::Null);
-        match (field.key, field.control) {
-            ("selective_logic", _) if !selective => {}
-            (_, Control::Characters) => fields.extend(character_filter_fields(field, &value, characters)),
-            (key, control) => {
-                let display = match (key, &value) {
-                    ("scan_depth", Value::Null) => DEFAULT.to_owned(),
-                    _ => display(&value, control, &field.options),
-                };
-                let entries =
-                    if control == Control::Checkboxes { checkbox_entries(&value, &field.options) } else { Vec::new() };
-                fields.push(field.with(ItemValue { value, display, entries, choices: None }));
-            }
-        }
-    }
-    fields
+    (shown(LoreEntry::FIELDS).filter(|field| selective || field.key != "selective_logic"))
+        .map(|field| {
+            let value = entry.get(field.key).cloned().unwrap_or(Value::Null);
+            let display = match (field.key, &value) {
+                ("scan_depth", Value::Null) => DEFAULT.to_owned(),
+                _ => display(&value, field.control, &field.options),
+            };
+            let checkboxes = field.control == Control::Checkboxes;
+            let entries = if checkboxes { checkbox_entries(&value, &field.options) } else { Vec::new() };
+            field.with(ItemValue { value, display, entries, choices: None })
+        })
+        .collect()
 }
 
 fn context_row_entries(value: &Value) -> (Value, Vec<ListEntry>) {

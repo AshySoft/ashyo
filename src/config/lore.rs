@@ -20,26 +20,6 @@ pub fn split_keys(text: &str) -> Vec<String> {
     text.split(',').map(trim_whitespace).filter(|key| !key.is_empty()).map(str::to_owned).collect()
 }
 
-pub(crate) fn repoint(names: &mut [String], name: &str, to: &str) {
-    names.iter_mut().filter(|named| *named == name).for_each(|named| to.clone_into(named));
-}
-
-fn nest_parts(entry: &Map<String, Value>, values: &Map<String, Value>) -> Map<String, Value> {
-    let mut nested = Map::new();
-    for (key, value) in values {
-        let part = key.split_once('.').filter(|(field, _)| entry.get(*field).is_some_and(Value::is_object));
-        let Some((field, part)) = part else {
-            nested.insert(key.clone(), value.clone());
-            continue;
-        };
-        let object = nested.entry(field).or_insert_with(|| entry[field].clone());
-        if let Value::Object(object) = object {
-            object.insert(part.to_owned(), value.clone());
-        }
-    }
-    nested
-}
-
 fn past(highest: Option<i64>) -> i64 {
     highest.map_or(0, |highest| highest.saturating_add(1))
 }
@@ -96,8 +76,7 @@ impl Config {
         let entries = &self.lore_books[at].entries;
         let mut entry = entries.get(index).map(fields).ok_or(Error::UnknownLoreEntry { index })?;
         let path = format!("{}[{at}].entries[{index}]", Kind::LoreBook.path());
-        let values = nest_parts(&entry, values);
-        entry.extend(decode_values(entries, Kind::LoreBook, &values, &path)?);
+        entry.extend(decode_values(entries, Kind::LoreBook, values, &path)?);
         let entry = node::load_fields::<LoreEntry>(&entry, None, &path)?;
         self.lore_books[at].entries[index] = entry;
         Ok(())

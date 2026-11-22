@@ -1,6 +1,5 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use strum::IntoStaticStr;
 use uuid::Uuid;
 
 use super::Budget;
@@ -9,21 +8,9 @@ use crate::chat::{self, Chat, Message, Result, Turn};
 use crate::config::{Config, ContextSection, ContextTemplate, GenerationType, Kind, LoreBook};
 use crate::prompt::{Candidate, CandidateKind, Inputs, Macros, Role, apply_context_formatting, trim_whitespace};
 
-crate::labels!(ScanSource);
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, IntoStaticStr)]
-#[serde(rename_all = "snake_case")]
-pub enum ScanSource {
-    #[strum(serialize = "the persona description")]
-    PersonaDescription,
-    #[strum(serialize = "the character description")]
-    CharacterDescription,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum FoundIn {
-    Field(ScanSource),
     Entry { entry: String },
     Widened { depth: usize },
 }
@@ -71,7 +58,6 @@ pub enum Trigger {
 
 fn found(key: &str, found_in: Option<&FoundIn>) -> String {
     match found_in {
-        Some(FoundIn::Field(source)) => format!("“{key}” in {}", source.label()),
         Some(FoundIn::Entry { entry }) => format!("“{key}” in “{entry}”"),
         Some(FoundIn::Widened { depth }) => format!("“{key}” at depth {depth} (minimum activations)"),
         None => format!("“{key}”"),
@@ -237,10 +223,11 @@ fn collect_context_row_candidates(
     (chat, config): (&Chat, &Config),
     inputs: &Inputs,
     formats: (&ContextTemplate, &Macros),
-    fields: &[(ScanSource, String)],
 ) -> Result<()> {
-    let field = |source: ScanSource| {
-        fields.iter().find(|(scanned, _)| *scanned == source).map_or("", |(_, text)| text.as_str())
+    let (template, macros) = formats;
+    let description = |kind: Kind| -> Result<String> {
+        let text = text_setting(chat, config, kind, "description")?;
+        Ok(apply_context_formatting(template, &macros.expand(&text), false))
     };
     let mut seen = Vec::new();
     for row in inputs.rows.iter().filter(|row| row.enabled) {
@@ -248,19 +235,13 @@ fn collect_context_row_candidates(
             continue;
         }
         seen.push(row.section);
-        let collect = |candidates: &mut Vec<Candidate>, kind, source| {
-            let source_id = match source {
-                ScanSource::PersonaDescription => &inputs.persona,
-                ScanSource::CharacterDescription => &inputs.character,
-            };
-            push_system_candidate(candidates, kind, source_id, field(source).to_owned());
-        };
         match row.section {
             ContextSection::Persona => {
-                collect(candidates, CandidateKind::Persona, ScanSource::PersonaDescription);
+                push_system_candidate(candidates, CandidateKind::Persona, &inputs.persona, description(Kind::Persona)?);
             }
             ContextSection::Character => {
-                collect(candidates, CandidateKind::CharacterDescription, ScanSource::CharacterDescription);
+                let text = description(Kind::Character)?;
+                push_system_candidate(candidates, CandidateKind::CharacterDescription, &inputs.character, text);
                 let blocks = chat.state.setting(config, Kind::Character, "example_messages")?.value;
                 collect_example_message_candidates(candidates, formats, &blocks, &inputs.persona, &inputs.character);
             }
@@ -336,34 +317,17 @@ pub(crate) fn collect_fixed_candidates(
     rolls: LoreRolls,
 ) -> Result<Collected> {
     let template = chat.state.context_template(config)?;
-    let scanned =
-        [(ScanSource::PersonaDescription, Kind::Persona), (ScanSource::CharacterDescription, Kind::Character)];
-    let fields: Vec<(ScanSource, String)> = (scanned.into_iter())
-        .map(|(source, kind)| {
-            let text = text_setting(chat, config, kind, "description")?;
-            Ok((source, apply_context_formatting(template, &macros.expand(&text), false)))
-        })
-        .collect::<Result<_>>()?;
     let mut books: Vec<&LoreBook> = Vec::new();
     for book in chat.state.lore.books.iter().filter_map(|name| config.lore_book(name)) {
         if !books.iter().any(|seen| seen.name == book.name) {
             books.push(book);
         }
     }
-    let scene = Scene {
-        transcript,
-        template,
-        macros,
-        settings: &chat.state.lore,
-        budget,
-        character: &chat.state.character(config)?.name,
-        generation,
-        sources: &fields,
-    };
+    let scene = Scene { transcript, template, macros, settings: &chat.state.lore, budget, generation };
     let activated = activate_lore(&books, &scene, rolls);
     let mut candidates = Vec::new();
     collect_system_prompt_candidate(&mut candidates, chat, config, macros)?;
-    collect_context_row_candidates(&mut candidates, (chat, config), inputs, (template, macros), &fields)?;
+    collect_context_row_candidates(&mut candidates, (chat, config), inputs, (template, macros))?;
     collect_lore_candidates(&mut candidates, &activated);
     inputs.expand_row_prefixes(macros);
     Ok(Collected { candidates, lore: activated.report })

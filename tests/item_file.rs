@@ -22,8 +22,7 @@ fn exported() -> Config {
     config.create_item(Kind::ChatCompletions, None, "Warm", &map(json!({"temperature": 1.5}))).unwrap();
     config.create_item(Kind::TextCompletions, None, "Cold", &map(json!({"top_k": 5}))).unwrap();
     config.update_item(Kind::Persona, "User", &map(json!({"display_name": "Mike"}))).unwrap();
-    let entry = json!({"keys": ["mill"], "content": "It burned.",
-                       "character_filter": {"names": ["Aria"], "exclude": true}, "triggers": ["swipe"]});
+    let entry = json!({"keys": ["mill"], "content": "It burned.", "triggers": ["swipe"]});
     let world = json!({"entries": [entry]});
     config.create_item(Kind::LoreBook, None, "World", &map(world)).unwrap();
     config

@@ -9,10 +9,10 @@ use super::error;
 use super::item::Kind;
 use super::refusal::Number;
 use super::schema::{
-    Character, CharacterFilter, ChatCompletionsSamplers, ChatSortBy, ColorScheme, ConnectionPreset, ContextRow,
-    ContextTemplate, GenerationType, Greeting, InstructTemplate, LogLevel, LoreBook, LoreEntry, LoreEntrySortBy,
-    LorePosition, LoreRole, LoreSettings, Persona, PromptPostProcessing, Protocol, ReasoningEffort, ReplyAlert,
-    SelectiveLogic, StopSequence, SystemPrompt, TextCompletionsSamplers, Ui, Verbosity,
+    Character, ChatCompletionsSamplers, ChatSortBy, ColorScheme, ConnectionPreset, ContextRow, ContextTemplate,
+    GenerationType, Greeting, InstructTemplate, LogLevel, LoreBook, LoreEntry, LoreEntrySortBy, LorePosition, LoreRole,
+    LoreSettings, Persona, PromptPostProcessing, Protocol, ReasoningEffort, ReplyAlert, SelectiveLogic, StopSequence,
+    SystemPrompt, TextCompletionsSamplers, Ui, Verbosity,
 };
 use super::value::{encode, out_of_range};
 use crate::json::plain;
@@ -23,7 +23,6 @@ pub enum Control {
     Account,
     BannedTokens,
     Boolean,
-    Characters,
     CheckboxList,
     Checkboxes,
     Enum,
@@ -172,7 +171,6 @@ impl Shape for String {}
 impl Shape for ContextRow {}
 impl Shape for Greeting {}
 impl Shape for LoreEntry {}
-impl Shape for CharacterFilter {}
 impl<K, V> Shape for BTreeMap<K, V> {}
 impl Shape for Map<String, Value> {}
 impl Shape for ProviderKey {}

@@ -239,53 +239,17 @@ fn an_entry_s_depth_case_and_whole_word_switches_override_the_chat_s() {
 }
 
 #[test]
-fn an_entry_fires_only_for_its_characters_and_generation_types() {
-    let filtered = |names: &[&str], exclude: bool, content: &str| json!({"constant": true, "character_filter": {"names": names, "exclude": exclude}, "content": content});
+fn an_entry_fires_only_for_its_generation_types() {
     let entries = json!([
-        filtered(&["Bram", "Assistant"], false, "Listed."),
-        filtered(&["Assistant"], true, "Excluded."),
-        filtered(&["Bram"], false, "Someone else's."),
-        filtered(&["Bram"], true, "Not someone else's."),
-        filtered(&[], true, "Every character."),
+        {"constant": true, "content": "Every kind."},
         {"constant": true, "triggers": ["swipe"], "content": "Swipes."},
         {"constant": true, "triggers": ["send"], "content": "Sends."}
     ]);
     let (config, chat) = book_chat(&entries, &["Hello."]);
-    let shared = ["Listed.", "Not someone else's.", "Every character."];
     let kinds = [(GenerationType::Send, "Sends."), (GenerationType::Swipe, "Swipes.")];
     for (request_type, own) in kinds {
-        assert_eq!(fired(&chat, &config, request_type, None), [&shared[..], &[own]].concat(), "{request_type:?}");
+        assert_eq!(fired(&chat, &config, request_type, None), ["Every kind.", own], "{request_type:?}");
     }
-}
-
-#[test]
-fn an_entry_matches_the_fields_it_names_as_the_prompt_carries_them() {
-    let entries = json!([
-        {"keys": ["User keeps"], "match_character_description": true, "content": "Description."},
-        keyed("Messages only.", &["User keeps"]),
-        {"keys": ["keeper"], "match_persona_description": true, "content": "Persona."},
-        {"keys": ["tide"], "match_character_description": true, "content": "Both."},
-        {"keys": ["tide"], "selective": true, "secondary_keys": ["gull"], "match_persona_description": true,
-         "content": "Secondary."},
-        {"keys": ["User keeps"], "match_character_description": true, "scan_depth": 0, "content": "Depth 0."}
-    ]);
-    let (mut config, mut chat) = book_chat(&entries, &[]);
-    let character = map(json!({"description": "{{user}} keeps the beacon at high tide."}));
-    let persona = map(json!({"description": "A keeper of the gull."}));
-    let patch = settings_patch!(character_overrides: character, persona_overrides: persona);
-    chat.update_settings(&mut config, &patch).unwrap();
-    add_user_turn(&mut chat, "The tide turns.");
-    assert_eq!(
-        lore(&full_snapshot(&chat, &config, GenerationType::Send, None)),
-        [
-            activated("Description.", "Matched “User keeps” in the character description"),
-            activated("Persona.", "Matched “keeper” in the persona description"),
-            activated("Both.", "Matched “tide”"),
-            activated("Secondary.", "Matched “tide” and “gull” in the persona description"),
-        ],
-        "the chat's overrides with macros expanded, joined after the messages; a match \
-         starting in the messages names no field; depth 0 scans none"
-    );
 }
 
 #[test]
@@ -684,8 +648,7 @@ fn widening() -> (Config, Chat) {
         keyed("Mara.", &["Mara"]),
         keyed("Bell.", &["bell"]),
         keyed("Harbor.", &["harbor"]),
-        {"keys": ["gulls"], "scan_depth": 2, "content": "Gulls."},
-        {"keys": ["beacon"], "match_character_description": true, "content": "Beacon."}
+        {"keys": ["gulls"], "scan_depth": 2, "content": "Gulls."}
     ]);
     book_chat(&entries, &["The harbor sleeps.", "A bell rings.", "Gulls cry.", "Mara waves.", "Hello.", "Hi."])
 }
@@ -732,13 +695,11 @@ fn too_few_activations_make_no_wider_pass_once_the_lore_budget_overflowed() {
 }
 
 #[test]
-fn a_scan_depth_of_0_widens_to_one_message_and_the_fields_scanned_with_it() {
+fn a_scan_depth_of_0_widens_to_one_message() {
     let (mut config, mut chat) = widening();
-    let character = map(json!({"description": "The beacon."}));
-    chat.update_settings(&mut config, &settings_patch!(character_overrides: character)).unwrap();
-    let beacon = activated("Beacon.", "Matched “beacon” in the character description");
+    add_user_turn(&mut chat, "A bell tolls.");
     let from_zero = scan(&mut chat, &mut config, json!({"lore_min_activations": 2, "lore_scan_depth": 0}));
-    assert_eq!(from_zero, [activated("Always.", "Constant"), beacon]);
+    assert_eq!(from_zero, [activated("Always.", "Constant"), widened(1, "bell", "Bell.")]);
 }
 
 #[test]

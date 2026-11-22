@@ -135,8 +135,6 @@ pub(super) fn grouped<V, X>(
 
 pub(super) const DEFAULT: &str = "Default";
 
-const ALL_CHARACTERS: &str = "All characters";
-
 const ALL_GENERATION_TYPES: &str = "All";
 
 pub fn tristate_options() -> [(Value, &'static str); 3] {
@@ -162,7 +160,6 @@ pub fn display(value: &Value, control: Control, options: &[LabeledOption]) -> St
         (Control::Tristate, _) => (tristate_options().into_iter())
             .find(|(option, _)| option == value)
             .map_or_else(|| plain(value), |(_, label)| label.to_owned()),
-        (Control::Characters, _) => counted(value, ALL_CHARACTERS, "character", "characters"),
         (Control::Checkboxes, _) => {
             let listed = value.as_array().map_or(&[][..], Vec::as_slice);
             let checked =

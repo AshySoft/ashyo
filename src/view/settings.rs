@@ -157,7 +157,7 @@ impl ChatSettings {
             sampler_preset,
             sampler_presets,
             samplers,
-            lore_books: library::names_value(Control::LoreBooks, &state.lore.books, config.item_names(Kind::LoreBook)),
+            lore_books: library::names_value(&state.lore.books, config.item_names(Kind::LoreBook)),
             lore_settings,
         })
     }

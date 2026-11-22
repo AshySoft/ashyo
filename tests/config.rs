@@ -632,23 +632,6 @@ fn an_entry_sent_to_an_unknown_book_or_from_past_the_end_is_refused() {
 }
 
 #[test]
-fn an_entry_s_character_filter_changes_by_part_and_follows_a_rename_but_not_a_delete() {
-    let mut config = Config::default();
-    config.create_item(Kind::Character, None, "Aria", &Map::new()).unwrap();
-    let entries = json!([{"character_filter": {"names": ["Aria", "Assistant"]}}]);
-    config.create_item(Kind::LoreBook, None, "World", &map(json!({"entries": entries}))).unwrap();
-    let filter = |config: &Config| config.lore_book("World").unwrap().entries[0].character_filter.clone();
-    config.update_lore_entry("World", 0, &map(json!({"character_filter.exclude": true}))).unwrap();
-    assert_eq!((filter(&config).names, filter(&config).exclude), (vec!["Aria".into(), "Assistant".into()], true));
-    config.update_lore_entry("World", 0, &map(json!({"character_filter.names": ["Aria"]}))).unwrap();
-    assert_eq!((filter(&config).names, filter(&config).exclude), (vec!["Aria".to_owned()], true), "one part at a time");
-    config.rename_item(Kind::Character, "Aria", "Ari").unwrap();
-    assert_eq!(filter(&config).names, ["Ari"]);
-    config.delete_item(Kind::Character, "Ari").unwrap();
-    assert_eq!(filter(&config).names, ["Ari"], "a deleted character's name stays listed");
-}
-
-#[test]
 fn keys_split_at_every_comma() {
     assert_eq!(split_keys(" mill, old road ,,  "), ["mill", "old road"]);
     assert_eq!(join_keys(split_keys("mill,old road").iter().map(String::as_str)), "mill, old road");

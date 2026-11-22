@@ -3,7 +3,7 @@ use strum::EnumProperty;
 
 use super::node::{self, DISPLAY_NAME, Item, Node, default_fields, fields, sort_by_name};
 use super::registry::Lookup;
-use super::{Config, Error, Field, Protocol, ProviderKey, Result, builtin, repoint};
+use super::{Config, Error, Field, Protocol, ProviderKey, Result, builtin};
 use crate::text::trim_whitespace;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, strum::Display, EnumProperty, strum::EnumIter)]
@@ -300,13 +300,7 @@ impl Config {
     }
 
     pub fn rename_item(&mut self, kind: Kind, name: &str, new_name: &str) -> Result<String> {
-        let renamed = with_items!(self, kind, &mut items => rename(items, kind, name, new_name))?;
-        if kind == Kind::Character {
-            for entry in self.lore_books.iter_mut().flat_map(|book| &mut book.entries) {
-                repoint(&mut entry.character_filter.names, name, &renamed);
-            }
-        }
-        Ok(renamed)
+        with_items!(self, kind, &mut items => rename(items, kind, name, new_name))
     }
 
     pub fn update_item(&mut self, kind: Kind, name: &str, values: &Map<String, Value>) -> Result<()> {

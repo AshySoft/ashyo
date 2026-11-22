@@ -9,7 +9,7 @@ use crate::prompt::{Candidate, CandidateKind, Lore, Macros, Placement, apply_con
 
 use super::timed::Clock;
 use super::{
-    Budget, FoundIn, GroupWin, Provenance, Roll, ScanSource, TimedEffects, Transcript, Trigger, estimate_token_weight,
+    Budget, FoundIn, GroupWin, Provenance, Roll, TimedEffects, Transcript, Trigger, estimate_token_weight,
     measure_token_weight,
 };
 
@@ -130,9 +130,7 @@ pub(super) struct Scene<'a> {
     pub(super) macros: &'a Macros,
     pub(super) settings: &'a LoreSettings,
     pub(super) budget: Option<Budget>,
-    pub(super) character: &'a str,
     pub(super) generation: GenerationType,
-    pub(super) sources: &'a [(ScanSource, String)],
 }
 
 const KNOWN_DECORATORS: [&str; 2] = ["@@activate", "@@dont_activate"];
@@ -227,13 +225,7 @@ fn locate(key: &str, (text, folded): (&str, &str), case_sensitive: bool, whole_w
     }
 }
 
-const FIELD_JOINER: &str = "\n\u{1}";
-
-#[derive(Clone, Copy)]
-enum Part<'a> {
-    Field(ScanSource),
-    Entry(&'a str),
-}
+const PASS_JOINER: &str = "\n\u{1}";
 
 #[derive(Default)]
 struct Recursed {
@@ -247,8 +239,8 @@ impl Recursed {
             return;
         }
         let lines = &mut self.lines;
-        lines.text.push_str(FIELD_JOINER);
-        lines.folded.push_str(FIELD_JOINER);
+        lines.text.push_str(PASS_JOINER);
+        lines.folded.push_str(PASS_JOINER);
         for (at, fired) in pass.iter().enumerate() {
             if at > 0 {
                 lines.text.push('\n');
@@ -264,7 +256,7 @@ impl Recursed {
 struct Haystack<'a> {
     text: Cow<'a, str>,
     folded: Cow<'a, str>,
-    parts: Vec<(Part<'a>, usize, usize)>,
+    parts: Vec<(&'a str, usize, usize)>,
     ends: &'a [(usize, usize)],
     base: usize,
     macros: &'a Macros,
@@ -284,17 +276,13 @@ impl Haystack<'_> {
 
     fn place(&self, at: usize) -> Option<FoundIn> {
         let folded = !self.case_sensitive;
-        let start = |&(_, text, folded_at): &(Part, usize, usize)| if folded { folded_at } else { text };
-        let part = self.parts.iter().rev().find(|part| start(part) <= at).map(|&(part, ..)| part);
-        match part {
-            Some(Part::Field(source)) => Some(FoundIn::Field(source)),
-            Some(Part::Entry(label)) => Some(FoundIn::Entry { entry: label.to_owned() }),
-            None => {
-                let end = |&(text, folded_at): &(usize, usize)| if folded { folded_at } else { text };
-                let depth = (self.ends.partition_point(|line| end(line) <= at) + 1).min(self.ends.len());
-                (depth > self.base).then_some(FoundIn::Widened { depth })
-            }
+        let start = |&(_, text, folded_at): &(&str, usize, usize)| if folded { folded_at } else { text };
+        if let Some((label, ..)) = self.parts.iter().rev().find(|part| start(part) <= at) {
+            return Some(FoundIn::Entry { entry: (*label).to_owned() });
         }
+        let end = |&(text, folded_at): &(usize, usize)| if folded { folded_at } else { text };
+        let depth = (self.ends.partition_point(|line| end(line) <= at) + 1).min(self.ends.len());
+        (depth > self.base).then_some(FoundIn::Widened { depth })
     }
 }
 
@@ -303,7 +291,6 @@ struct Matching<'a> {
     window: Window,
     depth: usize,
     widening: bool,
-    sources: Vec<(ScanSource, Folded)>,
     recursed: Recursed,
 }
 
@@ -347,27 +334,15 @@ impl Matching<'_> {
         if depth == 0 {
             return None;
         }
-        let wanted = |source: ScanSource| match source {
-            ScanSource::PersonaDescription => entry.match_persona_description,
-            ScanSource::CharacterDescription => entry.match_character_description,
-        };
         let (text, folded, ends) = self.window.scan(depth);
         let (mut text, mut folded) = (Cow::Borrowed(text), Cow::Borrowed(folded));
         let mut parts = Vec::new();
-        for (source, field) in self.sources.iter().filter(|(source, _)| wanted(*source)) {
-            let (text, folded) = (text.to_mut(), folded.to_mut());
-            text.push_str(FIELD_JOINER);
-            folded.push_str(FIELD_JOINER);
-            parts.push((Part::Field(*source), text.len(), folded.len()));
-            text.push_str(&field.text);
-            folded.push_str(&field.folded);
-        }
         let recursed = &self.recursed;
         if !self.widening && !recursed.lines.text.is_empty() {
             let (text, folded) = (text.to_mut(), folded.to_mut());
             let (text_at, folded_at) = (text.len(), folded.len());
             let labels = recursed.labels.iter();
-            parts.extend(labels.map(|(label, text, folded)| (Part::Entry(label), text_at + text, folded_at + folded)));
+            parts.extend(labels.map(|(label, text, folded)| (label.as_str(), text_at + text, folded_at + folded)));
             text.push_str(&recursed.lines.text);
             folded.push_str(&recursed.lines.folded);
         }
@@ -394,9 +369,6 @@ fn trigger(entry: &LoreEntry, decorators: &[&str], sticky: Option<i64>, matching
         return None;
     }
     if !entry.triggers.is_empty() && !entry.triggers.contains(&scene.generation) {
-        return None;
-    }
-    if !entry.character_filter.admits(scene.character) {
         return None;
     }
     if decorators.contains(&"@@activate") {
@@ -643,10 +615,6 @@ pub(super) fn activate_lore<'a>(books: &[&'a LoreBook], scene: &Scene, mut rolls
         window: Window::default(),
         depth: depth(settings.lore_scan_depth),
         widening: false,
-        sources: (scene.sources.iter())
-            .filter(|(_, text)| !text.is_empty())
-            .map(|(source, text)| (*source, Folded { text: text.clone(), folded: text.to_lowercase() }))
-            .collect(),
         recursed: Recursed::default(),
     };
     matching.window.reach(scene.transcript, depth(deepest), settings.lore_include_names);
