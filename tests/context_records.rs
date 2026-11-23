@@ -555,6 +555,7 @@ struct Reconfigured {
     chat: Chat,
     first: (Uuid, Snapshot),
     second: (Uuid, Snapshot),
+    third: Snapshot,
 }
 
 fn reconfigured() -> Reconfigured {
@@ -564,12 +565,15 @@ fn reconfigured() -> Reconfigured {
     add_player_turn(&mut chat, "Tell me a story.");
     let second = generate_priced(&runtime, &config, &mut chat, "Once upon a time.", &NoCounts, None);
     stage_instruct(&mut config, json!({"player_prefix": "### Instruction:\n", "narrator_prefix": "### Response:\n"}));
-    Reconfigured { store, chat, first, second }
+    add_player_turn(&mut chat, "Go on.");
+    let (_, third) = generate_priced(&runtime, &config, &mut chat, "And then.", &NoCounts, None);
+    Reconfigured { store, chat, first, second, third }
 }
 
 #[test]
 fn itemization_reads_the_record_back_after_a_settings_change() {
-    let Reconfigured { store, chat, first, second } = reconfigured();
+    let Reconfigured { store, chat, first, second, third } = reconfigured();
+    assert!(request_prompt(&third).as_str().unwrap().contains("### Instruction:\n"));
     assert_eq!(artifact(&itemized(&store, &chat, first.0)), request_prompt(&first.1));
     let prompt = itemized(&store, &chat, second.0);
     assert_eq!(artifact(&prompt), request_prompt(&second.1));
