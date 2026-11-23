@@ -17,7 +17,7 @@ use estimate::{candidates, full_snapshot, placed};
 use staging::golden;
 use transcript::{
     SYSTEM_PROMPT, add_model_turn, add_player_turn, add_system_turn, add_turn, model_message,
-    populate_greeting_first_transcript, populate_past_participant_transcript, populate_standard_transcript,
+    populate_narrator_first_transcript, populate_other_names_transcript, populate_standard_transcript,
 };
 
 fn config() -> Config {
@@ -71,8 +71,8 @@ fn every_template_renders_the_baseline_chat_and_each_other_chat_under_the_templa
         ("baseline", &every, Some(SYSTEM_PROMPT), standard),
         ("empty-chat", &["mistral-v2-v3", "raw-role-labels"], Some(SYSTEM_PROMPT), |_, _| {}),
         ("empty-system", &["alpaca", "chatml"], None, standard),
-        ("greeting-first", &["mistral-v2-v3", "raw-role-labels"], Some(SYSTEM_PROMPT), |chat, _| {
-            populate_greeting_first_transcript(chat);
+        ("narrator-first", &["mistral-v2-v3", "raw-role-labels"], Some(SYSTEM_PROMPT), |chat, _| {
+            populate_narrator_first_transcript(chat);
         }),
         ("names-always", &["alpaca", "llama-2-chat", "mistral-v2-v3"], Some(SYSTEM_PROMPT), |chat, config| {
             set_instruct_value(chat, config, "include_names", json!(true));
@@ -245,7 +245,7 @@ fn single_user_collapses_everything_into_one_user_message_labeled_by_speaker() {
     let mut config = config();
     let mut chat = messages_chat(&mut config);
     stage_context(&mut config, json!({"prompt_post_processing": "single_user"}));
-    populate_past_participant_transcript(&mut chat);
+    populate_other_names_transcript(&mut chat);
     add_system_turn(&mut chat, "Night falls.");
     add_model_turn(&mut chat, "Narrator: Rest here.");
     let items = candidates(&chat, &config);

@@ -47,13 +47,13 @@ pub fn populate_standard_transcript(chat: &mut Chat) {
     add_model_turn(chat, "Once upon a time, a café opened at dawn.\nIts first customer was the sunrise itself.");
 }
 
-pub fn populate_greeting_first_transcript(chat: &mut Chat) {
+pub fn populate_narrator_first_transcript(chat: &mut Chat) {
     add_model_turn(chat, "Welcome, traveler. The fire is warm.");
     add_player_turn(chat, "Thank you. May I sit?");
     add_model_turn(chat, "Of course. Rest your feet.");
 }
 
-pub fn populate_past_participant_transcript(chat: &mut Chat) {
+pub fn populate_other_names_transcript(chat: &mut Chat) {
     add_turn(chat, |chat| {
         let mut message = Message::human(chat, "The road forks ahead.".to_owned());
         message.participant = "Wanderer".into();

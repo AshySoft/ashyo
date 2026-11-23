@@ -29,8 +29,8 @@ use estimate::{NoCounts, candidates, estimate_every_item, estimated, estimator, 
 use json::map;
 use staging::{rain_trigger, roll_rain};
 use transcript::{
-    SYSTEM_PROMPT, add_model_turn, add_player_turn, add_system_turn, populate_greeting_first_transcript,
-    populate_long_transcript, populate_standard_transcript, tail_turn_id,
+    SYSTEM_PROMPT, add_model_turn, add_player_turn, add_system_turn, populate_long_transcript,
+    populate_narrator_first_transcript, populate_standard_transcript, tail_turn_id,
 };
 
 #[derive(Default)]
@@ -216,8 +216,8 @@ fn standard(chat: &mut Chat, _: &Config) {
     populate_standard_transcript(chat);
 }
 
-fn greeting_first(chat: &mut Chat, _: &Config) {
-    populate_greeting_first_transcript(chat);
+fn narrator_first(chat: &mut Chat, _: &Config) {
+    populate_narrator_first_transcript(chat);
 }
 
 fn empty(_: &mut Chat, _: &Config) {}
@@ -230,7 +230,7 @@ fn the_estimate_stays_within_a_token_per_entry_of_the_rendered_prompt_under_each
         ("the baseline", json!({}), SYSTEM_PROMPT, standard),
         ("wrapped sequences", json!({"wrap_sequences_with_newlines": true}), SYSTEM_PROMPT, standard),
         ("names included", json!({"include_names": true}), SYSTEM_PROMPT, standard),
-        ("a triggered filler message", filler(), SYSTEM_PROMPT, greeting_first),
+        ("a triggered filler message", filler(), SYSTEM_PROMPT, narrator_first),
         ("an untriggered filler message", filler(), SYSTEM_PROMPT, standard),
         ("a filler message in an empty chat", filler(), SYSTEM_PROMPT, empty),
         ("an empty system prompt", json!({}), "", standard),
