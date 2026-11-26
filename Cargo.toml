@@ -92,7 +92,6 @@ wildcard_imports = "warn"
 [profile.release]
 lto = "fat"
 codegen-units = 1
-opt-level = "z"
 strip = true
 
 # Dependencies optimized in debug builds: a clean test build takes 92 s and the suite 2.1 s at opt-level 0, 1 or 3
