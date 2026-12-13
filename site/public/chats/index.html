@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Managing chats · Ashyo</title>
+<meta name="description" content="Every conversation in Ashyo is a chat: one file on your disk with its own name, its own settings and its own list of turns. This page is about the housekeeping around them. How to start, open, name, park and close chats, how the chat picker works, and what Ashyo does to keep your chats saved without you having to think about it.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1 15 8 8 15 1 8z' fill='%2344A5FF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://ashysoft.github.io/ashyo/site.css?h=c41ad76be16a98ed245a">
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="https://ashysoft.github.io/ashyo/"><span class="mark" aria-hidden="true">◆</span><span class="name">ashyo</span></a>
+<nav class="site-nav">
+<a href="https://ashysoft.github.io/ashyo/">Docs</a>
+<a href="https://github.com/AshySoft/ashyo">GitHub <span aria-hidden="true">↗</span></a>
+</nav>
+</header>
+<div class="page">
+<aside class="sidebar">
+<div class="sidebar-label">Documentation</div>
+<div class="group">
+<div class="group-label">Start here</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/">Welcome</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/connections/">Connections</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Chatting</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/screen/">The screen</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/composer/">Composer and commands</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/transcript/">Transcript</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/swipes/">Swiping</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/chats/" aria-current="page">Managing chats</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/keys/">Keyboard reference</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Participants and prompts</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/settings/">Settings and presets</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/library/">Library</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/lore/">Lore books</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/prompt/">Prompt building</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/macros/">Macros</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Models</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/samplers/">Samplers</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/context/">Context and budget</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Reference</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/import-export/">Import and export</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/files/">Files and logs</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/troubleshooting/">Troubleshooting</a></li>
+</ul>
+</div>
+</aside>
+
+<main id="content">
+<div class="crumb">
+<span class="crumb-section"><span class="num">§ 02</span><span class="grp">Chatting</span></span>
+<span class="crumb-rule"></span>
+<span class="crumb-links"><a href="https://ashysoft.github.io/ashyo/swipes/"><span aria-hidden="true">← </span>Swiping</a><a href="https://ashysoft.github.io/ashyo/keys/">Keyboard reference<span aria-hidden="true"> →</span></a>
+</span>
+</div>
+<article class="content">
+<h1>Managing chats</h1>
+<p class="lead">Every conversation in Ashyo is a chat: one file on your disk with its own name, its own settings and its own list of turns. This page is about the housekeeping around them. How to start, open, name, park and close chats, how the chat picker works, and what Ashyo does to keep your chats saved without you having to think about it.</p>
+<h2 id="picker"><a class="zola-anchor" href="#picker" aria-label="Anchor link for: picker">The chat picker</a></h2>
+<p>The picker is the list of your chats. It opens on its own when Ashyo starts, since the last chat you were in is not reopened automatically, and you can bring it up any time with <kbd>Ctrl+S</kbd> or <code>/chat</code>. Its title reads "Chats — Modified ↓", naming the sort order and direction.</p>
+<p>Chats that are already open come first, then a rule, then every other chat on your disk. The cursor skips the rule. Opening the picker rescans the chats folder, so a file you copied in while Ashyo was running shows up.</p>
+<ul>
+<li><strong>Every chat is listed.</strong> The picker has no search, so typing letters changes nothing. With no chats at all, the list reads "(no chats)".</li>
+<li><kbd>Enter</kbd> <strong>opens</strong> the highlighted chat.</li>
+<li><kbd>Esc</kbd> <strong>closes</strong> the picker.</li>
+<li><kbd>Alt+I</kbd> <strong>imports</strong> a transcript file from another app. See <a href="https://ashysoft.github.io/ashyo/import-export/#import-transcripts">Importing transcripts</a>.</li>
+<li><kbd>Tab</kbd> <strong>opens the actions</strong> for a saved chat: <strong>Details</strong>, <strong>Rename</strong>, <strong>Export…</strong> and <strong>Delete</strong>. A chat that has never been saved, or an empty list, has no actions.</li>
+<li>The mouse wheel scrolls the list, and a click highlights the chat under the pointer. Opening it still takes <kbd>Enter</kbd>.</li>
+</ul>
+<p>The footer hint follows what you can do, for example "enter: open, alt+i: import, tab: actions, esc: close". While the picker is open, the composer underneath keeps its height and your draft.</p>
+<h3 id="details"><a class="zola-anchor" href="#details" aria-label="Anchor link for: details">Details</a></h3>
+<p>Choose <strong>Details</strong> to see a chat before opening it. The name is at the top in bold, then the last message's excerpt, or "No message excerpt." for a chat with no messages. Under that come the rows <strong>Player</strong>, <strong>Narrator</strong>, <strong>Turns</strong>, <strong>Size</strong>, <strong>Path</strong> (with your home folder shortened to <code>~</code>), <strong>Created</strong>, <strong>Modified</strong> and <strong>Duration</strong>, lined up in one column. Duration is the total time the model spent generating the messages showing, reasoning included. The view scrolls if it needs to; <kbd>Esc</kbd> goes back to the list.</p>
+<h3 id="deleting"><a class="zola-anchor" href="#deleting" aria-label="Anchor link for: deleting">Deleting</a></h3>
+<p><strong>Delete</strong> asks "Delete &lt;name&gt;?" with <strong>Keep</strong> and <strong>Delete</strong>, defaulting to Keep. Deleting removes the chat's file from disk. If the chat is open and still generating, its reply is stopped first. A chat that is in the middle of being saved shows "Saving…" instead of acting, and the picker refuses to operate on a chat while it is saving or opening ("Chat is still saving.", "Chat is still opening.").</p>
+<h3 id="sorting"><a class="zola-anchor" href="#sorting" aria-label="Anchor link for: sorting">Sorting</a></h3>
+<p>Press <kbd>Alt+S</kbd> to cycle the sort key and <kbd>Alt+&lt;</kbd> or <kbd>Alt+&gt;</kbd> to set the direction. Both are remembered as the <strong>Chat sort criteria</strong> and <strong>Sort chats ascending</strong> rows on the <a href="https://ashysoft.github.io/ashyo/settings/#appearance">Appearance</a> tab of Settings.</p>
+<table><thead><tr><th>Sort key</th><th>Orders by</th></tr></thead><tbody>
+<tr><td><strong>Name</strong></td><td>The chat's name, ignoring case.</td></tr>
+<tr><td><strong>Created</strong></td><td>When the chat was created.</td></tr>
+<tr><td><strong>Modified</strong></td><td>When its turns, messages or settings last changed. The default. A chat never modified sorts by its creation time.</td></tr>
+<tr><td><strong>Turns</strong></td><td>How many turns it holds.</td></tr>
+<tr><td><strong>Duration</strong></td><td>Total generation time of the messages showing.</td></tr>
+<tr><td><strong>Size</strong></td><td>The file's size on disk.</td></tr>
+</tbody></table>
+<p>The highlight stays on the same chat when the list refreshes. After an import, the imported chat is highlighted.</p>
+<h2 id="open-chats"><a class="zola-anchor" href="#open-chats" aria-label="Anchor link for: open-chats">Open and parked chats</a></h2>
+<p>Ashyo keeps more than one chat open at a time. The one you are looking at is the shown chat; the others are parked. A parked chat keeps going: if it was generating a reply when you left, the reply keeps streaming in. Anything that goes wrong in it is only written to the log, and the desktop <a href="https://ashysoft.github.io/ashyo/screen/#alerts">reply alert</a> still tells you about a failed reply when <strong>Reply alert</strong> is <strong>Always</strong>, or <strong>When unfocused</strong> while your terminal window does not have focus; a settings problem that is still there when you come back shows on the notice line then. Opening the picker shows the open chats at the top of the list, so switching between them is <kbd>Ctrl+S</kbd>, a couple of arrow presses and <kbd>Enter</kbd>.</p>
+<ul>
+<li><strong>Opening.</strong> Choosing a chat from the picker closes the picker, puts the focus in the composer and shows "Opening &lt;name&gt;…" where the transcript will appear. Opening happens in the background, so you can keep working. If you open the picker again meanwhile and pick another chat, both open; the last one you picked is shown and the rest are parked. A chat already on its way is not opened twice.</li>
+<li><strong>Starting a new chat.</strong> <code>/new</code> creates a chat from your <a href="https://ashysoft.github.io/ashyo/settings/#how-settings-work">default settings</a>, parks the chat you were in and shows the new one. It is refused if the defaults cannot be used as they are.</li>
+<li><strong>Forking.</strong> <code>/fork</code> opens a copy of the shown chat and parks the original. See <a href="https://ashysoft.github.io/ashyo/chats/#forking">Forking a chat</a>.</li>
+<li><strong>Closing.</strong> <code>/close</code> closes the shown chat and shows the next parked chat, or the picker when there is none. Closing is refused while the chat is streaming a reply.</li>
+<li><strong>Idle chats close themselves.</strong> A parked chat that has been left alone for the number of hours in <strong>Close idle chats after</strong> (4 by default, on the <a href="https://ashysoft.github.io/ashyo/settings/#general">General</a> tab) is closed quietly to free memory. Idle means no visit, no reply and no failure in that time. A chat that is busy or has an edit open is never closed this way. Set the row to 0 to keep every chat open.</li>
+<li><strong>Switching remembers your place.</strong> Coming back to a parked chat restores its scroll position. A mouse selection and an open delete question do not survive the switch.</li>
+<li><strong>Failures.</strong> A chat that cannot be opened or loaded is closed with the error.</li>
+</ul>
+<h2 id="forking"><a class="zola-anchor" href="#forking" aria-label="Anchor link for: forking">Forking a chat</a></h2>
+<p>Deleting, moving and editing messages change a chat for good. To try something else and still keep the chat as it is, fork it first. <code>/fork</code> copies the shown chat into a new chat and shows the copy, and <code>/fork 12</code> copies it only through message 12, leaving out everything after it. The original stays open behind the copy, unchanged.</p>
+<p>The copy holds the copied messages with all their swipes, the chat's settings with its Player's and Narrator's names, and its <a href="https://ashysoft.github.io/ashyo/composer/#history">input history</a>. It also takes the <a href="https://ashysoft.github.io/ashyo/context/#records">prompt records</a> of the copied replies, so their <a href="https://ashysoft.github.io/ashyo/context/#itemization">itemization</a> still opens in the copy and <a href="https://ashysoft.github.io/ashyo/lore/#timed">timed lore</a> such as sticky and cooldown carries on from where the original left it. Your unsent <a href="https://ashysoft.github.io/ashyo/chats/#drafts">draft</a> stays with the original.</p>
+<p>A fork of a chat named Tavern is named <strong>Tavern (fork)</strong>. A fork of an unnamed chat is unnamed too and is listed under its own file name, as <a href="https://ashysoft.github.io/ashyo/chats/#naming">Naming chats</a> describes. Rename it with <code>/rename</code> like any chat.</p>
+<p>The copy is saved right away, even while another chat is streaming a reply, and then opens like any saved chat, with "Opening Tavern (fork)…" showing until it is ready. If it cannot be saved, Ashyo says so with "Could not save Tavern (fork): …" and shows the original again. Quitting while the copy is being saved waits for it under "Saving Tavern (fork)…", so a fork is never lost, and a failure to save it that Ashyo has not shown you yet is reported on exit like any failed save. While the shown chat is generating, still loading or busy with a delete or a move, <code>/fork</code> waits in the composer until it can run. An argument other than the number of one of the chat's messages is refused with "usage: /fork [&lt;n&gt;]".</p>
+<h2 id="naming"><a class="zola-anchor" href="#naming" aria-label="Anchor link for: naming">Naming chats</a></h2>
+<p>A new chat has no name. Give it one with <code>/rename</code> followed by the title, or from the picker's <strong>Rename</strong> action, which opens a field prefilled with the current name. Runs of whitespace collapse to one space and an empty name is refused. Submitting the name unchanged simply closes the field. Renaming a chat does not count as modifying it, so it keeps its place when the picker sorts by <strong>Modified</strong>.</p>
+<p>A chat without a name is listed under its file name, minus the <code>.db</code> extension. File names are built from the chat's creation time and the start of its id, like <code>2026-10-22_14-03-27Z_3f2a1b9c.db</code>, and never change afterward, so renaming a chat does not rename its file. The status bar shows the same thing in place of a name. See <a href="https://ashysoft.github.io/ashyo/files/#chat-files">Chat files</a>.</p>
+<h2 id="what-a-chat-records"><a class="zola-anchor" href="#what-a-chat-records" aria-label="Anchor link for: what-a-chat-records">What a chat records</a></h2>
+<p>Besides its turns, a chat remembers when it was created and when it was last modified; the total generation time of its showing messages; its turn count; the excerpt of its last message; and its Player's and Narrator's names. Any change to a turn, a message or the chat's settings stamps the modified time.</p>
+<p>Each message belongs to one of three roles. Your messages take the chat's Player name, replies take the chat's Narrator name, and system messages are always named <strong>System</strong>. Messages are numbered from 1 in the order they sit, and a delete or a move numbers them again. Those numbers are what the <a href="https://ashysoft.github.io/ashyo/composer/#message-numbers">number commands</a> use.</p>
+<p>Every chat also carries its own settings: which connection, samplers, system prompt and templates it uses and its Player's and Narrator's names, plus any values you changed just for this chat. New chats start from the defaults you set in Settings with no chat open, and changing a chat's settings never touches another chat. See <a href="https://ashysoft.github.io/ashyo/settings/#how-settings-work">How settings work</a>.</p>
+<h2 id="loading"><a class="zola-anchor" href="#loading" aria-label="Anchor link for: loading">Opening long chats</a></h2>
+<p>A chat with thousands of turns does not make you wait for all of it. It opens on the newest screenful right away and loads the older turns in batches above it while you read. While that is going on, the notice line shows the progress, "loading 1.2k/3k messages".</p>
+<p>Until the load finishes, anything that would need the unloaded turns is refused with "The chat is still loading.": sending a message, editing, deleting and moving. Message numbers already account for the unloaded part, so they do not jump around as older turns arrive. The chat's duration uses the stored value for the unread part until then.</p>
+<h2 id="drafts"><a class="zola-anchor" href="#drafts" aria-label="Anchor link for: drafts">Drafts</a></h2>
+<p>Whatever you have typed in the composer belongs to the chat you typed it in. One second after you stop typing it is saved with the chat, so a draft survives switching chats and quitting. When you come back to the chat the draft is restored with the cursor at the end. Sending, running a command or switching chats empties the composer and its undo history.</p>
+<h2 id="saving"><a class="zola-anchor" href="#saving" aria-label="Anchor link for: saving">How saving works</a></h2>
+<p>You never save a chat by hand. Ashyo writes changed chats on its own every few seconds, and only the parts that changed. A chat whose file has gone missing is written out whole. A chat you close is written out and then dropped from memory. When Ashyo cannot write a chat, it tells you once with "Could not save …", keeps your changes in memory and keeps trying.</p>
+<p>Quitting with <code>/quit</code> closes every box, every chat and every running generation, then writes whatever is still unsaved while the screen reads "Saving &lt;name&gt;…". If nothing is pending it exits at once. A hangup from the terminal or a termination signal from the system quits the same way, so closing the window does not lose a chat. If a save fails during quit, the failure prints as "ashyo: …" after the screen is restored and goes into the log. See <a href="https://ashysoft.github.io/ashyo/files/#log-level">Logging</a>.</p>
+<p>While a reply is generating or an edit is open, <code>/quit</code> first asks above the composer whether to quit anyway, for example "A generation is running. Quit anyway? [y/N]"; <kbd>y</kbd> quits and <kbd>n</kbd> or <kbd>Esc</kbd> keeps working. Everything received up to that point is kept.</p>
+
+</article>
+<nav class="pager"><a class="prev" href="https://ashysoft.github.io/ashyo/swipes/"><span class="dir">Previous</span><span class="t">Swiping</span></a><a class="next" href="https://ashysoft.github.io/ashyo/keys/"><span class="dir">Next</span><span class="t">Keyboard reference</span></a>
+</nav>
+</main>
+</div>
+<footer class="site-footer">
+<span>Ashyo documentation</span>
+<span>Plain HTML and CSS. No scripts.</span>
+</footer>
+</body>
+</html>

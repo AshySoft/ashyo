@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welcome · Ashyo</title>
+<meta name="description" content="Ashyo is a terminal app for roleplaying and chatting with language models. You bring a model, whether that is a server running on your own machine or a hosted account, and Ashyo gives you lore books, replies you can swipe and full control over the prompt. Everything lives in your terminal and everything is saved on your disk.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1 15 8 8 15 1 8z' fill='%2344A5FF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://ashysoft.github.io/ashyo/site.css?h=c41ad76be16a98ed245a">
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="https://ashysoft.github.io/ashyo/"><span class="mark" aria-hidden="true">◆</span><span class="name">ashyo</span></a>
+<nav class="site-nav">
+<a href="https://ashysoft.github.io/ashyo/">Docs</a>
+<a href="https://github.com/AshySoft/ashyo">GitHub <span aria-hidden="true">↗</span></a>
+</nav>
+</header>
+<div class="page">
+<aside class="sidebar">
+<div class="sidebar-label">Documentation</div>
+<div class="group">
+<div class="group-label">Start here</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/" aria-current="page">Welcome</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/connections/">Connections</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Chatting</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/screen/">The screen</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/composer/">Composer and commands</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/transcript/">Transcript</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/swipes/">Swiping</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/chats/">Managing chats</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/keys/">Keyboard reference</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Participants and prompts</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/settings/">Settings and presets</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/library/">Library</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/lore/">Lore books</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/prompt/">Prompt building</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/macros/">Macros</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Models</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/samplers/">Samplers</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/context/">Context and budget</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Reference</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/import-export/">Import and export</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/files/">Files and logs</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/troubleshooting/">Troubleshooting</a></li>
+</ul>
+</div>
+</aside>
+
+<main id="content">
+<div class="crumb">
+<span class="crumb-section"><span class="num">§ 01</span><span class="grp">Start here</span></span>
+<span class="crumb-rule"></span>
+<span class="crumb-links"><a href="https://ashysoft.github.io/ashyo/connections/">Connections<span aria-hidden="true"> →</span></a>
+</span>
+</div>
+<article class="content">
+<h1>Welcome to Ashyo</h1>
+<p class="lead">Ashyo is a terminal app for roleplaying and chatting with language models. You bring a model, whether that is a server running on your own machine or a hosted account, and Ashyo gives you lore books, replies you can swipe and full control over the prompt. Everything lives in your terminal and everything is saved on your disk.</p>
+<h2 id="what-is-ashyo"><a class="zola-anchor" href="#what-is-ashyo" aria-label="Anchor link for: what-is-ashyo">What Ashyo is</a></h2>
+<p>The shape of it is simple: pick who you are, start a chat, and shape what the model sees with lore books, templates and samplers. Ashyo does all of it in a terminal window, with no browser and no server of its own to run.</p>
+<ul>
+<li><strong>The Player and the Narrator.</strong> The Player is the name you speak under, and the Narrator is the name the model tells the story under. See <a href="https://ashysoft.github.io/ashyo/settings/#participants">Participants</a>.</li>
+<li><strong>Lore books.</strong> Facts that enter the prompt only when the conversation touches them, with keys, recursion, timed effects and a budget so they never crowd out the chat. See <a href="https://ashysoft.github.io/ashyo/lore/">Lore books</a>.</li>
+<li><strong>Swiping.</strong> Swipe a reply to generate a new message for its turn, keeping the old one. See <a href="https://ashysoft.github.io/ashyo/swipes/">Swiping</a>.</li>
+<li><strong>Forking.</strong> Copy a chat into a new one to try another direction while the original stays as it was. See <a href="https://ashysoft.github.io/ashyo/chats/#forking">Forking a chat</a>.</li>
+<li><strong>The prompt is yours.</strong> System prompts, context templates, instruct templates and samplers are all presets you can switch per chat. A built-in inspector shows you the exact prompt before it leaves. See <a href="https://ashysoft.github.io/ashyo/prompt/">Prompt building</a> and <a href="https://ashysoft.github.io/ashyo/context/">Context and budget</a>.</li>
+<li><strong>Your files stay with you.</strong> Chats are single files on your disk, settings are one JSON file, and nothing is sent anywhere except to the model you chose. See <a href="https://ashysoft.github.io/ashyo/files/">Files and logs</a>.</li>
+<li><strong>Files in and out.</strong> Share Library items as Ashyo item files, export chats as Markdown or ShareGPT, and bring ShareGPT transcripts in as new chats. See <a href="https://ashysoft.github.io/ashyo/import-export/">Import and export</a>.</li>
+</ul>
+<h2 id="requirements"><a class="zola-anchor" href="#requirements" aria-label="Anchor link for: requirements">What you need</a></h2>
+<ul>
+<li>A Linux machine on x86_64 and a terminal window at least 24 columns by 12 rows. Ashyo uses the mouse when your terminal offers it, but every action has a key.</li>
+<li>A model to talk to. Ashyo connects to <strong>KoboldCPP</strong> or <strong>llama.cpp</strong> running on your own machine, to any <strong>OpenAI-compatible</strong> server, or to <strong>OpenRouter</strong> with an API key. See <a href="https://ashysoft.github.io/ashyo/connections/">Connections</a>.</li>
+<li>Optional helpers: a clipboard tool such as <code>wl-paste</code>, <code>xclip</code> or <code>xsel</code> for pasting with <kbd>Ctrl+V</kbd> (copying needs nothing, it works over the terminal itself, even through SSH), and <code>notify-send</code> for a desktop notification when a reply arrives.</li>
+</ul>
+<h2 id="install"><a class="zola-anchor" href="#install" aria-label="Anchor link for: install">Install</a></h2>
+<p>Ashyo is built from source with the Rust toolchain. The build targets static musl, so the result is one file that runs on any x86_64 Linux machine with nothing else installed. You need <code>rustup</code> with the musl target added, plus the <code>musl-gcc</code> wrapper from your distribution's musl package.</p>
+<pre class="giallo" style="color: #F5F5F5; background-color: #090A0F;" data-lang="ashyo-terminal"><code ><span class="giallo-l"><span style="color: #FFBD34;">$ </span><span>rustup target add x86_64-unknown-linux-musl</span></span>
+<span class="giallo-l"><span style="color: #FFBD34;">$ </span><span>git clone https://github.com/AshySoft/ashyo</span></span>
+<span class="giallo-l"><span style="color: #FFBD34;">$ </span><span>cd ashyo</span></span>
+<span class="giallo-l"><span style="color: #FFBD34;">$ </span><span>cargo build --release</span></span></code></pre>
+<p>The binary lands at <code>target/x86_64-unknown-linux-musl/release/ashyo</code>. Copy it somewhere on your <code>PATH</code> and check it runs:</p>
+<pre class="giallo" style="color: #F5F5F5; background-color: #090A0F;" data-lang="ashyo-terminal"><code ><span class="giallo-l"><span style="color: #FFBD34;">$ </span><span>ashyo --version</span></span>
+<span class="giallo-l"><span>ashyo 0.1.0 (c90343a8)</span></span></code></pre>
+<p>That is the only command line option. Anything else, <code>--help</code> included, is refused with "ashyo: unknown option". Everything happens inside the app.</p>
+<h2 id="first-run"><a class="zola-anchor" href="#first-run" aria-label="Anchor link for: first-run">First run: connect a model</a></h2>
+<p>Start Ashyo with no arguments. Because there is no configuration yet, it opens Settings on the <strong>Connection</strong> tab and tells you to "Set up a connection to start chatting." The rows you fill in here become the defaults for every new chat.</p>
+<pre class="giallo" style="color: #F5F5F5; background-color: #090A0F;" data-lang="ashyo-terminal"><code ><span class="giallo-l"><span style="color: #FFBD34;">$ </span><span>ashyo</span></span></code></pre>
+<ol>
+<li>Move to <strong>Provider</strong> and press <kbd>Enter</kbd>. Pick the kind of server or service you are using. KoboldCPP is the default.</li>
+<li>Fill in how to reach it. Local servers want an <strong>Address</strong> and <strong>Port</strong> (KoboldCPP defaults to 127.0.0.1:5001, llama.cpp to 127.0.0.1:8080). An OpenAI-compatible server wants a <strong>Base URL</strong>. OpenRouter needs nothing here.</li>
+<li>If the service needs credentials, pick an <strong>Account</strong> and paste your <strong>API key</strong>. OpenRouter always needs one; leave it unset for a server that takes none.</li>
+<li>Choose a <strong>Model</strong> where the provider has one. Ashyo lists what the server offers. KoboldCPP has no model row at all, since it serves whatever it has loaded, and llama.cpp uses its loaded model when you leave the row empty.</li>
+<li>Press <kbd>Enter</kbd> on the <strong>Connection</strong> row under <strong>Test</strong>. It reads "Connecting", then "Connected", or "Disconnected" with the reason.</li>
+</ol>
+<p>Press <kbd>Esc</kbd> to leave Settings. You land in the chat picker, which is empty for now. The details of every provider, including the two protocols and what context size means, are in <a href="https://ashysoft.github.io/ashyo/connections/">Connections</a>.</p>
+<div class="callout">
+<span class="label">Tip</span>
+<p>You can come back to Settings any time with <code>/settings</code>. With a chat open, the Settings screen edits that chat; with no chat open it edits the defaults new chats start from. See <a href="https://ashysoft.github.io/ashyo/settings/">Settings and presets</a>.</p>
+</div>
+<h2 id="first-chat"><a class="zola-anchor" href="#first-chat" aria-label="Anchor link for: first-chat">Your first chat</a></h2>
+<p>Press <kbd>Esc</kbd> to close the empty picker, type <code>/new</code> in the composer and press <kbd>Enter</kbd>. A fresh chat opens with your messages named <strong>Player</strong>, and the model replies as the <strong>Narrator</strong>. Type a message and press <kbd>Enter</kbd> to send it. The reply streams in under your message, and while it does the status bar shows a sweeping scanner and how long it has been generating.</p>
+<p>A few things to try straight away:</p>
+<ul>
+<li>Press <kbd>←</kbd> or <kbd>→</kbd> on an empty composer to swipe the last reply. <kbd>→</kbd> past the turn's last message generates a new message for the turn.</li>
+<li>Press <kbd>Ctrl+Q</kbd> while a reply is generating to stop it. Whatever arrived so far is kept.</li>
+<li>Press <kbd>Ctrl+↑</kbd> to move into the transcript, then <kbd>↑</kbd> and <kbd>↓</kbd> to mark a message, <kbd>Ctrl+C</kbd> to copy it, <kbd>Delete</kbd> to delete it, <kbd>e</kbd> to edit it and <kbd>h</kbd> to hide it from the model.</li>
+<li>Type <code>/</code> at the start of the composer to see every command with a one-line description. The list narrows as you type.</li>
+<li>Press <kbd>Ctrl+S</kbd> to open the chat picker, and <code>/rename My first chat</code> to give the chat a name.</li>
+</ul>
+<p>To give the model a story to tell, write its people and places into the system prompt on the <strong>Prompt</strong> tab of <a href="https://ashysoft.github.io/ashyo/settings/#prompt">Settings</a>, or into a <a href="https://ashysoft.github.io/ashyo/lore/">lore book</a>. When you are done, <code>/quit</code> saves everything and leaves.</p>
+<h2 id="where-things-live"><a class="zola-anchor" href="#where-things-live" aria-label="Anchor link for: where-things-live">Where things live</a></h2>
+<p>Ashyo follows the XDG base directories. The paths below are the defaults when <code>XDG_CONFIG_HOME</code> and <code>XDG_DATA_HOME</code> are unset.</p>
+<table><thead><tr><th>What</th><th>Path</th></tr></thead><tbody>
+<tr><td>Settings and library</td><td><code>~/.config/ashyo/ashyo.json</code></td></tr>
+<tr><td>Chats, one file each</td><td><code>~/.local/share/ashyo/chats/</code></td></tr>
+<tr><td>Accounts and keys</td><td><code>~/.local/share/ashyo/auth.json</code></td></tr>
+<tr><td>Log file</td><td><code>~/.local/share/ashyo/ashyo.log</code></td></tr>
+</tbody></table>
+<p>More about each file, including what is safe to edit by hand, in <a href="https://ashysoft.github.io/ashyo/files/">Files and logs</a>.</p>
+<h2 id="what-ashyo-leaves-out"><a class="zola-anchor" href="#what-ashyo-leaves-out" aria-label="Anchor link for: what-ashyo-leaves-out">What Ashyo leaves out</a></h2>
+<p>A few things are decisions rather than gaps. Ashyo has no image generation, no text-to-speech and no browser interface. Today a chat is one Player and one Narrator. Keybindings are fixed; there is no keymap to configure. Only one copy runs at a time: a second start is refused with "Another copy of Ashyo is already running."</p>
+
+</article>
+<nav class="pager"><a class="next" href="https://ashysoft.github.io/ashyo/connections/"><span class="dir">Next</span><span class="t">Connections</span></a>
+</nav>
+</main>
+</div>
+<footer class="site-footer">
+<span>Ashyo documentation</span>
+<span>Plain HTML and CSS. No scripts.</span>
+</footer>
+</body>
+</html>

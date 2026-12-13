@@ -1,0 +1,100 @@
++++
+title = "Managing chats"
+description = "Every conversation in Ashyo is a chat: one file on your disk with its own name, its own settings and its own list of turns. This page is about the housekeeping around them. How to start, open, name, park and close chats, how the chat picker works, and what Ashyo does to keep your chats saved without you having to think about it."
+weight = 6
+
+[extra]
+group = "Chatting"
++++
+
+## The chat picker {#picker}
+
+The picker is the list of your chats. It opens on its own when Ashyo starts, since the last chat you were in is not reopened automatically, and you can bring it up any time with <kbd>Ctrl+S</kbd> or `/chat`. Its title reads "Chats — Modified ↓", naming the sort order and direction.
+
+Chats that are already open come first, then a rule, then every other chat on your disk. The cursor skips the rule. Opening the picker rescans the chats folder, so a file you copied in while Ashyo was running shows up.
+
+- **Every chat is listed.** The picker has no search, so typing letters changes nothing. With no chats at all, the list reads "(no chats)".
+- <kbd>Enter</kbd> **opens** the highlighted chat.
+- <kbd>Esc</kbd> **closes** the picker.
+- <kbd>Alt+I</kbd> **imports** a transcript file from another app. See [Importing transcripts](@/import-export.md#import-transcripts).
+- <kbd>Tab</kbd> **opens the actions** for a saved chat: **Details**, **Rename**, **Export…** and **Delete**. A chat that has never been saved, or an empty list, has no actions.
+- The mouse wheel scrolls the list, and a click highlights the chat under the pointer. Opening it still takes <kbd>Enter</kbd>.
+
+The footer hint follows what you can do, for example "enter: open, alt+i: import, tab: actions, esc: close". While the picker is open, the composer underneath keeps its height and your draft.
+
+### Details {#details}
+
+Choose **Details** to see a chat before opening it. The name is at the top in bold, then the last message's excerpt, or "No message excerpt." for a chat with no messages. Under that come the rows **Player**, **Narrator**, **Turns**, **Size**, **Path** (with your home folder shortened to `~`), **Created**, **Modified** and **Duration**, lined up in one column. Duration is the total time the model spent generating the messages showing, reasoning included. The view scrolls if it needs to; <kbd>Esc</kbd> goes back to the list.
+
+### Deleting {#deleting}
+
+**Delete** asks "Delete &lt;name>?" with **Keep** and **Delete**, defaulting to Keep. Deleting removes the chat's file from disk. If the chat is open and still generating, its reply is stopped first. A chat that is in the middle of being saved shows "Saving…" instead of acting, and the picker refuses to operate on a chat while it is saving or opening ("Chat is still saving.", "Chat is still opening.").
+
+### Sorting {#sorting}
+
+Press <kbd>Alt+S</kbd> to cycle the sort key and <kbd>Alt+&lt;</kbd> or <kbd>Alt+></kbd> to set the direction. Both are remembered as the **Chat sort criteria** and **Sort chats ascending** rows on the [Appearance](@/settings.md#appearance) tab of Settings.
+
+| Sort key | Orders by |
+|---|---|
+| **Name** | The chat's name, ignoring case. |
+| **Created** | When the chat was created. |
+| **Modified** | When its turns, messages or settings last changed. The default. A chat never modified sorts by its creation time. |
+| **Turns** | How many turns it holds. |
+| **Duration** | Total generation time of the messages showing. |
+| **Size** | The file's size on disk. |
+
+The highlight stays on the same chat when the list refreshes. After an import, the imported chat is highlighted.
+
+## Open and parked chats {#open-chats}
+
+Ashyo keeps more than one chat open at a time. The one you are looking at is the shown chat; the others are parked. A parked chat keeps going: if it was generating a reply when you left, the reply keeps streaming in. Anything that goes wrong in it is only written to the log, and the desktop [reply alert](@/screen.md#alerts) still tells you about a failed reply when **Reply alert** is **Always**, or **When unfocused** while your terminal window does not have focus; a settings problem that is still there when you come back shows on the notice line then. Opening the picker shows the open chats at the top of the list, so switching between them is <kbd>Ctrl+S</kbd>, a couple of arrow presses and <kbd>Enter</kbd>.
+
+- **Opening.** Choosing a chat from the picker closes the picker, puts the focus in the composer and shows "Opening &lt;name>…" where the transcript will appear. Opening happens in the background, so you can keep working. If you open the picker again meanwhile and pick another chat, both open; the last one you picked is shown and the rest are parked. A chat already on its way is not opened twice.
+- **Starting a new chat.** `/new` creates a chat from your [default settings](@/settings.md#how-settings-work), parks the chat you were in and shows the new one. It is refused if the defaults cannot be used as they are.
+- **Forking.** `/fork` opens a copy of the shown chat and parks the original. See [Forking a chat](#forking).
+- **Closing.** `/close` closes the shown chat and shows the next parked chat, or the picker when there is none. Closing is refused while the chat is streaming a reply.
+- **Idle chats close themselves.** A parked chat that has been left alone for the number of hours in **Close idle chats after** (4 by default, on the [General](@/settings.md#general) tab) is closed quietly to free memory. Idle means no visit, no reply and no failure in that time. A chat that is busy or has an edit open is never closed this way. Set the row to 0 to keep every chat open.
+- **Switching remembers your place.** Coming back to a parked chat restores its scroll position. A mouse selection and an open delete question do not survive the switch.
+- **Failures.** A chat that cannot be opened or loaded is closed with the error.
+
+## Forking a chat {#forking}
+
+Deleting, moving and editing messages change a chat for good. To try something else and still keep the chat as it is, fork it first. `/fork` copies the shown chat into a new chat and shows the copy, and `/fork 12` copies it only through message 12, leaving out everything after it. The original stays open behind the copy, unchanged.
+
+The copy holds the copied messages with all their swipes, the chat's settings with its Player's and Narrator's names, and its [input history](@/composer.md#history). It also takes the [prompt records](@/context.md#records) of the copied replies, so their [itemization](@/context.md#itemization) still opens in the copy and [timed lore](@/lore.md#timed) such as sticky and cooldown carries on from where the original left it. Your unsent [draft](#drafts) stays with the original.
+
+A fork of a chat named Tavern is named **Tavern (fork)**. A fork of an unnamed chat is unnamed too and is listed under its own file name, as [Naming chats](#naming) describes. Rename it with `/rename` like any chat.
+
+The copy is saved right away, even while another chat is streaming a reply, and then opens like any saved chat, with "Opening Tavern (fork)…" showing until it is ready. If it cannot be saved, Ashyo says so with "Could not save Tavern (fork): …" and shows the original again. Quitting while the copy is being saved waits for it under "Saving Tavern (fork)…", so a fork is never lost, and a failure to save it that Ashyo has not shown you yet is reported on exit like any failed save. While the shown chat is generating, still loading or busy with a delete or a move, `/fork` waits in the composer until it can run. An argument other than the number of one of the chat's messages is refused with "usage: /fork \[&lt;n>\]".
+
+## Naming chats {#naming}
+
+A new chat has no name. Give it one with `/rename` followed by the title, or from the picker's **Rename** action, which opens a field prefilled with the current name. Runs of whitespace collapse to one space and an empty name is refused. Submitting the name unchanged simply closes the field. Renaming a chat does not count as modifying it, so it keeps its place when the picker sorts by **Modified**.
+
+A chat without a name is listed under its file name, minus the `.db` extension. File names are built from the chat's creation time and the start of its id, like `2026-10-22_14-03-27Z_3f2a1b9c.db`, and never change afterward, so renaming a chat does not rename its file. The status bar shows the same thing in place of a name. See [Chat files](@/files.md#chat-files).
+
+## What a chat records {#what-a-chat-records}
+
+Besides its turns, a chat remembers when it was created and when it was last modified; the total generation time of its showing messages; its turn count; the excerpt of its last message; and its Player's and Narrator's names. Any change to a turn, a message or the chat's settings stamps the modified time.
+
+Each message belongs to one of three roles. Your messages take the chat's Player name, replies take the chat's Narrator name, and system messages are always named **System**. Messages are numbered from 1 in the order they sit, and a delete or a move numbers them again. Those numbers are what the [number commands](@/composer.md#message-numbers) use.
+
+Every chat also carries its own settings: which connection, samplers, system prompt and templates it uses and its Player's and Narrator's names, plus any values you changed just for this chat. New chats start from the defaults you set in Settings with no chat open, and changing a chat's settings never touches another chat. See [How settings work](@/settings.md#how-settings-work).
+
+## Opening long chats {#loading}
+
+A chat with thousands of turns does not make you wait for all of it. It opens on the newest screenful right away and loads the older turns in batches above it while you read. While that is going on, the notice line shows the progress, "loading 1.2k/3k messages".
+
+Until the load finishes, anything that would need the unloaded turns is refused with "The chat is still loading.": sending a message, editing, deleting and moving. Message numbers already account for the unloaded part, so they do not jump around as older turns arrive. The chat's duration uses the stored value for the unread part until then.
+
+## Drafts {#drafts}
+
+Whatever you have typed in the composer belongs to the chat you typed it in. One second after you stop typing it is saved with the chat, so a draft survives switching chats and quitting. When you come back to the chat the draft is restored with the cursor at the end. Sending, running a command or switching chats empties the composer and its undo history.
+
+## How saving works {#saving}
+
+You never save a chat by hand. Ashyo writes changed chats on its own every few seconds, and only the parts that changed. A chat whose file has gone missing is written out whole. A chat you close is written out and then dropped from memory. When Ashyo cannot write a chat, it tells you once with "Could not save …", keeps your changes in memory and keeps trying.
+
+Quitting with `/quit` closes every box, every chat and every running generation, then writes whatever is still unsaved while the screen reads "Saving &lt;name>…". If nothing is pending it exits at once. A hangup from the terminal or a termination signal from the system quits the same way, so closing the window does not lose a chat. If a save fails during quit, the failure prints as "ashyo: …" after the screen is restored and goes into the log. See [Logging](@/files.md#log-level).
+
+While a reply is generating or an edit is open, `/quit` first asks above the composer whether to quit anyway, for example "A generation is running. Quit anyway? \[y/N\]"; <kbd>y</kbd> quits and <kbd>n</kbd> or <kbd>Esc</kbd> keeps working. Everything received up to that point is kept.

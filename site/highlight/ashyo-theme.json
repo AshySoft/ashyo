@@ -1,0 +1,11 @@
+{
+  "name": "ashyo",
+  "type": "dark",
+  "colors": {
+    "editor.background": "#090A0F",
+    "editor.foreground": "#F5F5F5"
+  },
+  "tokenColors": [
+    { "scope": ["punctuation.definition.prompt"], "settings": { "foreground": "#FFBD34" } }
+  ]
+}

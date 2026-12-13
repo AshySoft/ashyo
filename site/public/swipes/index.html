@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swiping · Ashyo</title>
+<meta name="description" content="When you don't like a reply, you don't have to delete it. You swipe for a new message, and its turn keeps both, so you can go back to the old one at any time. This page covers swiping.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1 15 8 8 15 1 8z' fill='%2344A5FF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://ashysoft.github.io/ashyo/site.css?h=c41ad76be16a98ed245a">
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="https://ashysoft.github.io/ashyo/"><span class="mark" aria-hidden="true">◆</span><span class="name">ashyo</span></a>
+<nav class="site-nav">
+<a href="https://ashysoft.github.io/ashyo/">Docs</a>
+<a href="https://github.com/AshySoft/ashyo">GitHub <span aria-hidden="true">↗</span></a>
+</nav>
+</header>
+<div class="page">
+<aside class="sidebar">
+<div class="sidebar-label">Documentation</div>
+<div class="group">
+<div class="group-label">Start here</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/">Welcome</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/connections/">Connections</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Chatting</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/screen/">The screen</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/composer/">Composer and commands</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/transcript/">Transcript</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/swipes/" aria-current="page">Swiping</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/chats/">Managing chats</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/keys/">Keyboard reference</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Participants and prompts</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/settings/">Settings and presets</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/library/">Library</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/lore/">Lore books</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/prompt/">Prompt building</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/macros/">Macros</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Models</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/samplers/">Samplers</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/context/">Context and budget</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Reference</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/import-export/">Import and export</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/files/">Files and logs</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/troubleshooting/">Troubleshooting</a></li>
+</ul>
+</div>
+</aside>
+
+<main id="content">
+<div class="crumb">
+<span class="crumb-section"><span class="num">§ 02</span><span class="grp">Chatting</span></span>
+<span class="crumb-rule"></span>
+<span class="crumb-links"><a href="https://ashysoft.github.io/ashyo/transcript/"><span aria-hidden="true">← </span>Transcript</a><a href="https://ashysoft.github.io/ashyo/chats/">Managing chats<span aria-hidden="true"> →</span></a>
+</span>
+</div>
+<article class="content">
+<h1>Swiping</h1>
+<p class="lead">When you don't like a reply, you don't have to delete it. You swipe for a new message, and its turn keeps both, so you can go back to the old one at any time. This page covers swiping.</p>
+<h2 id="swipes"><a class="zola-anchor" href="#swipes" aria-label="Anchor link for: swipes">Swiping</a></h2>
+<p>A chat is a sequence of turns, and each turn holds one or more messages, one of which is showing. To swipe is to move between a turn's messages, or to generate a new message for the turn. When the model's answer misses the mark, you don't delete it; you swipe for another one and keep both. Only the chat's last turn can be swiped, and you swipe with the arrow keys.</p>
+<p>You can swipe a reply the model wrote. A message you added as the Narrator with <code>/send from=narrator</code> cannot be swiped.</p>
+<ul>
+<li><strong>Swiping.</strong> With the composer empty and nothing generating, press <kbd>←</kbd> or <kbd>→</kbd> to move between the last turn's messages. The same keys work from the transcript when it has focus and the last reply is the only message <a href="https://ashysoft.github.io/ashyo/transcript/#mark">marked</a>; with an earlier message or a range of several marked, they do nothing. Press <kbd>→</kbd> past the turn's last message and Ashyo generates a new message for the turn.</li>
+<li><strong>The counter.</strong> A line under the last reply's text, after a blank line, shows where you are, for example "‹ 2/3 ›", or "‹ 1/1 ›" while its turn holds only that message. It appears only when the last message can be swiped, whichever message is marked. While swiping generates a new message, the counter already counts it, so you see "‹ 4/4 ›" as it streams.</li>
+<li><strong>Messages go with their turn.</strong> You cannot delete one message out of a turn; deleting the reply removes the turn with all its messages. See <a href="https://ashysoft.github.io/ashyo/transcript/#deleting">Deleting messages</a>.</li>
+</ul>
+<p>Swiping cycles: past the first message you come around to the last. A turn holds at most 65,535 messages; after that, swiping for a new one is refused with "This turn holds the most messages it can." When you export a chat, each turn keeps only the message currently showing. See <a href="https://ashysoft.github.io/ashyo/import-export/#export-transcripts">Exporting transcripts</a>.</p>
+<div class="callout">
+<span class="label">Tip</span>
+<p>When you swipe, the prompt is planned without the turn being swiped, so the model never sees the reply it is about to rewrite.</p>
+</div>
+
+</article>
+<nav class="pager"><a class="prev" href="https://ashysoft.github.io/ashyo/transcript/"><span class="dir">Previous</span><span class="t">Transcript</span></a><a class="next" href="https://ashysoft.github.io/ashyo/chats/"><span class="dir">Next</span><span class="t">Managing chats</span></a>
+</nav>
+</main>
+</div>
+<footer class="site-footer">
+<span>Ashyo documentation</span>
+<span>Plain HTML and CSS. No scripts.</span>
+</footer>
+</body>
+</html>

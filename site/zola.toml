@@ -1,0 +1,24 @@
+base_url = "https://ashysoft.github.io/ashyo"
+title = "Ashyo"
+description = "A terminal frontend for roleplaying with language models"
+default_language = "en"
+compile_sass = true
+minify_html = false
+build_search_index = false
+output_dir = "public"
+skip_content_templating = ["**/*.md"]
+
+[markdown]
+insert_anchor_links = "heading"
+definition_list = true
+smart_punctuation = false
+
+[markdown.highlighting]
+error_on_missing_language = true
+data_attr_position = "pre"
+theme = "ashyo"
+extra_grammars = ["highlight/ashyo-terminal.json"]
+extra_themes = ["highlight/ashyo-theme.json"]
+
+[extra]
+repository = "https://github.com/AshySoft/ashyo"

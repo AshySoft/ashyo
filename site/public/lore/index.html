@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lore books · Ashyo</title>
+<meta name="description" content="A lore book is a collection of facts about your world that the model only sees when they matter. Each entry has a few keywords and a piece of text; when a keyword turns up in the recent conversation, the text slips into the prompt. The castle's history, how magic works, who the rival faction is: all of it can be ready without filling the prompt every turn.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1 15 8 8 15 1 8z' fill='%2344A5FF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://ashysoft.github.io/ashyo/site.css?h=c41ad76be16a98ed245a">
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="https://ashysoft.github.io/ashyo/"><span class="mark" aria-hidden="true">◆</span><span class="name">ashyo</span></a>
+<nav class="site-nav">
+<a href="https://ashysoft.github.io/ashyo/">Docs</a>
+<a href="https://github.com/AshySoft/ashyo">GitHub <span aria-hidden="true">↗</span></a>
+</nav>
+</header>
+<div class="page">
+<aside class="sidebar">
+<div class="sidebar-label">Documentation</div>
+<div class="group">
+<div class="group-label">Start here</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/">Welcome</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/connections/">Connections</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Chatting</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/screen/">The screen</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/composer/">Composer and commands</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/transcript/">Transcript</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/swipes/">Swiping</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/chats/">Managing chats</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/keys/">Keyboard reference</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Participants and prompts</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/settings/">Settings and presets</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/library/">Library</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/lore/" aria-current="page">Lore books</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/prompt/">Prompt building</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/macros/">Macros</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Models</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/samplers/">Samplers</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/context/">Context and budget</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Reference</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/import-export/">Import and export</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/files/">Files and logs</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/troubleshooting/">Troubleshooting</a></li>
+</ul>
+</div>
+</aside>
+
+<main id="content">
+<div class="crumb">
+<span class="crumb-section"><span class="num">§ 03</span><span class="grp">Participants and prompts</span></span>
+<span class="crumb-rule"></span>
+<span class="crumb-links"><a href="https://ashysoft.github.io/ashyo/library/"><span aria-hidden="true">← </span>Library</a><a href="https://ashysoft.github.io/ashyo/prompt/">Prompt building<span aria-hidden="true"> →</span></a>
+</span>
+</div>
+<article class="content">
+<h1>Lore books</h1>
+<p class="lead">A lore book is a collection of facts about your world that the model only sees when they matter. Each entry has a few keywords and a piece of text; when a keyword turns up in the recent conversation, the text slips into the prompt. The castle's history, how magic works, who the rival faction is: all of it can be ready without filling the prompt every turn.</p>
+<h2 id="what-lore-is"><a class="zola-anchor" href="#what-lore-is" aria-label="Anchor link for: what-lore-is">What a lore book does</a></h2>
+<p>Every time Ashyo builds a prompt, it scans the last few messages of the chat for the keys of every entry in every book on the chat's list. An entry whose key appears fires, and its content is placed into the prompt at the position you chose for it. Entries that do not fire cost nothing. A few switches change the basic picture: an entry can be <strong>Constant</strong> and fire every time, it can stay active for a few messages after firing, it can require a second keyword, and it can be held back by a dice roll. All of that is below.</p>
+<p>Books are made and edited on the <strong>Lore books</strong> tab of the <a href="https://ashysoft.github.io/ashyo/library/#lore-books">Library</a>. There you can also sort the entry list, filter it by typing, and move or copy entries between books.</p>
+<h2 id="books"><a class="zola-anchor" href="#books" aria-label="Anchor link for: books">Which books are in play</a></h2>
+<p>A chat reads lore from its own list of books: the <strong>Lore books</strong> list on the <a href="https://ashysoft.github.io/ashyo/settings/#lore">Lore tab of Settings</a>, with <strong>Add lore book</strong>, <strong>Move up</strong>, <strong>Move down</strong> and <strong>Remove</strong>. With no chat open, this list is the default for new chats, so a book you want in every chat goes there, and a chat that already exists gets it by adding it to its own list. A book listed twice is used once.</p>
+<p>The entries of every listed book are checked together, from the highest <strong>Insertion order</strong> down (the default is 100), and entries with the same order keep the order of their books in the list. Being checked earlier matters when the <a href="https://ashysoft.github.io/ashyo/lore/#budget">lore budget</a> runs out, because earlier entries get their share first. An entry can be unchecked in its book's list to disable it without deleting it.</p>
+<h2 id="entries"><a class="zola-anchor" href="#entries" aria-label="Anchor link for: entries">Anatomy of an entry</a></h2>
+<p>An entry is labeled by its <strong>Comment</strong>, or by its keys when the comment is empty. The parts you will touch most often:</p>
+<ul>
+<li><strong>Keys.</strong> The words that make it fire, separated by commas.</li>
+<li><strong>Content.</strong> The text that goes into the prompt. Macros work here, so <code>{{narrator}}</code> and <code>{{player}}</code> expand. See <a href="https://ashysoft.github.io/ashyo/macros/">Macros</a>.</li>
+<li><strong>Position.</strong> Where in the chat history the content lands. See <a href="https://ashysoft.github.io/ashyo/lore/#positions">Positions</a>.</li>
+<li><strong>Insertion order.</strong> Sorts entries against each other, both for checking and for placement.</li>
+</ul>
+<p>Everything else is optional and explained in the sections that follow. The <a href="https://ashysoft.github.io/ashyo/lore/#entry-fields">full field reference</a> at the end of this page lists every field with its default.</p>
+<h2 id="keys"><a class="zola-anchor" href="#keys" aria-label="Anchor link for: keys">Keys and matching</a></h2>
+<p>Keys are trimmed, blank ones are ignored, and macros in them are expanded before matching, so a key of <code>{{player}}</code> matches the Player's name. Every key matches as plain text, and a comma always separates two keys: <code>dragon, wyrm</code> is two keys, and the entry fires when either appears.</p>
+<p>Two chat-wide settings decide how keys match, and every entry can override them with its own <strong>Case-sensitive</strong> and <strong>Match whole words</strong> fields set to <strong>Yes</strong> or <strong>No</strong> instead of <strong>Default</strong>:</p>
+<ul>
+<li><strong>Case-sensitive keys.</strong> Off by default, so <code>Dragon</code> and <code>dragon</code> both match.</li>
+<li><strong>Match whole words.</strong> On by default, so <code>cat</code> does not fire on "category". It applies to every key without a space, punctuation and all, and such a key fires only where no letter, digit or underscore touches either end of it. Only the unaccented letters A to Z count as letters here, so <code>caf</code> still fires on "café". A key with a space matches wherever it appears.</li>
+</ul>
+<h3 id="scan-depth"><a class="zola-anchor" href="#scan-depth" aria-label="Anchor link for: scan-depth">How far back Ashyo looks</a></h3>
+<p><strong>Lore scan depth</strong> on the Lore tab sets how many of the newest messages are scanned, two by default. An entry's own <strong>Scan depth</strong> overrides it (0 to 1000). A depth of 0 turns key matching off for that entry, which is useful for an entry that should fire only through <a href="https://ashysoft.github.io/ashyo/lore/#recursion">recursion</a>, a <a href="https://ashysoft.github.io/ashyo/lore/#decorators">decorator</a> or <strong>Constant</strong>. Messages are scanned newest first.</p>
+<p>With <strong>Scan with names</strong> on (the default), each scanned message is prefixed with its speaker's name, so a key that is the Narrator's or the Player's name fires whenever that speaker speaks.</p>
+<h3 id="secondary-keys"><a class="zola-anchor" href="#secondary-keys" aria-label="Anchor link for: secondary-keys">Secondary keys</a></h3>
+<p>Turn on <strong>Selective</strong> and the entry needs more than a primary key. <strong>Secondary keys</strong> hold the second list, and <strong>Secondary logic</strong> says how they combine with a primary match:</p>
+<table><thead><tr><th>Secondary logic</th><th>Fires when a primary key matches and…</th></tr></thead><tbody>
+<tr><td><strong>Any secondary key</strong> (default)</td><td>at least one secondary key also matches.</td></tr>
+<tr><td><strong>All secondary keys</strong></td><td>every secondary key matches.</td></tr>
+<tr><td><strong>No secondary key</strong></td><td>none of the secondary keys match.</td></tr>
+<tr><td><strong>Not all secondary keys</strong></td><td>at least one secondary key is missing.</td></tr>
+</tbody></table>
+<p>So an entry about the royal court that should not fire during a tavern scene has <code>king, queen, court</code> as its keys, <code>tavern, inn</code> as its secondary keys and <strong>No secondary key</strong> as its logic.</p>
+<h3 id="constant"><a class="zola-anchor" href="#constant" aria-label="Anchor link for: constant">Constant entries</a></h3>
+<p>A <strong>Constant</strong> entry fires every time without looking at keys. It still respects the generation-type filter, the <a href="https://ashysoft.github.io/ashyo/lore/#budget">budget</a>, and the <a href="https://ashysoft.github.io/ashyo/lore/#probability">Trigger %</a> roll, so it is not quite unconditional. Use it for the facts the model should never be without.</p>
+<h3 id="decorators"><a class="zola-anchor" href="#decorators" aria-label="Anchor link for: decorators">Decorators</a></h3>
+<p>Lines at the very top of an entry's content that start with <code>@@</code> are decorators, and they are stripped before the content is sent. Two are understood: <code>@@activate</code> forces the entry to fire, and <code>@@dont_activate</code> keeps it from firing. A decorator Ashyo does not know is dropped, and a line starting with <code>@@@</code> right after one is read as the fallback to use in its place. Decorators are checked before <strong>Constant</strong> and before keys, so <code>@@dont_activate</code> wins over both.</p>
+<h3 id="activation"><a class="zola-anchor" href="#activation" aria-label="Anchor link for: activation">Generation types and the order of checks</a></h3>
+<p>Tick <strong>Send</strong> or <strong>Swipe</strong> under <strong>Generation types</strong> to limit the entry to that kind of generation. With none ticked, shown as "All", it can fire on every kind.</p>
+<p>Putting it all together, the checks run in this order: the entry is enabled, the generation type passes, then decorators, then <strong>Constant</strong>, then an active <a href="https://ashysoft.github.io/ashyo/lore/#timed">sticky</a>, and only then the keys.</p>
+<h2 id="recursion"><a class="zola-anchor" href="#recursion" aria-label="Anchor link for: recursion">Recursion</a></h2>
+<p>With <strong>Recursive scan</strong> on (the default), the content of every entry that fired is itself scanned for keys in a further pass, so an entry about the castle can wake an entry about the castle's ghost even if the chat never mentioned the ghost. Passes repeat until nothing new fires. Two entry fields shape this:</p>
+<ul>
+<li><strong>Prevent further recursion.</strong> This entry's content is not scanned, so it cannot wake others.</li>
+<li><strong>Non-recursable.</strong> This entry cannot be woken by another entry; only the chat itself can fire it.</li>
+</ul>
+<p><strong>Maximum recursion steps</strong> on the Lore tab caps the number of passes, counting the first one; 0 means no limit and the range is 0 to 10. An entry with <strong>Delay until recursion</strong> set to N waits until recursion reaches level N before it can fire. Once ordinary recursion has run out of new matches, the delayed levels run one after another in ascending order. An entry whose level is never reached is reported as skipped in the <a href="https://ashysoft.github.io/ashyo/lore/#debugging">itemization</a>.</p>
+<h2 id="minimum-activations"><a class="zola-anchor" href="#minimum-activations" aria-label="Anchor link for: minimum-activations">Minimum activations</a></h2>
+<p>If fewer entries fire than <strong>Minimum activations</strong> asks for, Ashyo widens the scan one older message at a time, rechecking the keys, until enough entries fire or it reaches <strong>Minimum activations depth</strong> messages back. A depth of 0 lets it go up to 1,000 messages. Entries that already fired, failed their roll, lost their group or are on cooldown or delay are not reconsidered during the widening. Both rows default to 0, which turns the feature off.</p>
+<div class="callout warn">
+<span class="label">Heads up</span>
+<p><strong>Minimum activations</strong> and <strong>Maximum recursion steps</strong> exclude each other. Setting one above zero resets the other to zero.</p>
+</div>
+<h2 id="groups"><a class="zola-anchor" href="#groups" aria-label="Anchor link for: groups">Inclusion groups</a></h2>
+<p>Give several entries the same <strong>Inclusion group</strong> name and only one of them fires per pass, which is how you make variants: three descriptions of the weather, one chosen each turn. An entry can belong to several groups by separating the names with commas. The winner is picked like this:</p>
+<ol>
+<li>A member that is <a href="https://ashysoft.github.io/ashyo/lore/#timed">sticky</a> wins outright.</li>
+<li>With <strong>Group scoring</strong> on, only the members that matched the most keys stay in the running. It can be turned on for the whole chat on the Lore tab or per entry with the entry's own <strong>Group scoring</strong> set to <strong>Yes</strong> or <strong>No</strong>; the default is off.</li>
+<li>If any remaining member has <strong>Prioritize</strong> on, the one with the highest insertion order among those wins.</li>
+<li>Otherwise one is drawn at random, weighted by <strong>Group weight</strong> (1 to 10000, default 100).</li>
+</ol>
+<p>A winner of one group also wins every other group it belongs to, and a group that was already won in an earlier pass makes later members lose. The losers are listed with their winner in the <a href="https://ashysoft.github.io/ashyo/lore/#debugging">itemization</a>.</p>
+<h2 id="probability"><a class="zola-anchor" href="#probability" aria-label="Anchor link for: probability">Trigger %</a></h2>
+<p><strong>Trigger %</strong> gives an entry a chance to fire instead of a certainty. Every time it would otherwise fire, Ashyo rolls 1 to 100 and the entry needs the roll to land within its percentage; the default of 100 always passes. Sticky entries skip the roll, and nothing rolls once the <a href="https://ashysoft.github.io/ashyo/lore/#budget">budget</a> has closed. When a prompt has to be re-planned during one generation, for example because the server reported it was too long, the same rolls and group picks are reused, so the lore does not reshuffle under you.</p>
+<h2 id="timed"><a class="zola-anchor" href="#timed" aria-label="Anchor link for: timed">Sticky, cooldown and delay</a></h2>
+<p>Three fields give an entry a sense of time, counted in messages of the chat as it is sent:</p>
+<ul>
+<li><strong>Sticky</strong> N keeps an entry active for N more messages after it fires, even if its keys are gone.</li>
+<li><strong>Cooldown</strong> N blocks an entry for N messages after it fires, or after its sticky period ends.</li>
+<li><strong>Delay</strong> N keeps an entry from firing until the chat has at least N messages.</li>
+</ul>
+<p>Say an entry called "Thunderstorm" has the key <code>storm</code>, <strong>Sticky</strong> 3 and <strong>Cooldown</strong> 5. The word appears in message 10, so the entry fires. It stays in the prompt for messages 11, 12 and 13 whether or not anyone mentions the weather. Then its cooldown runs for messages 14 through 18, and even a chat full of storms will not bring it back. From message 19 it can fire again. Give it <strong>Delay</strong> 20 as well and none of this starts before the chat is twenty messages long.</p>
+<p>An active sticky wins over a cooldown. Setting a length to 0 ends an effect that is running, and a deleted entry's effect simply runs out. If you rewind the chat to a point at or before an effect began by deleting messages, the effect is dropped, except for a cooldown that followed a sticky, which stays. A cooldown or delay only shows up in the itemization when the entry would otherwise have fired, so you are never told about blocked entries that would not have fired anyway.</p>
+<h2 id="budget"><a class="zola-anchor" href="#budget" aria-label="Anchor link for: budget">The lore budget</a></h2>
+<p>Lore shares the context with the chat, so it gets an allowance. <strong>Lore budget (%)</strong>, 25 by default, is a share of the context size minus the generation reserve (your max tokens), never less than one token. <strong>Lore budget cap</strong> puts a hard ceiling on it in tokens; 0 means no cap. Entries are charged their estimated size in the order they are checked. The first entry that would reach the budget closes it, and once the current pass finishes no more entries fire. An entry with <strong>Ignore budget</strong> on fires regardless, though its size still counts against the budget for everyone after it.</p>
+<p>There is no lore budget when the chat has no books, or when the context size is unknown, in which case everything that fires goes in. The budget decides what fires; whether the prompt as a whole fits is a separate question answered in <a href="https://ashysoft.github.io/ashyo/context/#budget">Context and budget</a>.</p>
+<h2 id="positions"><a class="zola-anchor" href="#positions" aria-label="Anchor link for: positions">Positions</a></h2>
+<p>Every fired entry goes into the chat history as a message of its own. <strong>Position</strong> picks the end of the history it counts from, and <strong>Distance</strong> says how many messages in from that end it lands. <strong>Role</strong> picks who the message speaks as: <strong>System</strong> (default), <strong>Player</strong> or <strong>Narrator</strong>.</p>
+<table><thead><tr><th>Position</th><th>Where the content goes</th></tr></thead><tbody>
+<tr><td><strong>From top</strong> (default)</td><td>Counted from the oldest message kept in the prompt. Distance 0 goes just before that message and distance 2 just after the second one. When older messages are evicted, the entry keeps its distance from the oldest message left.</td></tr>
+<tr><td><strong>From bottom</strong></td><td>Counted back from the newest message. Distance 0 goes after the newest message and distance 4 just above the fourth newest.</td></tr>
+</tbody></table>
+<p>A new entry sits <strong>From top</strong> at distance 0 as a <strong>System</strong> message. Distance runs from 0 to 9999. A distance longer than the history lands at its far end, so <strong>From top</strong> goes after the newest message and <strong>From bottom</strong> goes before the oldest.</p>
+<p>When several entries land in the same spot, the <strong>From top</strong> ones come first, then the rest by <strong>Insertion order</strong> from the lowest up, whatever their roles. Content is macro-expanded and run through the <a href="https://ashysoft.github.io/ashyo/prompt/#formatting">context formatting</a> switches. An entry with empty content still fires, which matters for recursion and groups, but adds nothing to the prompt.</p>
+<p>With chat completions each entry is its own message. A system entry at <strong>From top</strong> distance 0 merges into the system prompt's message only when <strong>Squash system messages</strong> or <strong>Prompt post-processing</strong> joins them. With text completions, neighboring entries with the same role in one spot share one turn, one entry per line. See <a href="https://ashysoft.github.io/ashyo/prompt/#placement">Where things land in the history</a>.</p>
+<p>Lore that has to be evicted to fit an over-budget prompt leaves in the reverse of the order it is checked in, from the lowest <strong>Insertion order</strong> up. See <a href="https://ashysoft.github.io/ashyo/context/#eviction">Eviction</a>.</p>
+<h2 id="settings"><a class="zola-anchor" href="#settings" aria-label="Anchor link for: settings">Lore settings for the chat</a></h2>
+<p>The <strong>Lore</strong> tab of <a href="https://ashysoft.github.io/ashyo/settings/#lore">Settings</a> holds the chat's books and these activation settings. Like every per-chat setting they can be saved into the defaults new chats start from.</p>
+<table><thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+<tr><td><strong>Lore scan depth</strong></td><td>2</td><td>How many of the newest messages are scanned for keys, 0 to 1000. See <a href="https://ashysoft.github.io/ashyo/lore/#scan-depth">How far back Ashyo looks</a>.</td></tr>
+<tr><td><strong>Lore budget (%)</strong></td><td>25</td><td>The share of the context, after the generation reserve, that lore may use, 1 to 100.</td></tr>
+<tr><td><strong>Lore budget cap</strong></td><td>0</td><td>A ceiling on the budget in tokens, 0 to 65536; 0 is no cap.</td></tr>
+<tr><td><strong>Minimum activations</strong></td><td>0</td><td>Widen the scan until this many entries fire, 0 to 100; 0 is off.</td></tr>
+<tr><td><strong>Minimum activations depth</strong></td><td>0</td><td>How far the widening may go, 0 to 100 messages; 0 allows up to 1,000.</td></tr>
+<tr><td><strong>Recursive scan</strong></td><td>on</td><td>Scan fired entries' content for more keys.</td></tr>
+<tr><td><strong>Maximum recursion steps</strong></td><td>0</td><td>Cap on scanning passes including the first, 0 to 10; 0 is unlimited.</td></tr>
+<tr><td><strong>Scan with names</strong></td><td>on</td><td>Prefix each scanned message with its speaker's name.</td></tr>
+<tr><td><strong>Case-sensitive keys</strong></td><td>off</td><td>Keys match case exactly, unless an entry overrides it.</td></tr>
+<tr><td><strong>Match whole words</strong></td><td>on</td><td>Single-word keys match whole words only, unless an entry overrides it.</td></tr>
+<tr><td><strong>Group scoring</strong></td><td>off</td><td>In an inclusion group, keep only the members matching the most keys.</td></tr>
+</tbody></table>
+<h2 id="entry-fields"><a class="zola-anchor" href="#entry-fields" aria-label="Anchor link for: entry-fields">Entry field reference</a></h2>
+<p>Every field of a lore entry, in the groups the editor shows them.</p>
+<h3 id="fields-basics"><a class="zola-anchor" href="#fields-basics" aria-label="Anchor link for: fields-basics">Basics</a></h3>
+<table><thead><tr><th>Field</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+<tr><td><strong>Comment</strong></td><td>empty</td><td>The entry's label in lists. Not sent to the model.</td></tr>
+<tr><td><strong>Keys</strong></td><td>empty</td><td>Comma-separated words or phrases that fire the entry.</td></tr>
+<tr><td><strong>Secondary keys</strong></td><td>empty</td><td>A second list, used when <strong>Selective</strong> is on.</td></tr>
+<tr><td><strong>Selective</strong></td><td>off</td><td>Require the secondary keys as well.</td></tr>
+<tr><td><strong>Secondary logic</strong></td><td>Any secondary key</td><td>How the secondary keys combine; shown only when <strong>Selective</strong> is on.</td></tr>
+<tr><td><strong>Constant</strong></td><td>off</td><td>Fire without a key match.</td></tr>
+<tr><td><strong>Enabled</strong></td><td>on</td><td>A disabled entry is never checked.</td></tr>
+<tr><td><strong>Insertion order</strong></td><td>100</td><td>Sorts entries for checking (highest first) and placement (lowest first).</td></tr>
+<tr><td><strong>Trigger %</strong></td><td>100</td><td>The chance the entry fires when it otherwise would, 0 to 100.</td></tr>
+</tbody></table>
+<h3 id="fields-recursion"><a class="zola-anchor" href="#fields-recursion" aria-label="Anchor link for: fields-recursion">Recursion and groups</a></h3>
+<table><thead><tr><th>Field</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+<tr><td><strong>Non-recursable</strong></td><td>off</td><td>Cannot be fired by another entry's content.</td></tr>
+<tr><td><strong>Prevent further recursion</strong></td><td>off</td><td>Its own content is not scanned for keys.</td></tr>
+<tr><td><strong>Delay until recursion</strong></td><td>0</td><td>Hold the entry until recursion reaches this level.</td></tr>
+<tr><td><strong>Inclusion group</strong></td><td>empty</td><td>Group names, comma-separated; one winner per group.</td></tr>
+<tr><td><strong>Prioritize</strong></td><td>off</td><td>Win the group by insertion order instead of by weight.</td></tr>
+<tr><td><strong>Group weight</strong></td><td>100</td><td>Weight in the random pick, 1 to 10000.</td></tr>
+<tr><td><strong>Group scoring</strong></td><td>Default</td><td><strong>Yes</strong> or <strong>No</strong> overrides the chat's setting.</td></tr>
+</tbody></table>
+<h3 id="fields-timing"><a class="zola-anchor" href="#fields-timing" aria-label="Anchor link for: fields-timing">Timing and budget</a></h3>
+<table><thead><tr><th>Field</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+<tr><td><strong>Sticky</strong></td><td>0</td><td>Stay active this many messages after firing.</td></tr>
+<tr><td><strong>Cooldown</strong></td><td>0</td><td>Stay blocked this many messages after firing or after sticky ends.</td></tr>
+<tr><td><strong>Delay</strong></td><td>0</td><td>Do not fire before the chat has this many messages.</td></tr>
+<tr><td><strong>Ignore budget</strong></td><td>off</td><td>Fire even after the lore budget has closed.</td></tr>
+</tbody></table>
+<h3 id="fields-placement"><a class="zola-anchor" href="#fields-placement" aria-label="Anchor link for: fields-placement">Placement</a></h3>
+<table><thead><tr><th>Field</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+<tr><td><strong>Position</strong></td><td>From top</td><td>The end of the history the entry counts from. See <a href="https://ashysoft.github.io/ashyo/lore/#positions">Positions</a>.</td></tr>
+<tr><td><strong>Distance</strong></td><td>0</td><td>Messages in from that end, 0 to 9999.</td></tr>
+<tr><td><strong>Role</strong></td><td>System</td><td>The role of the inserted message.</td></tr>
+</tbody></table>
+<h3 id="fields-matching"><a class="zola-anchor" href="#fields-matching" aria-label="Anchor link for: fields-matching">Matching</a></h3>
+<table><thead><tr><th>Field</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+<tr><td><strong>Scan depth</strong></td><td>Default</td><td>Messages to scan for this entry, 0 to 1000; unset uses the chat's.</td></tr>
+<tr><td><strong>Case-sensitive</strong></td><td>Default</td><td><strong>Yes</strong> or <strong>No</strong> overrides the chat's setting.</td></tr>
+<tr><td><strong>Match whole words</strong></td><td>Default</td><td><strong>Yes</strong> or <strong>No</strong> overrides the chat's setting.</td></tr>
+</tbody></table>
+<h3 id="fields-filters"><a class="zola-anchor" href="#fields-filters" aria-label="Anchor link for: fields-filters">Filters and content</a></h3>
+<table><thead><tr><th>Field</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+<tr><td><strong>Generation types</strong></td><td>All</td><td>Fire only on the ticked kinds: <strong>Send</strong>, <strong>Swipe</strong>.</td></tr>
+<tr><td><strong>Content</strong></td><td>empty</td><td>The text that enters the prompt. Opens in the full text editor.</td></tr>
+</tbody></table>
+<h2 id="debugging"><a class="zola-anchor" href="#debugging" aria-label="Anchor link for: debugging">Seeing why an entry did or did not fire</a></h2>
+<p>Lore is the part of a prompt most likely to surprise you, so every reply keeps a record of what its lore did. Mark the reply in the transcript and press <kbd>i</kbd>. The <a href="https://ashysoft.github.io/ashyo/context/#itemization">itemization</a> shows each lore entry that made it into the prompt with the reason it fired, and lists the entries that were skipped with the reason they were not.</p>
+<p>A fired entry is labeled with its trigger: <strong>Always included</strong>, <strong>Constant</strong>, <strong>Decorator @@activate</strong>, or <strong>Matched "key"</strong> followed by where the match was found when that was another entry's content during recursion or a message reached by a widened scan, and by the secondary clause that applied. A sticky entry reads <strong>Sticky, N more messages</strong>. An entry that won its group says how: most keys, prioritized, weighted pick, kept by group, or sticky. One that passed its roll shows "rolled X of Y%".</p>
+<p>A skipped entry gives one of these reasons: over budget, delayed until recursion, failed roll, lost group (naming the winner), on cooldown, or delayed. If you are debugging a book, the <a href="https://ashysoft.github.io/ashyo/context/#inspector">prompt inspector</a> is the other tool worth knowing: turn it on with <code>/inspect</code> and every send shows you the finished prompt before it leaves.</p>
+
+</article>
+<nav class="pager"><a class="prev" href="https://ashysoft.github.io/ashyo/library/"><span class="dir">Previous</span><span class="t">Library</span></a><a class="next" href="https://ashysoft.github.io/ashyo/prompt/"><span class="dir">Next</span><span class="t">Prompt building</span></a>
+</nav>
+</main>
+</div>
+<footer class="site-footer">
+<span>Ashyo documentation</span>
+<span>Plain HTML and CSS. No scripts.</span>
+</footer>
+</body>
+</html>

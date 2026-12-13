@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Macros · Ashyo</title>
+<meta name="description" content="A macro is a placeholder in double curly braces that Ashyo fills in before text reaches the model. Write {{narrator}} in a system prompt and it becomes the chat's Narrator name; write {{roll::d20}} in a lore entry and fate takes a hand. They work almost everywhere you can type text that ends up in a prompt.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1 15 8 8 15 1 8z' fill='%2344A5FF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://ashysoft.github.io/ashyo/site.css?h=c41ad76be16a98ed245a">
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="https://ashysoft.github.io/ashyo/"><span class="mark" aria-hidden="true">◆</span><span class="name">ashyo</span></a>
+<nav class="site-nav">
+<a href="https://ashysoft.github.io/ashyo/">Docs</a>
+<a href="https://github.com/AshySoft/ashyo">GitHub <span aria-hidden="true">↗</span></a>
+</nav>
+</header>
+<div class="page">
+<aside class="sidebar">
+<div class="sidebar-label">Documentation</div>
+<div class="group">
+<div class="group-label">Start here</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/">Welcome</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/connections/">Connections</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Chatting</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/screen/">The screen</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/composer/">Composer and commands</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/transcript/">Transcript</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/swipes/">Swiping</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/chats/">Managing chats</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/keys/">Keyboard reference</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Participants and prompts</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/settings/">Settings and presets</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/library/">Library</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/lore/">Lore books</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/prompt/">Prompt building</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/macros/" aria-current="page">Macros</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Models</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/samplers/">Samplers</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/context/">Context and budget</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Reference</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/import-export/">Import and export</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/files/">Files and logs</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/troubleshooting/">Troubleshooting</a></li>
+</ul>
+</div>
+</aside>
+
+<main id="content">
+<div class="crumb">
+<span class="crumb-section"><span class="num">§ 03</span><span class="grp">Participants and prompts</span></span>
+<span class="crumb-rule"></span>
+<span class="crumb-links"><a href="https://ashysoft.github.io/ashyo/prompt/"><span aria-hidden="true">← </span>Prompt building</a><a href="https://ashysoft.github.io/ashyo/samplers/">Samplers<span aria-hidden="true"> →</span></a>
+</span>
+</div>
+<article class="content">
+<h1>Macros</h1>
+<p class="lead">A macro is a placeholder in double curly braces that Ashyo fills in before text reaches the model. Write <code>{{narrator}}</code> in a system prompt and it becomes the chat's Narrator name; write <code>{{roll::d20}}</code> in a lore entry and fate takes a hand. They work almost everywhere you can type text that ends up in a prompt.</p>
+<h2 id="reference"><a class="zola-anchor" href="#reference" aria-label="Anchor link for: reference">The macros</a></h2>
+<table><thead><tr><th>Macro</th><th>What it gives you</th><th>Example</th></tr></thead><tbody>
+<tr><td><code>{{player}}</code></td><td>The chat's Player name.</td><td><code>{{player}} enters the hall.</code></td></tr>
+<tr><td><code>{{narrator}}</code></td><td>The chat's Narrator name.</td><td><code>Write {{narrator}}'s next reply.</code></td></tr>
+<tr><td><code>{{random::a::b}}</code></td><td>One item from the list, chosen fresh every time the text is expanded. Items can also be separated by commas after a single colon.</td><td><code>{{random::coffee::tea::cocoa}}</code>, <code>{{random:rain,fog,snow}}</code></td></tr>
+<tr><td><code>{{roll::formula}}</code></td><td>Dice. <code>2d6+3</code> rolls two six-sided dice and adds three; <code>d6</code> is one die; a bare number such as <code>20</code> is one die with that many sides. A formula Ashyo cannot read gives nothing and leaves a warning in the log.</td><td><code>{{roll::2d6+3}}</code>, <code>{{roll::20}}</code>, <code>{{roll::d6}}</code></td></tr>
+<tr><td><code>{{newline}}</code></td><td>A line break. <code>{{newline::N}}</code> gives N of them.</td><td><code>{{newline::2}}</code></td></tr>
+<tr><td><code>{{trim}}</code></td><td>Nothing, but it eats the line breaks on both sides of itself. Use it to pull two lines together when a template puts a break between them.</td><td>A <code>{{trim}}</code> at the end of a line joins the next line onto it.</td></tr>
+</tbody></table>
+<h2 id="rules"><a class="zola-anchor" href="#rules" aria-label="Anchor link for: rules">How macros are read</a></h2>
+<ul>
+<li><strong>Names are forgiving.</strong> Case and surrounding spaces do not matter: <code>{{ Player }}</code> and <code>{{NARRATOR}}</code> both work.</li>
+<li><strong>Arguments follow the name</strong> after a space, a single colon or a double colon. Several arguments are separated by <code>::</code>, as in <code>{{random::a::b}}</code>. With a single colon the whole rest is one argument and splits on commas, as in <code>{{random:a,b}}</code>; write <code>\,</code> for a comma that belongs to an item. Items are trimmed either way.</li>
+<li><strong>Macros nest</strong> and expand from the inside out, so <code>{{random::{{player}}::{{narrator}}}}</code> picks one of the two names.</li>
+<li><strong>Three braces are not a macro.</strong> A run of three opening braces treats the first as plain text, so <code>{{{narrator}}}</code> gives the Narrator's name wrapped in single braces.</li>
+<li><strong>Unknown macros stay as written.</strong> <code>{{foo}}</code> reaches the model untouched, and so does a macro left unclosed. That includes SillyTavern's <code>{{user}}</code> and <code>{{char}}</code>, which Ashyo writes as <code>{{player}}</code> and <code>{{narrator}}</code>. A known macro given arguments it does not take, such as <code>{{player::x}}</code>, is also left as written, with a warning in the log.</li>
+<li><strong>Random is fresh.</strong> <code>{{random}}</code> is drawn anew on every generation.</li>
+<li><strong>Dice formulas</strong> are <code>NdS</code>, <code>dS</code> or <code>S</code>, optionally followed by <code>+M</code> or <code>-M</code>. The count and the sides must be whole numbers above zero.</li>
+</ul>
+<h2 id="where"><a class="zola-anchor" href="#where" aria-label="Anchor link for: where">Where macros work</a></h2>
+<p>Macros are expanded in every piece of text that becomes part of a prompt:</p>
+<ul>
+<li>The system prompt.</li>
+<li>Lore entry keys, which are expanded before matching, and lore entry content.</li>
+<li>Messages you send. These are expanded as they are sent and stored that way, so the transcript shows the result rather than the macro.</li>
+</ul>
+<p>They are never expanded in instruct template sequences, in stop strings or in sampler values, where a pair of braces means exactly what it says.</p>
+
+</article>
+<nav class="pager"><a class="prev" href="https://ashysoft.github.io/ashyo/prompt/"><span class="dir">Previous</span><span class="t">Prompt building</span></a><a class="next" href="https://ashysoft.github.io/ashyo/samplers/"><span class="dir">Next</span><span class="t">Samplers</span></a>
+</nav>
+</main>
+</div>
+<footer class="site-footer">
+<span>Ashyo documentation</span>
+<span>Plain HTML and CSS. No scripts.</span>
+</footer>
+</body>
+</html>

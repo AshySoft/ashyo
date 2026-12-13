@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt building · Ashyo</title>
+<meta name="description" content="Every reply starts with a prompt Ashyo builds for the model: the system prompt, whatever lore fired, and the chat so far. Three presets shape it. The system prompt is the instructions, the context template decides how the pieces are joined and cleaned up, and the instruct template turns it all into the exact text a text-completions model expects. This page explains each piece and what happens between pressing Enter and seeing a reply.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1 15 8 8 15 1 8z' fill='%2344A5FF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://ashysoft.github.io/ashyo/site.css?h=c41ad76be16a98ed245a">
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="https://ashysoft.github.io/ashyo/"><span class="mark" aria-hidden="true">◆</span><span class="name">ashyo</span></a>
+<nav class="site-nav">
+<a href="https://ashysoft.github.io/ashyo/">Docs</a>
+<a href="https://github.com/AshySoft/ashyo">GitHub <span aria-hidden="true">↗</span></a>
+</nav>
+</header>
+<div class="page">
+<aside class="sidebar">
+<div class="sidebar-label">Documentation</div>
+<div class="group">
+<div class="group-label">Start here</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/">Welcome</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/connections/">Connections</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Chatting</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/screen/">The screen</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/composer/">Composer and commands</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/transcript/">Transcript</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/swipes/">Swiping</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/chats/">Managing chats</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/keys/">Keyboard reference</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Participants and prompts</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/settings/">Settings and presets</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/library/">Library</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/lore/">Lore books</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/prompt/" aria-current="page">Prompt building</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/macros/">Macros</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Models</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/samplers/">Samplers</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/context/">Context and budget</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Reference</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/import-export/">Import and export</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/files/">Files and logs</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/troubleshooting/">Troubleshooting</a></li>
+</ul>
+</div>
+</aside>
+
+<main id="content">
+<div class="crumb">
+<span class="crumb-section"><span class="num">§ 03</span><span class="grp">Participants and prompts</span></span>
+<span class="crumb-rule"></span>
+<span class="crumb-links"><a href="https://ashysoft.github.io/ashyo/lore/"><span aria-hidden="true">← </span>Lore books</a><a href="https://ashysoft.github.io/ashyo/macros/">Macros<span aria-hidden="true"> →</span></a>
+</span>
+</div>
+<article class="content">
+<h1>Prompt building</h1>
+<p class="lead">Every reply starts with a prompt Ashyo builds for the model: the system prompt, whatever lore fired, and the chat so far. Three presets shape it. The <strong>system prompt</strong> is the instructions, the <strong>context template</strong> decides how the pieces are joined and cleaned up, and the <strong>instruct template</strong> turns it all into the exact text a text-completions model expects. This page explains each piece and what happens between pressing <kbd>Enter</kbd> and seeing a reply.</p>
+<h2 id="overview"><a class="zola-anchor" href="#overview" aria-label="Anchor link for: overview">What goes into a prompt</a></h2>
+<p>A prompt is assembled from items. Empty items are simply left out, so the empty built-in system prompt does not produce an empty section.</p>
+<ul>
+<li><strong>System prompt.</strong> The chat's system prompt preset, or your edit of it for this chat. See <a href="https://ashysoft.github.io/ashyo/prompt/#system-prompt">The system prompt</a>.</li>
+<li><strong>Lore.</strong> Entries that fired, each inside the chat history at its position and distance. See <a href="https://ashysoft.github.io/ashyo/lore/#positions">Lore books</a>.</li>
+<li><strong>Chat history.</strong> The showing message of every turn, oldest first. Hidden messages are skipped. See <a href="https://ashysoft.github.io/ashyo/swipes/">Swiping</a>.</li>
+<li><strong>Player filler message.</strong> Text completions only; see <a href="https://ashysoft.github.io/ashyo/prompt/#text-completions">Text completions</a>.</li>
+</ul>
+<p>The system prompt sits at the top of the prompt, the only text above the history. The history follows, with the lore slotted into it. How that list becomes a request depends on the connection's <a href="https://ashysoft.github.io/ashyo/connections/#protocols">protocol</a>. With <strong>chat completions</strong> the model receives a list of messages, each with a role. With <strong>text completions</strong> it receives one string, and the instruct template writes it. The presets are chosen on the <a href="https://ashysoft.github.io/ashyo/settings/#prompt">Prompt tab of Settings</a> and edited in the <a href="https://ashysoft.github.io/ashyo/library/">Library</a>.</p>
+<div class="callout">
+<span class="label">Tip</span>
+<p>Turn on <code>/inspect</code> and every send pauses to show you the finished prompt before it leaves. Once a reply has arrived, marking it in the transcript and pressing <kbd>i</kbd> opens its itemization, which breaks the prompt it came from into items with token counts. See <a href="https://ashysoft.github.io/ashyo/context/#inspector">Context and budget</a>.</p>
+</div>
+<h2 id="generation"><a class="zola-anchor" href="#generation" aria-label="Anchor link for: generation">What happens when you press Enter</a></h2>
+<p>There are two kinds of generation. <strong>Send</strong> is what <kbd>Enter</kbd> does with text in the composer. <strong>Swipe</strong> generates a new message for the last turn. For a send, the steps are:</p>
+<ol>
+<li><a href="https://ashysoft.github.io/ashyo/macros/">Macros</a> in your text expand, then the <a href="https://ashysoft.github.io/ashyo/prompt/#formatting">context formatting</a> switches apply. What you see in the transcript is this finished text.</li>
+<li>It is added to the chat as a new turn of yours, spoken by the Player. An empty send skips this step and just asks for a reply.</li>
+<li>Ashyo checks the connection has what it needs: credentials and a reachable address. If the context size is not known yet it is fetched now, and a send fails with "unknown context size" if the server cannot say.</li>
+<li>The prompt is planned against the <a href="https://ashysoft.github.io/ashyo/context/#budget">budget</a>: lore is activated, items are gathered, and older history is evicted until it fits. If the inspector is on, this is where you see the prompt and press <kbd>Enter</kbd> to approve it; what you approved is sent unchanged.</li>
+<li>The reply streams into the transcript. When it is done the chat's context usage on the status bar updates, and the reply remembers which provider and model answered.</li>
+</ol>
+<p><strong>Swiping</strong> adds a new message to the last turn. It is refused when the turn already holds as many messages as it can, and only the last turn can be swiped.</p>
+<h3 id="reply-processing"><a class="zola-anchor" href="#reply-processing" aria-label="Anchor link for: reply-processing">How replies are cleaned up</a></h3>
+<p>Text streams in raw, and a few things happen to it on the way:</p>
+<ul>
+<li><strong>Reasoning is split off.</strong> A chat-completions server sends reasoning separately. For text completions, the instruct template's <strong>Reasoning prefix</strong> and <strong>Reasoning suffix</strong> mark where reasoning ends and the reply begins, and Ashyo separates the two even when a marker arrives in pieces.</li>
+<li><strong>Strip the Narrator's name from replies</strong> (on by default). A reply that begins with the Narrator's name and a colon loses that label. Ashyo holds the first few characters back until it can tell.</li>
+<li><strong>End replies where the player speaks</strong> (on). If the model starts a line with the Player's name and a colon, the reply ends right there and the server is told to stop.</li>
+<li><strong>Output cleanup.</strong> The context template's <strong>Normalize whitespace</strong>, <strong>Trim spaces</strong> and <strong>Trim incomplete sentences</strong> apply to the finished reply. See <a href="https://ashysoft.github.io/ashyo/prompt/#formatting">Context formatting</a>.</li>
+</ul>
+<p>The reply also records when its first token arrived, how long it took to generate with its reasoning included, and how many tokens the server counted. The <a href="https://ashysoft.github.io/ashyo/transcript/#message-cards">message card</a> can show all of that.</p>
+<h3 id="stopping"><a class="zola-anchor" href="#stopping" aria-label="Anchor link for: stopping">Stopping a reply</a></h3>
+<p>Press <kbd>Ctrl+Q</kbd> while a reply is streaming to stop it. If any text had arrived it is kept as the reply. If nothing had arrived yet, there is nothing to keep and the reply is discarded, as is a reply the model finished without saying anything. Deleting a chat stops its stream first. Closing a chat is refused while it is streaming.</p>
+<p>One retry happens without you: if the server reports that the prompt was too long, Ashyo plans it again with a little more room and sends once more. See <a href="https://ashysoft.github.io/ashyo/context/#eviction">Eviction</a>.</p>
+<h3 id="frozen"><a class="zola-anchor" href="#frozen" aria-label="Anchor link for: frozen">Settings are frozen at send time</a></h3>
+<p>The moment a generation starts, it takes a copy of everything it needs: provider, model, protocol, samplers, routing, base URL, extra request fields, the instruct template, chat start, squash and post-processing choices, and the chat's Player and Narrator names. Changing a setting while a reply streams affects the next generation, not the one in flight.</p>
+<h2 id="system-prompt"><a class="zola-anchor" href="#system-prompt" aria-label="Anchor link for: system-prompt">The system prompt</a></h2>
+<p>The system prompt is the standing instruction at the top of the prompt. Each chat selects a <strong>System prompt</strong> preset from the Library, and you can edit the text for this chat alone on the Prompt tab, which shows "Preset: N characters" once you have. The built-in preset named <strong>Default</strong> is empty, so a fresh install sends no system prompt until you write one. See <a href="https://ashysoft.github.io/ashyo/library/#system-prompts">System prompts in the Library</a>.</p>
+<h2 id="context-template"><a class="zola-anchor" href="#context-template" aria-label="Anchor link for: context-template">The context template</a></h2>
+<p>The context template decides how the prompt is joined and tidied. Nothing in it adds text above the chat history: the system prompt is the only text there, and only editing the system prompt changes it. The built-in template is named <strong>Default</strong>. Templates are edited in place, so a change to one applies to every chat that uses it.</p>
+<h3 id="template-fields"><a class="zola-anchor" href="#template-fields" aria-label="Anchor link for: template-fields">The template's fields</a></h3>
+<ul>
+<li><strong>Squash system messages</strong> (on). Chat completions only. Consecutive system messages are joined into one with a blank line between them.</li>
+<li><strong>Prompt post-processing</strong> (None). Chat completions only; see <a href="https://ashysoft.github.io/ashyo/prompt/#post-processing">Post-processing</a>.</li>
+<li><strong>Chat start</strong>. Text completions only. It goes before the first message of the history.</li>
+<li><strong>Chat start as a stop string</strong> (off) and <strong>Names as stop strings</strong> (on). Text completions only; see <a href="https://ashysoft.github.io/ashyo/prompt/#stop-strings">Stop strings</a>.</li>
+<li><strong>Strip the Narrator's name from replies</strong> (on) and <strong>End replies where the player speaks</strong> (on). See <a href="https://ashysoft.github.io/ashyo/prompt/#reply-processing">How replies are cleaned up</a>.</li>
+<li><strong>Normalize whitespace</strong> (off), <strong>Trim spaces</strong> (on) and <strong>Trim incomplete sentences</strong> (off). See <a href="https://ashysoft.github.io/ashyo/prompt/#formatting">Context formatting</a>.</li>
+</ul>
+<h2 id="chat-completions"><a class="zola-anchor" href="#chat-completions" aria-label="Anchor link for: chat-completions">Chat completions</a></h2>
+<p>With a chat-completions connection the prompt is a list of messages, each tagged <strong>system</strong>, <strong>user</strong> or <strong>assistant</strong>. The system prompt becomes a system message at the top. The history follows with its own roles, the Player's messages tagged user and the Narrator's assistant, and lore is slotted in between the messages with the role you gave it. Here is the shape of one, before squashing:</p>
+<pre class="giallo" style="color: #F5F5F5; background-color: #090A0F;" data-lang="plain"><code ><span class="giallo-l"><span>system     You are a storyteller. Write {{narrator}}&#39;s next reply…  system prompt</span></span>
+<span class="giallo-l"><span>system     The Vale is a cold northern valley…                      lore from top 0</span></span>
+<span class="giallo-l"><span>user       Hello? Is anyone there?                                  history</span></span>
+<span class="giallo-l"><span>assistant  &quot;Welcome, traveler.&quot;                                     history</span></span>
+<span class="giallo-l"><span>system     A storm is rolling in from the north.                    lore from bottom 1</span></span>
+<span class="giallo-l"><span>user       Is there shelter nearby?                                 newest message</span></span></code></pre>
+<p>With <strong>Squash system messages</strong> on, the two system messages at the top travel as one.</p>
+<h3 id="post-processing"><a class="zola-anchor" href="#post-processing" aria-label="Anchor link for: post-processing">Post-processing</a></h3>
+<p>Some servers are strict about which roles may follow which. <strong>Prompt post-processing</strong> reshapes the finished list to suit them:</p>
+<table><thead><tr><th>Mode</th><th>What it does</th></tr></thead><tbody>
+<tr><td><strong>None</strong> (default)</td><td>The list is sent as built.</td></tr>
+<tr><td><strong>Merge consecutive</strong></td><td>Neighboring messages with the same role are joined into one.</td></tr>
+<tr><td><strong>Semi-strict</strong></td><td>Merge, then every system message after the first becomes a user message, then merge again.</td></tr>
+<tr><td><strong>Strict</strong></td><td>Semi-strict, and if the leading system message is not followed by a user message, a user message reading "[Start a new chat]" is inserted.</td></tr>
+<tr><td><strong>Single user message</strong></td><td>Everything is folded into one user message, each part labeled "Name: " with its speaker.</td></tr>
+</tbody></table>
+<h2 id="text-completions"><a class="zola-anchor" href="#text-completions" aria-label="Anchor link for: text-completions">Text completions</a></h2>
+<p>A text-completions model receives one block of text and continues it, so the prompt has to spell out who is speaking with the markers that model was trained on. That is the instruct template's job. The pieces go in this order:</p>
+<ol>
+<li>The <strong>story string</strong>: the <strong>Story string prefix</strong>, then the system prompt, then the <strong>Story string suffix</strong>. If there is nothing to put in it, the whole story string is omitted.</li>
+<li>The <strong>Chat start</strong> text, then the history with the lore placed inside it. Each message is wrapped in its role's prefix and suffix sequences.</li>
+<li>The <strong>generation prefix</strong>, which opens the model's turn and leaves it unfinished for the model to complete.</li>
+</ol>
+<p>With the built-in <strong>ChatML</strong> template, which wraps its sequences in line breaks, a short chat renders like this:</p>
+<pre class="giallo" style="color: #F5F5F5; background-color: #090A0F;" data-lang="plain"><code ><span class="giallo-l"><span>&lt;|im_start|&gt;system</span></span>
+<span class="giallo-l"><span>You are a storyteller. Write Seraphina&#39;s next reply…</span></span>
+<span class="giallo-l"><span>Ada is a wandering cartographer…</span></span>
+<span class="giallo-l"><span>Seraphina is a guardian of the forest…&lt;|im_end|&gt;</span></span>
+<span class="giallo-l"><span>&lt;|im_start|&gt;system</span></span>
+<span class="giallo-l"><span>The two meet at the edge of the Vale.&lt;|im_end|&gt;</span></span>
+<span class="giallo-l"><span>&lt;|im_start|&gt;user</span></span>
+<span class="giallo-l"><span>Hello? Is anyone there?&lt;|im_end|&gt;</span></span>
+<span class="giallo-l"><span>&lt;|im_start|&gt;assistant</span></span>
+<span class="giallo-l"><span>&quot;Welcome, traveler.&quot;&lt;|im_end|&gt;</span></span>
+<span class="giallo-l"><span>&lt;|im_start|&gt;user</span></span>
+<span class="giallo-l"><span>Is there shelter nearby?&lt;|im_end|&gt;</span></span>
+<span class="giallo-l"><span>&lt;|im_start|&gt;assistant</span></span></code></pre>
+<p>The line about the Vale is a lore entry at <strong>From top</strong> distance 0, so it opens the history as a system turn of its own and never joins the story string.</p>
+<p>A few rules fill in the details. Reply content is trimmed of surrounding whitespace. Speaker names are the name recorded on each message, or failing that the chat's Player, the Narrator, or "System". The <strong>Player filler message</strong>, when the template has one, is a Player turn inserted where the history would otherwise open with something other than your own turn, such as the Narrator speaking or a system lore entry: at the start of the history, or at the very end when there are no messages. Some models refuse to begin with their own turn, and the filler gives them a Player turn to answer.</p>
+<p>The generation prefix is the <strong>Narrator prefix for turn end</strong> if the template has one, otherwise the <strong>Narrator prefix</strong>. With <strong>Emit empty reasoning at turn end</strong> on, an empty reasoning block (the reasoning prefix followed at once by the suffix) is appended so the model skips its thinking. With <strong>Include names</strong> on, the Narrator's name and a colon follow.</p>
+<h2 id="instruct-template"><a class="zola-anchor" href="#instruct-template" aria-label="Anchor link for: instruct-template">The instruct template</a></h2>
+<p>Instruct templates apply to text completions only; a chat-completions server does its own formatting. Ashyo ships templates for the common model families, listed under <a href="https://ashysoft.github.io/ashyo/library/#built-ins">Built-ins</a>, and <strong>Raw role labels</strong> is the default, writing plain "Player:", "Narrator:" and "System:" labels. The fields:</p>
+<table><thead><tr><th>Field</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+<tr><td><strong>Sequences as stop strings</strong></td><td>on</td><td>Send the Player, Narrator and system prefixes as stop strings, so the model stops when it starts someone else's turn.</td></tr>
+<tr><td><strong>Wrap sequences in newlines</strong></td><td>off</td><td>Put a line break after every prefix, and use a line break where a suffix is empty.</td></tr>
+<tr><td><strong>Include names</strong></td><td>off</td><td>Put "Name: " before each of your messages and each reply.</td></tr>
+<tr><td><strong>System uses the same format as the player</strong></td><td>off</td><td>Wrap system messages in the Player prefix and suffix instead of the system ones.</td></tr>
+<tr><td><strong>Player prefix</strong>, <strong>Player suffix</strong></td><td>empty</td><td>The text around each of your messages.</td></tr>
+<tr><td><strong>Player filler message</strong></td><td>empty</td><td>A stand-in Player turn for a history that would otherwise begin with the Narrator. See above.</td></tr>
+<tr><td><strong>Narrator prefix</strong>, <strong>Narrator suffix</strong></td><td>empty</td><td>The text around each reply.</td></tr>
+<tr><td><strong>Narrator prefix for turn end</strong></td><td>empty</td><td>A different prefix for the generation prefix only, when the model wants its last turn opened differently.</td></tr>
+<tr><td><strong>System prefix</strong>, <strong>System suffix</strong></td><td>empty</td><td>The text around system messages inside the history, such as lore entries.</td></tr>
+<tr><td><strong>Story string prefix</strong>, <strong>Story string suffix</strong></td><td>empty</td><td>The text around the story string at the top.</td></tr>
+<tr><td><strong>Stop sequence</strong></td><td>empty</td><td>One or more strings that end the reply, on top of those derived from the sequences.</td></tr>
+<tr><td><strong>Reasoning prefix</strong>, <strong>Reasoning suffix</strong></td><td>empty</td><td>The markers a thinking model puts around its reasoning, so Ashyo can split it from the reply.</td></tr>
+<tr><td><strong>Emit empty reasoning at turn end</strong></td><td>off</td><td>Append an empty reasoning block to the generation prefix to skip the model's thinking.</td></tr>
+</tbody></table>
+<h2 id="placement"><a class="zola-anchor" href="#placement" aria-label="Anchor link for: placement">Where things land in the history</a></h2>
+<p>Only the system prompt sits above the history. Lore entries go inside the history, counted from one of its ends as their <a href="https://ashysoft.github.io/ashyo/lore/#positions">Position</a> says. <strong>From top</strong> counts from the oldest message kept in the prompt: distance 0 goes just before it and distance N just after the Nth message. <strong>From bottom</strong> counts back from the newest message: distance 0 goes after it and distance N just above the Nth newest. A distance longer than the history lands at its far end.</p>
+<p>When several entries land in the same spot, the <strong>From top</strong> ones go first, then the rest in insertion order, whatever their roles. In text completions, neighboring entries in one spot with the same role merge into one turn, one entry per line, however they got there. In chat completions each entry stays its own message unless squashing or post-processing joins it to a neighbor.</p>
+<h2 id="formatting"><a class="zola-anchor" href="#formatting" aria-label="Anchor link for: formatting">Context formatting</a></h2>
+<p>Three switches on the context template tidy text wherever Ashyo formats it: your sends, the model's replies, the system prompt and lore content.</p>
+<ul>
+<li><strong>Normalize whitespace</strong> (off). Runs of blank lines are capped at one blank line, and leading and trailing whitespace is removed.</li>
+<li><strong>Trim spaces</strong> (on). Whitespace at the start and end is removed.</li>
+<li><strong>Trim incomplete sentences</strong> (off). Text is cut after its last sentence end: a period, exclamation mark, question mark or ellipsis, along with any closing quote, bracket or asterisk that follows it. A model that stops mid-sentence at its token limit loses the dangling fragment.</li>
+</ul>
+<h2 id="stop-strings"><a class="zola-anchor" href="#stop-strings" aria-label="Anchor link for: stop-strings">Stop strings</a></h2>
+<p>A stop string tells the server to end the reply the moment it produces that text. With chat completions, only the <strong>Stop</strong> list from your <a href="https://ashysoft.github.io/ashyo/samplers/">samplers</a> is sent. With text completions, Ashyo combines several sources and removes duplicates:</p>
+<ul>
+<li>The samplers' <strong>Stop</strong> list.</li>
+<li>The instruct template's <strong>Stop sequence</strong>.</li>
+<li>With <strong>Sequences as stop strings</strong> on: each line of the <strong>Player prefix</strong>, <strong>Narrator prefix</strong>, <strong>Narrator prefix for turn end</strong> and <strong>System prefix</strong>.</li>
+<li>With <strong>Names as stop strings</strong> on: a line break followed by the Player's name and a colon, so the model cannot start speaking for you.</li>
+<li>With <strong>Chat start as a stop string</strong> on: a line break followed by the <strong>Chat start</strong> text, when it is not empty.</li>
+</ul>
+<p>Banned tokens work alongside them: the global bans from the samplers' <strong>Global bans</strong> row go out ahead of the chat's own on every text-completions request. See <a href="https://ashysoft.github.io/ashyo/samplers/#bans">Samplers</a>.</p>
+
+</article>
+<nav class="pager"><a class="prev" href="https://ashysoft.github.io/ashyo/lore/"><span class="dir">Previous</span><span class="t">Lore books</span></a><a class="next" href="https://ashysoft.github.io/ashyo/macros/"><span class="dir">Next</span><span class="t">Macros</span></a>
+</nav>
+</main>
+</div>
+<footer class="site-footer">
+<span>Ashyo documentation</span>
+<span>Plain HTML and CSS. No scripts.</span>
+</footer>
+</body>
+</html>

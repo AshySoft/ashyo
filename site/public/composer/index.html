@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Composer and commands · Ashyo</title>
+<meta name="description" content="The composer is the line (or lines) you type into, a shaded band sitting right on the status bar near the bottom of the screen. It is a small text editor with undo, selection and word movement, it remembers what you have sent in each chat, and it is where you type slash commands such as /new or /rename. This page covers typing, sending, history and every command.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1 15 8 8 15 1 8z' fill='%2344A5FF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://ashysoft.github.io/ashyo/site.css?h=c41ad76be16a98ed245a">
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="https://ashysoft.github.io/ashyo/"><span class="mark" aria-hidden="true">◆</span><span class="name">ashyo</span></a>
+<nav class="site-nav">
+<a href="https://ashysoft.github.io/ashyo/">Docs</a>
+<a href="https://github.com/AshySoft/ashyo">GitHub <span aria-hidden="true">↗</span></a>
+</nav>
+</header>
+<div class="page">
+<aside class="sidebar">
+<div class="sidebar-label">Documentation</div>
+<div class="group">
+<div class="group-label">Start here</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/">Welcome</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/connections/">Connections</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Chatting</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/screen/">The screen</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/composer/" aria-current="page">Composer and commands</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/transcript/">Transcript</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/swipes/">Swiping</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/chats/">Managing chats</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/keys/">Keyboard reference</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Participants and prompts</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/settings/">Settings and presets</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/library/">Library</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/lore/">Lore books</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/prompt/">Prompt building</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/macros/">Macros</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Models</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/samplers/">Samplers</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/context/">Context and budget</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Reference</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/import-export/">Import and export</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/files/">Files and logs</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/troubleshooting/">Troubleshooting</a></li>
+</ul>
+</div>
+</aside>
+
+<main id="content">
+<div class="crumb">
+<span class="crumb-section"><span class="num">§ 02</span><span class="grp">Chatting</span></span>
+<span class="crumb-rule"></span>
+<span class="crumb-links"><a href="https://ashysoft.github.io/ashyo/screen/"><span aria-hidden="true">← </span>The screen</a><a href="https://ashysoft.github.io/ashyo/transcript/">Transcript<span aria-hidden="true"> →</span></a>
+</span>
+</div>
+<article class="content">
+<h1>Composer and commands</h1>
+<p class="lead">The composer is the line (or lines) you type into, a shaded band sitting right on the status bar near the bottom of the screen. It is a small text editor with undo, selection and word movement, it remembers what you have sent in each chat, and it is where you type slash commands such as <code>/new</code> or <code>/rename</code>. This page covers typing, sending, history and every command.</p>
+<h2 id="editing"><a class="zola-anchor" href="#editing" aria-label="Anchor link for: editing">Typing and editing</a></h2>
+<p>The composer is a band of the scheme's <a href="https://ashysoft.github.io/ashyo/screen/#themes">shadow color</a> with a blank row above it. The band reaches one column past the transcript's text on each side, so your text starts in the same column as the transcript's and wraps at the same width, and the cursor at the end of a full row sits in the band's right-hand column. On a wide window it lines up with the centered <a href="https://ashysoft.github.io/ashyo/screen/#reading-format">page</a>, and on a narrow one it sits two columns in from each edge of the window. The band has a shaded row above your text and another below it.</p>
+<p>Typing inserts at the cursor, and replaces the selection if there is one. While the composer has focus, the cursor is a steady underline in the text's color under the character after it, or under the blank column past the end of a row. Every text field in Ashyo draws its cursor the same way. The composer grows a row at a time as you write, up to 12 rows of text or a quarter of the window's rows, whichever is fewer, then scrolls to keep the cursor row in view.</p>
+<table><thead><tr><th>Key</th><th>Does</th></tr></thead><tbody>
+<tr><td><kbd>Shift+Enter</kbd>, <kbd>Alt+Enter</kbd> or <kbd>Ctrl+J</kbd></td><td>Insert a newline. Plain <kbd>Enter</kbd> sends. <kbd>Alt+Enter</kbd> is what a terminal set up by Claude Code sends for <kbd>Shift+Enter</kbd>, an Escape before the Return, and it passes through tmux. <kbd>Ctrl+J</kbd> is for a terminal that cannot report <kbd>Shift+Enter</kbd> at all. <kbd>Enter</kbd> with any other modifier held does nothing.</td></tr>
+<tr><td><kbd>Backspace</kbd></td><td>Delete the character before the cursor.</td></tr>
+<tr><td><kbd>Alt+Backspace</kbd></td><td>Delete the word before the cursor, back to the space before it, so a path such as <code>/lore/books</code> goes whole. <kbd>Ctrl+Backspace</kbd> does nothing.</td></tr>
+<tr><td><kbd>Delete</kbd></td><td>Delete the character after the cursor.</td></tr>
+<tr><td><kbd>Ctrl+Delete</kbd> or <kbd>Alt+Delete</kbd></td><td>Delete the word after the cursor.</td></tr>
+<tr><td><kbd>←</kbd> / <kbd>→</kbd></td><td>Move by one character.</td></tr>
+<tr><td><kbd>Ctrl+←</kbd> / <kbd>Ctrl+→</kbd> or <kbd>Alt+←</kbd> / <kbd>Alt+→</kbd></td><td>Move by one word.</td></tr>
+<tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>Move by one wrapped row, keeping the column. On the first or last row they go to the start or end of the text. On an empty composer they recall <a href="https://ashysoft.github.io/ashyo/composer/#history">history</a> instead.</td></tr>
+<tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>Go to the start or end of the row the cursor is on, as it wraps on screen. On a row broken inside a word too long for it, such as a long web address, <kbd>End</kbd> puts the cursor after the row's last character, in the band's right-hand column, and the cursor stays on that row.</td></tr>
+<tr><td><kbd>Shift</kbd> with any movement key</td><td>Extend the selection, which is drawn as a tinted background.</td></tr>
+<tr><td><kbd>Ctrl+A</kbd></td><td>Select everything.</td></tr>
+<tr><td><kbd>Ctrl+C</kbd></td><td>Copy the selection.</td></tr>
+<tr><td><kbd>Ctrl+X</kbd></td><td>Cut the selection.</td></tr>
+<tr><td><kbd>Ctrl+V</kbd></td><td>Paste from the system clipboard. See <a href="https://ashysoft.github.io/ashyo/screen/#clipboard">Copy and paste</a> for what this needs.</td></tr>
+<tr><td><kbd>Ctrl+Z</kbd></td><td>Undo.</td></tr>
+<tr><td><kbd>Ctrl+R</kbd></td><td>Redo.</td></tr>
+</tbody></table>
+<p>Undo has no step limit. Edits of the same kind merge into one step, so typing a word undoes as a word, and the space after a word joins that word's step; moving the cursor or selecting ends the merge, so typing over a selection is a step of its own. Sending, running a command or switching chats empties the composer and its undo history.</p>
+<p>A click places the cursor and a drag selects. The mouse wheel scrolls the composer and drags the cursor along. After you type a slash command and a space, a muted hint shows the argument the command expects, right after the cursor. A field that holds a secret, such as an API key, draws every character as a <code>•</code>.</p>
+<p>What you have typed is saved with the chat after a second's pause, so a half-written message survives leaving the chat or quitting; see <a href="https://ashysoft.github.io/ashyo/chats/#drafts">Drafts</a>.</p>
+<h2 id="sending"><a class="zola-anchor" href="#sending" aria-label="Anchor link for: sending">Sending</a></h2>
+<p>Press <kbd>Enter</kbd> to send. The composer empties, the completion dock closes, and your message appears in the transcript with the reply streaming in under it. While a reply is generating, <kbd>Enter</kbd> does nothing and your text stays put. While a long chat is still loading, sending is refused with "The chat is still loading."</p>
+<ul>
+<li><kbd>Enter</kbd> on an <strong>empty</strong> composer asks for a reply without adding a message of your own. This is how you get the model to speak again, or to go first.</li>
+<li><kbd>←</kbd> and <kbd>→</kbd> on an empty composer, while nothing is generating, swipe the last reply; <kbd>→</kbd> past the turn's last message generates a new message for the turn. See <a href="https://ashysoft.github.io/ashyo/swipes/#swipes">Swiping</a>.</li>
+<li><kbd>Ctrl+Q</kbd> while a reply is generating stops it. The text that arrived so far is kept; see <a href="https://ashysoft.github.io/ashyo/transcript/#streaming">Streaming</a>.</li>
+<li>With no chat open, sending is refused with "no chat is open; press ctrl+s to pick a chat" and your text stays in the composer. While a chat is still opening you see "the chat is still opening".</li>
+</ul>
+<p>Refusals, such as a mistyped command, an unknown command or a message number out of range, show in red on the <a href="https://ashysoft.github.io/ashyo/screen/#notice-line">notice line</a> just above the composer, where every failure and notice lands while no <a href="https://ashysoft.github.io/ashyo/screen/#boxes">box</a> is open. The report stays until you press any key or paste, until a newer report replaces it, or until another chat is shown, and the key that clears it still does its own job. A message or command that is refused or fails keeps its text in the composer, so you can correct it and press <kbd>Enter</kbd> again.</p>
+<div class="callout">
+<span class="label">Tip</span>
+<p>Sending plain text is one of two ways to generate. The other is swiping. What each one sends to the model is described in <a href="https://ashysoft.github.io/ashyo/prompt/#generation">Prompt building</a>.</p>
+</div>
+<h2 id="history"><a class="zola-anchor" href="#history" aria-label="Anchor link for: history">Input history</a></h2>
+<p>Each chat remembers what you send while it is shown: every message that goes out to the model and every command that runs. It keeps them in its chat file across sessions (see <a href="https://ashysoft.github.io/ashyo/files/#history">Files and logs</a>). A message or command that is refused or fails is not remembered, and neither is a message typed while a reply is generating or one you cancel in the <a href="https://ashysoft.github.io/ashyo/context/#inspector">prompt inspector</a>. <code>/close</code> and <code>/quit</code> are never remembered, since they close the chat. Switching chats switches histories, and what you send with no chat shown is not remembered at all. Blank input is skipped, a repeat moves to the front, and each chat holds its most recent 1,000 entries.</p>
+<p>With an empty composer, <kbd>↑</kbd> brings back the chat's previous entry and <kbd>↓</kbd> the next; <kbd>↓</kbd> past the newest empties the composer again. While a recalled entry is shown you can keep stepping, and the moment you edit it the arrows go back to moving the cursor.</p>
+<p>To put a message aside without sending it, press <kbd>Esc</kbd> twice within 300 ms while the composer has focus. The text goes into the chat's input history as if you had sent it and the composer empties, as one undo step, so <kbd>Ctrl+Z</kbd> brings it straight back and <kbd>↑</kbd> recalls it later. A single <kbd>Esc</kbd> does nothing here, any other key or a paste between the two presses cancels the pair, and while the completion dock is open <kbd>Esc</kbd> closes the dock and does not count as a press.</p>
+<h2 id="completion"><a class="zola-anchor" href="#completion" aria-label="Anchor link for: completion">Command completion</a></h2>
+<p>Type <code>/</code> as the first character and the <strong>completion dock</strong> opens right above the composer, in the composer's shadow color, with every command in alphabetical order, each with a one-line description and, where the dock is wide enough, a muted hint on the right. Command names line up with your text. Keep typing and the list narrows to the commands that match. The first match is the top row and starts highlighted, so <kbd>↓</kbd> moves toward the composer. The highlighted row is filled with the accent color from one edge of the shadow to the other.</p>
+<dl>
+<dt><kbd>↑</kbd> / <kbd>↓</kbd></dt>
+<dd>Move the highlight.</dd>
+<dt><kbd>PageUp</kbd> / <kbd>PageDown</kbd></dt>
+<dd>Scroll the list.</dd>
+<dt><kbd>Tab</kbd></dt>
+<dd>Accept the highlighted command, adding a space after it when it takes an argument.</dd>
+<dt><kbd>Enter</kbd></dt>
+<dd>Accept and run it at once.</dd>
+<dt><kbd>Esc</kbd></dt>
+<dd>Close the dock and keep what you typed.</dd>
+</dl>
+<p>The dock is rebuilt after every edit and closes when your text runs to more than one line or a space follows the command name. It opens over the bottom of the transcript and leaves the composer where it is, so none of the transcript's text moves; see <a href="https://ashysoft.github.io/ashyo/screen/#layout">Layout</a>.</p>
+<h2 id="model-dock"><a class="zola-anchor" href="#model-dock" aria-label="Anchor link for: model-dock">Model dialog</a></h2>
+<p>Press <kbd>Alt+M</kbd> on an empty composer, or run <code>/model</code>, to switch models without leaving the chat. A <a href="https://ashysoft.github.io/ashyo/screen/#boxes">box</a> titled <strong>Models</strong> opens, the same size as the <a href="https://ashysoft.github.io/ashyo/chats/#picker">chat picker</a>, and reads "Loading models…" while it asks the chat's connection for its list. Then it shows one row per model, opening with the model the chat uses now highlighted and marked with a <code>•</code>. Each row holds the model's name on the left and its context size as "N context" at the right edge.</p>
+<p>With <a href="https://ashysoft.github.io/ashyo/connections/#openrouter">OpenRouter</a>, a price sits left of the context: the cost in dollars per million input tokens and per million output tokens, such as "$3/$15 per M", or "free" for a model that costs nothing. A router, which picks a model for each request, shows no price. When the box is too narrow for both, the context gives way and the price takes the right edge.</p>
+<p>Type to search, even while the list is still loading. A search line appears at the top of the box and the list narrows to the models whose name or id holds your text, in any case. "No matches for "x"." or "No models." tell you when nothing fits. The dialog lists every model the server sends and only those. To use a model an OpenAI-compatible server does not list, type its id on the <strong>Model</strong> row in Settings, as <a href="https://ashysoft.github.io/ashyo/connections/#model">Choosing a model</a> describes.</p>
+<dl>
+<dt><kbd>↑</kbd> / <kbd>↓</kbd></dt>
+<dd>Move the highlight. A click on a model moves it there too.</dd>
+<dt><kbd>PageUp</kbd> / <kbd>PageDown</kbd></dt>
+<dd>Scroll the list. The mouse wheel scrolls it too.</dd>
+<dt><kbd>Enter</kbd></dt>
+<dd>Set the highlighted model for this chat and close the dialog.</dd>
+<dt><kbd>Esc</kbd></dt>
+<dd>Clear the search, or close the dialog when the search is empty, leaving the model as it was.</dd>
+</dl>
+<p>If the list cannot be fetched, the dialog closes and the failure is reported on the <a href="https://ashysoft.github.io/ashyo/screen/#notice-line">notice line</a>.</p>
+<h2 id="commands"><a class="zola-anchor" href="#commands" aria-label="Anchor link for: commands">Slash commands</a></h2>
+<p>A command is a line starting with <code>/</code>. Commands that act on a chat need one open. A command that is waiting for the chat to become free, such as <code>/delete</code> during a generation, keeps its text in the composer until it can run. Angle brackets mark an argument; square brackets mark an optional one.</p>
+<table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>/model</code></td><td>Opens the <a href="https://ashysoft.github.io/ashyo/composer/#model-dock">model dialog</a>, the same as <kbd>Alt+M</kbd> on an empty composer. Anything typed after it is refused with "usage: /model".</td></tr>
+<tr><td><code>/rename &lt;title&gt;</code></td><td>Renames the chat. See <a href="https://ashysoft.github.io/ashyo/chats/#naming">Naming chats</a>.</td></tr>
+<tr><td><code>/new</code></td><td>Starts a new chat with your default settings and shows it, leaving the current one open in the background. See <a href="https://ashysoft.github.io/ashyo/chats/#open-chats">Open chats</a>.</td></tr>
+<tr><td><code>/fork [&lt;n&gt;]</code></td><td>Copies this chat into a new one and shows it, or with a number copies it only through that message. An argument other than the number of one of the chat's messages is refused with "usage: /fork [&lt;n&gt;]". See <a href="https://ashysoft.github.io/ashyo/chats/#forking">Forking a chat</a>. Waits while busy.</td></tr>
+<tr><td><code>/chat</code></td><td>Opens the chat picker, the same as <kbd>Ctrl+S</kbd>.</td></tr>
+<tr><td><code>/close</code></td><td>Closes this chat and shows the next open one, or the picker. Refused while a reply is streaming.</td></tr>
+<tr><td><code>/delete &lt;n,n-m&gt;</code></td><td>Deletes messages by <a href="https://ashysoft.github.io/ashyo/composer/#message-numbers">number</a>. Waits while the chat is busy.</td></tr>
+<tr><td><code>/move &lt;n,n-m&gt; &lt;position&gt;</code></td><td>Moves messages by number so the first lands at the position and the rest follow it in their order. A position that would carry the last of them past the end of the chat is refused with "usage: /move &lt;n,n-m&gt; &lt;position&gt;". See <a href="https://ashysoft.github.io/ashyo/transcript/#moving">Moving messages</a>. Waits while busy.</td></tr>
+<tr><td><code>/hide &lt;n,n-m&gt;</code></td><td>Hides messages by number. A hidden message stays in the transcript, labeled "hidden" and keeping its number, but is left out of the prompt. Waits while busy.</td></tr>
+<tr><td><code>/unhide &lt;n,n-m&gt;</code></td><td>Unhides messages by number, putting them back in the prompt. Waits while busy.</td></tr>
+<tr><td><code>/send [from=player|narrator|system] &lt;text&gt;</code></td><td>Adds a message without asking for a reply: from you as the Player by default or with <code>from=player</code>, from the Narrator with <code>from=narrator</code>, or a system message with <code>from=system</code>. <code>from=</code> counts only as the first word after <code>/send</code>, and a space or a new line may follow it. The value must be one of the three exactly, in lowercase; anything else, a bare <code>from=</code> included, is refused with "usage: /send [from=player|narrator|system] &lt;text&gt;" and adds nothing. To send text that itself starts with <code>from=</code>, write <code>/send from=player from=…</code>. A message added with <code>from=narrator</code> cannot be <a href="https://ashysoft.github.io/ashyo/swipes/#swipes">swiped</a>. Waits while busy.</td></tr>
+<tr><td><code>/inspect</code></td><td>Turns the <a href="https://ashysoft.github.io/ashyo/context/#inspector">prompt inspector</a> on or off for this chat. In the completion dock its description reads "Inspector: on" or "Inspector: off" to show the current state.</td></tr>
+<tr><td><code>/settings</code></td><td>Opens <a href="https://ashysoft.github.io/ashyo/settings/">Settings</a>.</td></tr>
+<tr><td><code>/library</code></td><td>Opens the <a href="https://ashysoft.github.io/ashyo/library/">Library</a>.</td></tr>
+<tr><td><code>/log</code></td><td>Opens the <a href="https://ashysoft.github.io/ashyo/files/#log-viewer">log viewer</a>.</td></tr>
+<tr><td><code>/quit</code></td><td>Saves every chat and exits. While a reply is generating or a message edit is open it asks first; see <a href="https://ashysoft.github.io/ashyo/screen/#notice-line">the quit question</a>.</td></tr>
+</tbody></table>
+<p>A command that takes no argument refuses one, a command that takes text refuses an empty one, and anything else starting with <code>/</code> is refused as unknown.</p>
+<h2 id="message-numbers"><a class="zola-anchor" href="#message-numbers" aria-label="Anchor link for: message-numbers">Message numbers</a></h2>
+<p>With <strong>Show message indices</strong> on (the default), every message header shows its number after the speaker's name, counting the chat's messages from 1. <code>/delete</code>, <code>/hide</code>, <code>/unhide</code> and <code>/move</code> take these numbers, and <code>/fork</code> takes a single one. A list may hold single numbers and ranges separated by commas, and a range may run backwards, so <code>3,7-9,12-10</code> means messages 3, 7, 8, 9, 10, 11 and 12. Duplicates are merged. A number in a list past the end is refused with "no message #N; the chat has K messages". While a long chat is still loading, the numbers already account for the messages not loaded yet.</p>
+<h2 id="focus"><a class="zola-anchor" href="#focus" aria-label="Anchor link for: focus">Focus and global keys</a></h2>
+<p>Keys always go to the part of the screen that has focus: the composer or the transcript. <kbd>Ctrl+↑</kbd> moves focus up into the transcript and <kbd>Ctrl+↓</kbd> back down to the composer; a click does the same. Leaving the transcript clears its mark, and entering it with <kbd>Ctrl+↑</kbd> marks the last message. Leaving the composer closes the completion dock. A few keys work the same from either place:</p>
+<dl>
+<dt><kbd>Ctrl+Q</kbd></dt>
+<dd>Stops the shown chat's reply while one is generating, from the composer, the transcript or its search. It does nothing while a box or the quit question is open.</dd>
+<dt><kbd>Ctrl+O</kbd></dt>
+<dd>Flips <strong>Verbose mode</strong>, which unfolds or folds every reply's <a href="https://ashysoft.github.io/ashyo/transcript/#reasoning">reasoning</a>, and saves it. It works from the composer, the transcript, its search and a delete question, and does nothing while a box or the quit question is open.</dd>
+<dt><kbd>Esc</kbd></dt>
+<dd>Does one thing in each place: in the transcript it clears the selected range, and in the composer, pressed twice within 300 ms, it puts the text aside in the <a href="https://ashysoft.github.io/ashyo/composer/#history">input history</a>. It leaves a selection in the composer alone, which clears when you move the cursor or type.</dd>
+<dt><kbd>Ctrl+S</kbd></dt>
+<dd>Opens the <a href="https://ashysoft.github.io/ashyo/chats/#picker">chat picker</a>.</dd>
+<dt><kbd>Alt+M</kbd></dt>
+<dd>Opens the <a href="https://ashysoft.github.io/ashyo/composer/#model-dock">model dialog</a> when the composer is empty.</dd>
+<dt><kbd>PageUp</kbd> / <kbd>PageDown</kbd></dt>
+<dd>Scroll the transcript by a screen, or extend a range selected in it by a screen. They never scroll the composer, which scrolls only to keep the cursor's row in view.</dd>
+<dt><kbd>Ctrl+Home</kbd> / <kbd>Ctrl+End</kbd></dt>
+<dd>From the composer, jump the transcript to its top or bottom. In the transcript and in a message you are editing they do nothing.</dd>
+</dl>
+<p>While any chat is being saved, or the window is too small, every key is ignored. Keybindings cannot be changed, and there is no key help inside the app, so the <a href="https://ashysoft.github.io/ashyo/keys/">Keyboard reference</a> lists them all.</p>
+
+</article>
+<nav class="pager"><a class="prev" href="https://ashysoft.github.io/ashyo/screen/"><span class="dir">Previous</span><span class="t">The screen</span></a><a class="next" href="https://ashysoft.github.io/ashyo/transcript/"><span class="dir">Next</span><span class="t">Transcript</span></a>
+</nav>
+</main>
+</div>
+<footer class="site-footer">
+<span>Ashyo documentation</span>
+<span>Plain HTML and CSS. No scripts.</span>
+</footer>
+</body>
+</html>

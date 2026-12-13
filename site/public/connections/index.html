@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connections · Ashyo</title>
+<meta name="description" content="Ashyo does not run a model itself. It talks to one: a server on your own machine or a hosted API. A connection is the handful of settings that say which service that is, how to reach it, who you are to it and which model to ask for. This page walks through setting one up and then explains each provider in turn.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1 15 8 8 15 1 8z' fill='%2344A5FF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://ashysoft.github.io/ashyo/site.css?h=c41ad76be16a98ed245a">
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="https://ashysoft.github.io/ashyo/"><span class="mark" aria-hidden="true">◆</span><span class="name">ashyo</span></a>
+<nav class="site-nav">
+<a href="https://ashysoft.github.io/ashyo/">Docs</a>
+<a href="https://github.com/AshySoft/ashyo">GitHub <span aria-hidden="true">↗</span></a>
+</nav>
+</header>
+<div class="page">
+<aside class="sidebar">
+<div class="sidebar-label">Documentation</div>
+<div class="group">
+<div class="group-label">Start here</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/">Welcome</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/connections/" aria-current="page">Connections</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Chatting</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/screen/">The screen</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/composer/">Composer and commands</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/transcript/">Transcript</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/swipes/">Swiping</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/chats/">Managing chats</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/keys/">Keyboard reference</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Participants and prompts</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/settings/">Settings and presets</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/library/">Library</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/lore/">Lore books</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/prompt/">Prompt building</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/macros/">Macros</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Models</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/samplers/">Samplers</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/context/">Context and budget</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Reference</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/import-export/">Import and export</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/files/">Files and logs</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/troubleshooting/">Troubleshooting</a></li>
+</ul>
+</div>
+</aside>
+
+<main id="content">
+<div class="crumb">
+<span class="crumb-section"><span class="num">§ 01</span><span class="grp">Start here</span></span>
+<span class="crumb-rule"></span>
+<span class="crumb-links"><a href="https://ashysoft.github.io/ashyo/"><span aria-hidden="true">← </span>Welcome</a><a href="https://ashysoft.github.io/ashyo/screen/">The screen<span aria-hidden="true"> →</span></a>
+</span>
+</div>
+<article class="content">
+<h1>Connections</h1>
+<p class="lead">Ashyo does not run a model itself. It talks to one: a server on your own machine or a hosted API. A connection is the handful of settings that say which service that is, how to reach it, who you are to it and which model to ask for. This page walks through setting one up and then explains each provider in turn.</p>
+<h2 id="how-it-works"><a class="zola-anchor" href="#how-it-works" aria-label="Anchor link for: how-it-works">How a connection is set up</a></h2>
+<p>Everything about a connection lives on the <strong>Connection</strong> tab of Settings (<code>/settings</code>). The tab shows only the rows the chosen provider actually uses, plus the few every provider shares, so it changes shape when you switch providers. From top to bottom you will find:</p>
+<ul>
+<li><strong>Preset.</strong> A saved connection to start from, listed as "name · provider · protocol", or <strong>None</strong>. It reads "No saved presets." until you save one. See <a href="https://ashysoft.github.io/ashyo/connections/#presets">Presets</a>.</li>
+<li><strong>Provider</strong> and <strong>Protocol</strong>, under <strong>Route</strong>. Which service you are talking to (it reads "No provider selected" until you choose) and whether you talk to it with <strong>Chat Completions</strong> or <strong>Text Completions</strong>. The protocol list only offers what the provider supports.</li>
+<li><strong>Address</strong>, <strong>Port</strong> and <strong>Base URL</strong>, under <strong>Endpoint</strong>. Local servers take an address and a port (1–65535). The OpenAI-compatible provider takes a base URL instead, which must start with http or https and name a host. Hosted services show none of these.</li>
+<li><strong>Account</strong> and a credential row, under <strong>Authentication</strong>. Which of your saved accounts to use, then the <strong>API key</strong> it holds. Every provider shows this section, and only OpenRouter refuses to send without a key. See <a href="https://ashysoft.github.io/ashyo/connections/#accounts">Accounts and credentials</a>.</li>
+<li><strong>Model.</strong> A searchable list of what the service offers. See <a href="https://ashysoft.github.io/ashyo/connections/#model">Choosing a model</a>.</li>
+<li><strong>Extra request fields.</strong> A JSON object merged into every request, for servers that take options Ashyo has no row for. Only llama.cpp and OpenAI-compatible servers show it.</li>
+<li><strong>Model providers</strong>, <strong>Model quantizations</strong> and <strong>Allow fallback providers</strong>, under <strong>Routing</strong>. OpenRouter only. See <a href="https://ashysoft.github.io/ashyo/connections/#openrouter">OpenRouter</a>.</li>
+<li><strong>Context size</strong> and <strong>Auto-update on connect</strong>. How many tokens the model can read at once. See <a href="https://ashysoft.github.io/ashyo/connections/#context-size">Context size</a>.</li>
+<li><strong>Connection</strong>, under <strong>Test</strong>. Press <kbd>Enter</kbd> on it to try the connection. See <a href="https://ashysoft.github.io/ashyo/connections/#test">Testing the connection</a>.</li>
+</ul>
+<p>With a chat open, the tab edits that chat's connection and the header counts your unsaved changes ("No unsaved changes." or "3 unsaved changes."). With no chat open it edits the defaults every new chat starts from. A row you changed away from its preset is marked with "∗ " and offers a <strong>Reset</strong> action. The whole mechanism is explained in <a href="https://ashysoft.github.io/ashyo/settings/#how-settings-work">Settings and presets</a>.</p>
+<h2 id="providers"><a class="zola-anchor" href="#providers" aria-label="Anchor link for: providers">The four providers</a></h2>
+<table><thead><tr><th>Provider</th><th>What it is</th><th>Protocols</th><th>Needs</th></tr></thead><tbody>
+<tr><td><strong>KoboldCPP</strong> (default)</td><td>A model server you run yourself</td><td>Text Completions</td><td>Address and port</td></tr>
+<tr><td><strong>llama.cpp</strong></td><td>The llama.cpp server you run yourself</td><td>Text Completions</td><td>Address and port</td></tr>
+<tr><td><strong>OpenAI-compatible</strong></td><td>Any server speaking the OpenAI API, local or hosted</td><td>Chat and Text Completions</td><td>Base URL, often an API key</td></tr>
+<tr><td><strong>OpenRouter</strong></td><td>A hosted gateway to many models</td><td>Chat Completions</td><td>An API key</td></tr>
+</tbody></table>
+<p>The providers are built in. You cannot add your own, but the OpenAI-compatible provider covers most servers that are not on the list.</p>
+<h2 id="protocols"><a class="zola-anchor" href="#protocols" aria-label="Anchor link for: protocols">Chat Completions and Text Completions</a></h2>
+<p>There are two ways to hand a model a conversation, and the protocol row picks which one Ashyo uses.</p>
+<p>With <strong>Chat Completions</strong>, Ashyo sends a list of messages, each tagged as system, user or assistant, and the server wraps them in the model's own format. It is the simpler choice and the only one hosted services offer. How Ashyo arranges the list is described under <a href="https://ashysoft.github.io/ashyo/prompt/#chat-completions">Prompt building</a>.</p>
+<p>With <strong>Text Completions</strong>, Ashyo builds the entire prompt as one piece of text and the server continues it. You control the wrapping yourself through an <a href="https://ashysoft.github.io/ashyo/prompt/#instruct-template">instruct template</a>, which is why this protocol has a far longer list of <a href="https://ashysoft.github.io/ashyo/samplers/#text-completions">samplers</a>. Both local servers speak it.</p>
+<div class="callout">
+<span class="label">Tip</span>
+<p>Samplers belong to a protocol, not a provider. Switching between Chat and Text Completions switches which sampler preset applies, and the <strong>Samplers</strong> tab only appears once a protocol is set.</p>
+</div>
+<h2 id="koboldcpp"><a class="zola-anchor" href="#koboldcpp" aria-label="Anchor link for: koboldcpp">KoboldCPP</a></h2>
+<p>The default provider. KoboldCPP serves one model at a time from your own machine, so the connection is just an <strong>Address</strong> and <strong>Port</strong>, defaulting to 127.0.0.1 and 5001, with no encryption. There is no model row: Ashyo asks the server what it has loaded and stamps that name on every reply.</p>
+<p>KoboldCPP is also the provider Ashyo knows best. The server reports its true maximum context length, so <a href="https://ashysoft.github.io/ashyo/connections/#context-size">context size</a> fills itself in, and it counts tokens exactly, so prompt estimates carry no safety margin. Every text-completions sampler is sent under the name KoboldCPP expects, and stopping a reply tells the server to abort generation rather than just closing the connection.</p>
+<h2 id="llamacpp"><a class="zola-anchor" href="#llamacpp" aria-label="Anchor link for: llamacpp">llama.cpp</a></h2>
+<p>The llama.cpp server, reached by <strong>Address</strong> and <strong>Port</strong> with defaults of 127.0.0.1 and 8080. It speaks Text Completions through its OpenAI-style endpoint, so it shares most of its behavior with the <a href="https://ashysoft.github.io/ashyo/connections/#openai-compatible">OpenAI-compatible</a> provider, including the sampler translation described under <a href="https://ashysoft.github.io/ashyo/samplers/#sent">What gets sent</a>.</p>
+<p>The <strong>Model</strong> list shows a "Loaded model" entry above whatever the server lists. You can leave the row empty: the reply is then stamped with the first model the server names. The context size is read from the server's own settings, and tokens are counted exactly, so there is no estimate margin here either. <strong>Extra request fields</strong> let you pass server options Ashyo has no row for.</p>
+<h2 id="openai-compatible"><a class="zola-anchor" href="#openai-compatible" aria-label="Anchor link for: openai-compatible">OpenAI-compatible</a></h2>
+<p>For any server that speaks the OpenAI API, from a local program to a hosted service. There is no default address: you give a <strong>Base URL</strong> such as <code>http://127.0.0.1:1234/v1</code>, and it must start with http or https and name a host. The provider offers both protocols, lists models from the server, and shows an <strong>Extra request fields</strong> row.</p>
+<ul>
+<li><strong>Model.</strong> Pick one from the server's list, or type any name; the list offers your text as "Use &lt;text&gt;". The model is only included in requests when you set one, since many local servers ignore it.</li>
+<li><strong>Extra request fields.</strong> A JSON object merged into every request last, so a key you set here overrides what Ashyo would have generated. Setting a key to <code>null</code> removes it from the request entirely.</li>
+<li><strong>API key.</strong> Many servers need none. If yours does, add an account and paste the key; it goes out as a bearer token.</li>
+</ul>
+<p>Because a generic server cannot be asked how it tokenizes, Ashyo estimates prompt sizes itself and keeps a 500-token margin in reserve, see <a href="https://ashysoft.github.io/ashyo/context/#estimation">Token estimation</a>. When the server reports that the prompt was too long, Ashyo trims and resends once. Error messages come from the server as it phrases them.</p>
+<h2 id="openrouter"><a class="zola-anchor" href="#openrouter" aria-label="Anchor link for: openrouter">OpenRouter</a></h2>
+<p>A hosted gateway that routes one request to many underlying model hosts. It is Chat Completions only, always over an encrypted connection, and it is the one provider that insists on a key: a send without one fails with "API key is required." Create a key on the OpenRouter site, then save it under an <a href="https://ashysoft.github.io/ashyo/connections/#accounts">account</a>.</p>
+<ul>
+<li><strong>Model.</strong> OpenRouter's full catalog with display names, prices and context lengths. OpenRouter's aliases, whose ids start with <code>~</code> such as <code>~z-ai/glm-latest</code>, are listed as well as the models they point at, and an alias that points at no model is left out. A price reads as dollars per million input tokens and per million output tokens, such as "$3/$15 per M" left of the context, or "free" for a free model; a router such as Auto Router shows none, since its cost depends on the model it picks. In a list too narrow for both, such as the <strong>Model</strong> row in an 80-column window, the context is left out and the price takes its place.</li>
+<li><strong>Model providers.</strong> The hosts OpenRouter tries first, in the order listed, one per line, picked from the live list as "name · id". Each entry gets a "Remove &lt;id&gt;" action. Empty means "Any provider", and OpenRouter picks the host.</li>
+<li><strong>Model quantizations.</strong> A multi-select of the quantizations you accept: int4, int8, fp4, mxfp4, nvfp4, fp6, fp8, mxfp8, fp16, bf16, fp32 and unknown.</li>
+<li><strong>Allow fallback providers.</strong> On by default. When none of your listed hosts can serve the request, OpenRouter goes on to its other hosts. Turned off, the request stays with your listed hosts, and with none listed it goes only to the host OpenRouter would try first.</li>
+</ul>
+<p>The chat-completions <strong>Reasoning effort</strong> sampler is passed through, and setting it to "none" turns reasoning off for the request. OpenRouter's own context-compression plugin is switched off on every request so Ashyo stays in charge of what the model reads. If OpenRouter rejects a request for a real model, Ashyo treats that as a context overflow and replans once.</p>
+<h2 id="accounts"><a class="zola-anchor" href="#accounts" aria-label="Anchor link for: accounts">Accounts and credentials</a></h2>
+<p>Credentials are kept apart from settings in <code>auth.json</code>, grouped by provider as named accounts. A connection preset or a chat names an account; the account holds the key. That way a preset you export never carries a secret, and several presets can share one key.</p>
+<p>The <strong>Account</strong> row opens a list of the provider's accounts plus <strong>None</strong> and <strong>Add account…</strong>. Account names can be anything non-blank and unique; extra spaces are collapsed. An existing account row offers <strong>Rename account</strong> and <strong>Delete account</strong>, the latter warning that "Presets and chats using this account will have none." Renaming or deleting carries through to every preset, the defaults and every open chat. A chat that is not open is left naming the old account and opens with none. With no account chosen the credential row reads <strong>None</strong> with the note "No account is chosen; choose or add one to hold a credential."</p>
+<h3 id="api-keys"><a class="zola-anchor" href="#api-keys" aria-label="Anchor link for: api-keys">API keys</a></h3>
+<p>Whatever the provider, the credential row is <strong>API key</strong>, reading "Saved key" or "No key". Press <kbd>Enter</kbd> and paste the key; it is typed hidden and saved straight to the account. A blank key removes it, as the row's note says. Removing the last account of a provider removes that provider's section from the file. The file holding your keys must be readable by you alone; Ashyo refuses to read it otherwise, and says so when it needs the keys, see <a href="https://ashysoft.github.io/ashyo/files/#auth">auth.json</a>.</p>
+<h2 id="model"><a class="zola-anchor" href="#model" aria-label="Anchor link for: model">Choosing a model</a></h2>
+<p>The <strong>Model</strong> row opens a list fetched from the service. Type to filter it by id or name, press <kbd>Esc</kbd> to clear the filter, and <kbd>Enter</kbd> to choose. The list opens on the current model and reads "Loading models…" while it fetches and "No models." when the service has none. If fetching fails, the reason shows in the <a href="https://ashysoft.github.io/ashyo/screen/#boxes">footer</a> of the box you are editing in, right above the keys; for an OpenAI-compatible server, where you can type a model instead, it shows as a note in the list and the list stays open. For providers that accept any name, your typed text is offered as "Use &lt;text&gt;".</p>
+<p>You can also switch a chat's model without opening Settings: press <kbd>Alt+M</kbd> on an empty composer or type <code>/model</code> to open the <a href="https://ashysoft.github.io/ashyo/composer/#model-dock">model dialog</a>. It offers only the models the service lists, and a failed fetch closes it with the reason on the notice line, so a model an OpenAI-compatible server does not list is set by typing its id on the <strong>Model</strong> row.</p>
+<h2 id="context-size"><a class="zola-anchor" href="#context-size" aria-label="Anchor link for: context-size">Context size</a></h2>
+<p>The context size is the number of tokens the model can read in one request, and it is the ceiling every prompt is planned against, see <a href="https://ashysoft.github.io/ashyo/context/#budget">Context and budget</a>. The row is unset by default. When it is unset, or when <strong>Auto-update on connect</strong> is on, Ashyo asks the provider for the model's maximum whenever a chat opens or a connection is tested, and saves the answer into the chat. Set the row by hand when you want a smaller window than the model allows, or when the provider cannot report one.</p>
+<p>If no size is known at all when you send, the send is refused: "The provider's context window is unknown and could not be retrieved. Test the connection or set a context size."</p>
+<h2 id="test"><a class="zola-anchor" href="#test" aria-label="Anchor link for: test">Testing the connection</a></h2>
+<p>At the bottom of the tab, under <strong>Test</strong>, the <strong>Connection</strong> row runs a test when you press <kbd>Enter</kbd> and shows how it went. The test first checks that credentials are in place, then sends "Reply with OK." asking for a single token, and finally refreshes what Ashyo knows about the service, including the context size. The row reads "Connecting" while it runs, then "Connected" in green or "Disconnected — " followed by the reason. Until you test it reads "Not tested", and a change on the Connection, Samplers, Prompt or Lore tab brings that back. Such a change also cancels a running test, unless it is to <strong>Context size</strong>, which the test itself may fill in.</p>
+<p>Every request tries the server afresh and fails with a plain reason when it cannot get through: "Connection refused.", "Cannot resolve host …", "Host unreachable.", or "… did not accept a connection within N seconds." when nothing answers in time. A reply and the connection test wait up to the connect timeout for the server to answer; every other request, such as a model list or a token count, waits 3 seconds. A server that connects but then sends nothing for the read timeout is cut off with "HTTP request timed out." What to do about each is in <a href="https://ashysoft.github.io/ashyo/troubleshooting/#connecting">Troubleshooting</a>.</p>
+<h2 id="network"><a class="zola-anchor" href="#network" aria-label="Anchor link for: network">Timeouts and proxies</a></h2>
+<p>Two limits are not on any screen but can be edited in the config file under <code>backend</code>: <code>connect_timeout</code>, how long a reply or the connection test waits for a server to accept a connection (30 seconds by default), and <code>read_timeout</code>, how long a request may go without sending anything (300 seconds). Raise the second for slow local models that think for minutes before the first token. See <a href="https://ashysoft.github.io/ashyo/files/#config-file">the config file</a>.</p>
+<p>Encrypted connections are used wherever the address says https. Ashyo always connects to the server directly: it ignores the proxy environment variables, so it cannot reach a model through a proxy.</p>
+<h2 id="presets"><a class="zola-anchor" href="#presets" aria-label="Anchor link for: presets">Connection presets</a></h2>
+<p>A connection you want to reuse is saved as a preset. With the tab filled in, press <kbd>Tab</kbd> on the <strong>Preset</strong> row for <strong>Save</strong> (into the selected preset), <strong>Save as</strong> (a new preset, named "Untitled" until you change it), <strong>Rename</strong> and <strong>Delete</strong>; the status bar confirms with "saved preset". Presets are also edited directly on the <a href="https://ashysoft.github.io/ashyo/library/#connection-presets">Library</a>'s <strong>Connection presets</strong> tab, where a preset shows its <strong>Route</strong> plus its provider's field groups with unset fields showing their defaults.</p>
+<p>A preset stores only the fields its provider uses, along with its name, provider, protocol, account and context settings. Changing a preset's provider clears its account. Choosing a preset or a provider in a chat clears that chat's connection overrides, and a chat's empty connection fields fall back to the provider's defaults. Renaming a preset follows through to every open chat using it; deleting one leaves those chats with no preset selected. A chat that is not open opens with no preset selected once its preset has been renamed or deleted. An exported preset leaves out its account, see <a href="https://ashysoft.github.io/ashyo/import-export/#ashyo-items">Ashyo item files</a>.</p>
+
+</article>
+<nav class="pager"><a class="prev" href="https://ashysoft.github.io/ashyo/"><span class="dir">Previous</span><span class="t">Welcome</span></a><a class="next" href="https://ashysoft.github.io/ashyo/screen/"><span class="dir">Next</span><span class="t">The screen</span></a>
+</nav>
+</main>
+</div>
+<footer class="site-footer">
+<span>Ashyo documentation</span>
+<span>Plain HTML and CSS. No scripts.</span>
+</footer>
+</body>
+</html>

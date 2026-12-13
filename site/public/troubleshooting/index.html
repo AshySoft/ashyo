@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troubleshooting · Ashyo</title>
+<meta name="description" content="When something goes wrong, Ashyo tells you in a sentence. It shows in red on the notice line above the composer, or in an open box's footer when it comes from something you did in that box, and a failure at startup is printed on the terminal before Ashyo exits. This page collects those sentences by the situation you are in, says what each one means, and what to do about it.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1 15 8 8 15 1 8z' fill='%2344A5FF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://ashysoft.github.io/ashyo/site.css?h=c41ad76be16a98ed245a">
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="https://ashysoft.github.io/ashyo/"><span class="mark" aria-hidden="true">◆</span><span class="name">ashyo</span></a>
+<nav class="site-nav">
+<a href="https://ashysoft.github.io/ashyo/">Docs</a>
+<a href="https://github.com/AshySoft/ashyo">GitHub <span aria-hidden="true">↗</span></a>
+</nav>
+</header>
+<div class="page">
+<aside class="sidebar">
+<div class="sidebar-label">Documentation</div>
+<div class="group">
+<div class="group-label">Start here</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/">Welcome</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/connections/">Connections</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Chatting</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/screen/">The screen</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/composer/">Composer and commands</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/transcript/">Transcript</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/swipes/">Swiping</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/chats/">Managing chats</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/keys/">Keyboard reference</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Participants and prompts</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/settings/">Settings and presets</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/library/">Library</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/lore/">Lore books</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/prompt/">Prompt building</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/macros/">Macros</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Models</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/samplers/">Samplers</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/context/">Context and budget</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Reference</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/import-export/">Import and export</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/files/">Files and logs</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/troubleshooting/" aria-current="page">Troubleshooting</a></li>
+</ul>
+</div>
+</aside>
+
+<main id="content">
+<div class="crumb">
+<span class="crumb-section"><span class="num">§ 05</span><span class="grp">Reference</span></span>
+<span class="crumb-rule"></span>
+<span class="crumb-links"><a href="https://ashysoft.github.io/ashyo/files/"><span aria-hidden="true">← </span>Files and logs</a>
+</span>
+</div>
+<article class="content">
+<h1>Troubleshooting</h1>
+<p class="lead">When something goes wrong, Ashyo tells you in a sentence. It shows in red on the <a href="https://ashysoft.github.io/ashyo/screen/#notice-line">notice line</a> above the composer, or in an open box's footer when it comes from something you did in that box, and a failure at startup is printed on the terminal before Ashyo exits. This page collects those sentences by the situation you are in, says what each one means, and what to do about it.</p>
+<h2 id="startup"><a class="zola-anchor" href="#startup" aria-label="Anchor link for: startup">Ashyo will not start</a></h2>
+<p>A problem before the screen opens prints one line to the terminal starting with "ashyo: " and exits with status 1. When several things went wrong in a row, the causes follow one another after "; caused by: ".</p>
+<table><thead><tr><th>Message</th><th>Meaning</th><th>What to do</th></tr></thead><tbody>
+<tr><td>"Another copy of Ashyo is already running."</td><td>Only one Ashyo may use the config and data folders at a time.</td><td>Switch to the copy that is open, or quit it. A copy that crashed releases the lock as soon as its process is gone.</td></tr>
+<tr><td>"ashyo: unknown option …"</td><td>The only option is <code>--version</code>; anything else is refused, <code>--help</code> included. Exits with status 2.</td><td>Start Ashyo with no arguments.</td></tr>
+<tr><td>"neither XDG_CONFIG_HOME nor HOME is set" or "neither XDG_DATA_HOME nor HOME is set"</td><td>Ashyo cannot work out where your files live.</td><td>Make sure <code>HOME</code> is set in the environment you launch from. A relative XDG path is ignored.</td></tr>
+<tr><td>"config file …: …", "config file is not valid JSON: …", "invalid value for config field at …", "missing required config key at …", "duplicate config name … at …", "duplicate lore entry uid … at …", "unknown config key at …"</td><td>The settings file could not be read. Each message names the JSON path of the problem.</td><td>Fix the file by hand at the path named, or move it aside to start from defaults. Ashyo never repairs or rewrites a file it cannot read. See <a href="https://ashysoft.github.io/ashyo/files/#config-file">the config file</a>.</td></tr>
+<tr><td>"…/auth.json: the credentials file must be a regular file, not a symlink" or "…: permissions NNNN expose credentials; require 0600"</td><td>Ashyo refuses credentials other people on the machine could read.</td><td>Run <code>chmod 600</code> on the file, or replace a symlink with the real file. See <a href="https://ashysoft.github.io/ashyo/files/#auth">auth.json</a>.</td></tr>
+<tr><td>"…/ashyo.log: …"</td><td>The log file could not be opened, and logging is not off.</td><td>Fix the folder's permissions or free disk space. With <strong>Log level</strong> set to off, Ashyo starts without the file.</td></tr>
+<tr><td>A red "Terminal too small" in the middle of the screen</td><td>The window is under 24 columns by 12 rows; input is held until it grows.</td><td>Enlarge the terminal or shrink its font.</td></tr>
+</tbody></table>
+<p>On the very first start there is no config file, so Settings opens on the <strong>Connection</strong> tab with "Set up a connection to start chatting." That is not an error; see <a href="https://ashysoft.github.io/ashyo/#first-run">First run</a>. Ashyo also quits gracefully and saves every chat on SIGHUP and SIGTERM, so closing the terminal window loses nothing.</p>
+<h2 id="connecting"><a class="zola-anchor" href="#connecting" aria-label="Anchor link for: connecting">Cannot reach the model</a></h2>
+<p>Connection trouble shows on the notice line when a send fails, and as "Disconnected — " and the reason on the <strong>Connection</strong> row of the Settings' <strong>Connection</strong> tab after a test. Where a message names an address, it is the host and port Ashyo tried.</p>
+<table><thead><tr><th>Message</th><th>Meaning</th><th>What to do</th></tr></thead><tbody>
+<tr><td>"Connection refused."</td><td>Something answered at the address, but nothing is listening on that port.</td><td>Start KoboldCPP or llama.cpp, or check the <strong>Port</strong>, then send again.</td></tr>
+<tr><td>"… did not accept a connection within N seconds"</td><td>No answer at all within the connect timeout.</td><td>Check the <strong>Address</strong> and any firewall. Raise <code>connect_timeout</code> in the config file for slow networks, see <a href="https://ashysoft.github.io/ashyo/connections/#network">Timeouts and proxies</a>.</td></tr>
+<tr><td>"Cannot resolve host …" or "Host unreachable."</td><td>The name does not resolve, or the network cannot route to it.</td><td>Check the spelling of the host and your network, then press <kbd>Enter</kbd> on the <strong>Connection</strong> row to test.</td></tr>
+<tr><td>"HTTP request timed out."</td><td>The server accepted the request but sent nothing for the whole read timeout.</td><td>A big local model may need longer before its first token: raise <code>read_timeout</code> in the config file.</td></tr>
+<tr><td>"Invalid URL …", "Not a valid URL.", "Base URL is required."</td><td>The OpenAI-compatible <strong>Base URL</strong> is missing or malformed.</td><td>Give a full address starting with http:// or https:// and naming a host.</td></tr>
+<tr><td>"Choose a connection provider first."</td><td>The chat has no provider, so there is nothing to send to.</td><td>Pick one under <strong>Route</strong> on the Connection tab.</td></tr>
+<tr><td>"API key is required."</td><td>OpenRouter needs a key and the chosen account holds none.</td><td>Add an account with your key, see <a href="https://ashysoft.github.io/ashyo/connections/#accounts">Accounts and credentials</a>.</td></tr>
+<tr><td>"… has no account named …"</td><td>The chat names an account that is missing or has been deleted.</td><td>Choose an account on the <strong>Account</strong> row.</td></tr>
+<tr><td>"Model listing failed.", "Model provider listing failed.", "Model detection failed.", "Context window detection failed.", "Token count failed.", "Abort failed."</td><td>A background request to the server failed; these appear on the notice line, or in the footer of the box that asked for it, and most are harmless.</td><td>Check the connection. A failed token count only means Ashyo estimates instead; a failed abort only means the server finishes a stopped reply on its own.</td></tr>
+<tr><td>"Model picker is not available for provider …"</td><td>KoboldCPP has no model list to show.</td><td>Nothing; it serves the model it loaded.</td></tr>
+<tr><td>"{provider} answered {status} with no readable error."</td><td>The server returned an HTTP error without a message Ashyo could show.</td><td>Look at the server's own log, and at the <a href="https://ashysoft.github.io/ashyo/files/#log-viewer">log viewer</a> for the status.</td></tr>
+</tbody></table>
+<h2 id="generating"><a class="zola-anchor" href="#generating" aria-label="Anchor link for: generating">A reply fails or will not start</a></h2>
+<p>While waiting, the streaming card says "Waiting for model… (Ns)" after 3 seconds, "Still waiting for first response… (Ns)" from 8 and "Provider is taking unusually long… (Ns)" from 30. That is patience, not failure; press <kbd>Ctrl+Q</kbd> if you would rather stop. A stopped reply keeps whatever text had arrived, and a reply that produced nothing is discarded without a trace.</p>
+<table><thead><tr><th>Message</th><th>Meaning</th><th>What to do</th></tr></thead><tbody>
+<tr><td>A red reason on the notice line after you send</td><td>The generation failed; the reason is the provider's or one of the sentences on this page. Nothing is added to the transcript.</td><td>Read the reason, then swipe with <kbd>→</kbd> or send again. A desktop notification "Generation failed in &lt;chat&gt;: &lt;reason&gt;" is sent when <strong>Reply alert</strong> is <strong>Always</strong>, or <strong>When unfocused</strong> while your terminal window does not have focus, also for a chat you have switched away from, whose failure otherwise only goes to the log.</td></tr>
+<tr><td>"The response was cut off."</td><td>The server closed the stream mid-reply.</td><td>Check the server; what arrived is kept.</td></tr>
+<tr><td>"The response was not valid text." or "Failed to decode JSON: …"</td><td>The server sent something Ashyo could not read.</td><td>Make sure the <strong>Base URL</strong> points at an OpenAI-style API and not a web page.</td></tr>
+<tr><td>"HTTP transport error: …"</td><td>The network connection broke.</td><td>Retry once the network is back.</td></tr>
+<tr><td>"The request was canceled."</td><td>You stopped it, or the chat closed.</td><td>Nothing.</td></tr>
+<tr><td>"Streaming in progress." or "Cannot close chat while streaming is in progress."</td><td>The chat is busy generating.</td><td>Wait, or press <kbd>Ctrl+Q</kbd> to stop the reply first.</td></tr>
+<tr><td>"The chat is still loading.", "Chat is still opening.", "Chat is still saving."</td><td>A long chat is still being read or written.</td><td>Wait for the notice line's "loading …" to clear; the command you typed stays in the composer.</td></tr>
+<tr><td>"no chat is open; press ctrl+s to pick a chat" or "the chat is still opening"</td><td>You pressed <kbd>Enter</kbd> with nothing to send to.</td><td>Press <kbd>Ctrl+S</kbd> and open a chat, or type <code>/new</code>.</td></tr>
+<tr><td>"This turn holds the most messages it can."</td><td>A turn has reached 65,535 messages.</td><td>Delete the reply, which takes every message of its turn with it. See <a href="https://ashysoft.github.io/ashyo/transcript/#deleting">Deleting messages</a>.</td></tr>
+<tr><td>"Chat not found." or "Chat not loaded."</td><td>The chat was closed or deleted out from under the action.</td><td>Reopen it from the picker.</td></tr>
+<tr><td>"The … panicked."</td><td>A background task crashed. Ashyo keeps running.</td><td>Retry the action and check the <a href="https://ashysoft.github.io/ashyo/files/#log-viewer">log viewer</a>; the log has the details.</td></tr>
+</tbody></table>
+<h2 id="context"><a class="zola-anchor" href="#context" aria-label="Anchor link for: context">The prompt does not fit</a></h2>
+<table><thead><tr><th>Message</th><th>Meaning</th><th>What to do</th></tr></thead><tbody>
+<tr><td>"The provider's context window is unknown and could not be retrieved. Test the connection or set a context size."</td><td>Ashyo needs to know the model's window to plan the prompt, and the provider did not say.</td><td>Press <kbd>Enter</kbd> on the <strong>Connection</strong> row to test, or type a <strong>Context size</strong> on the Connection tab. See <a href="https://ashysoft.github.io/ashyo/connections/#context-size">Context size</a>.</td></tr>
+<tr><td>"The prompt does not fit the context budget: X tokens against the Y that fit. The system prompt and the last player message are never evicted, so raise the context size, lower the generation reserve, or shorten them."</td><td>Even with every old message dropped, the fixed parts of the prompt plus your message are bigger than the budget.</td><td>Lower <strong>Max length</strong> or <strong>Max tokens</strong> (the reserve), raise the context size if the model allows, or trim the system prompt, the card and the lore budget. See <a href="https://ashysoft.github.io/ashyo/context/#eviction">Context and budget</a>.</td></tr>
+<tr><td>The server's own "context length" or "too long" error</td><td>The model's real window was smaller than the estimate assumed.</td><td>Ashyo trims and resends once by itself. If it still fails, set a smaller <strong>Context size</strong> by hand.</td></tr>
+</tbody></table>
+<p>If replies seem to forget early events, the chat has simply grown past the window. The context marker, a row of hyphens across the transcript in the warning color, shows where the model's view began, and a reply's <a href="https://ashysoft.github.io/ashyo/context/#itemization">itemization</a> lists exactly what was dropped. Lore books are the tool for keeping facts alive past that point, see <a href="https://ashysoft.github.io/ashyo/lore/">Lore books</a>.</p>
+<h2 id="files"><a class="zola-anchor" href="#files" aria-label="Anchor link for: files">Files, saving and imports</a></h2>
+<table><thead><tr><th>Message</th><th>Meaning</th><th>What to do</th></tr></thead><tbody>
+<tr><td>"Could not save &lt;chat&gt;: …"</td><td>Writing the chat file failed. Nothing is lost: the changes stay in memory and Ashyo retries every few seconds.</td><td>Free disk space or fix permissions on the chats folder, then keep working; the next retry succeeds. The message shows once per failure.</td></tr>
+<tr><td>"Could not load &lt;chat&gt;: …"</td><td>The chat file could not be read, and the chat closes.</td><td>Check the file named; see below for version and integrity messages.</td></tr>
+<tr><td>"chat … has format version N, not the M this app reads"</td><td>The file was written by a different version of Ashyo. Nothing is converted automatically.</td><td>Open it with the version that wrote it.</td></tr>
+<tr><td>"… is not valid"</td><td>The chat file failed an integrity check on opening.</td><td>Restore it from a backup; the file is not modified.</td></tr>
+<tr><td>"Not a transcript Ashyo can read." or "No file at …"</td><td>The file you tried to import is not a ShareGPT transcript, or is gone.</td><td>See <a href="https://ashysoft.github.io/ashyo/import-export/#import-transcripts">Importing transcripts</a> for the formats that work.</td></tr>
+<tr><td>"Not a valid item file."</td><td>The file is not an Ashyo item file, the only kind the Library imports. Character cards, lore books and presets from other apps are not imported.</td><td>Import a file Ashyo exported; see <a href="https://ashysoft.github.io/ashyo/import-export/#how-files-are-recognized">How Ashyo recognizes a file</a>.</td></tr>
+<tr><td>"Cannot write &lt;path&gt;: …" or "Cannot open &lt;dir&gt;: …" in red in the file dialog</td><td>An export could not be written, or a folder could not be listed.</td><td>Pick a folder you can write to; the dialog remembers the folder you were in for next time.</td></tr>
+<tr><td>"Name is required.", "Name already exists.", "Cannot delete the default …", "Cannot rename the built-in …"</td><td>Library names must be unique and non-blank, and the five built-in defaults and templates stay.</td><td>Choose another name, or <strong>Save as</strong> a copy of a built-in to change it freely.</td></tr>
+</tbody></table>
+<h3 id="validation"><a class="zola-anchor" href="#validation" aria-label="Anchor link for: validation">A field refuses a value</a></h3>
+<p>Settings rows check what you type before saving it. The refusal appears in red under the field and names the row: "{Field} is required.", "{Field} must be one of: …", "{Field} must be true or false.", "{Field} must be an integer." or "must be a number.", "{Field} must be between X and Y.", "{Field} must be X or higher." or "X or lower.", "{Field} must be a JSON object.", "Invalid value for {Field}.", "Invalid JSON: …" and ""x" is not a number." Each row's note shows its limits as "min X · max Y · step Z". Commands have their own refusals above the composer: a usage line such as "usage: /model" when a command gets an argument it does not take, and "no message #N; the chat has K messages" for a number out of range.</p>
+<h2 id="clipboard"><a class="zola-anchor" href="#clipboard" aria-label="Anchor link for: clipboard">Copy and paste</a></h2>
+<p>Copying never needs a helper program: Ashyo hands the text to your terminal, which puts it on the clipboard, and this works over SSH when the terminal allows it. The status bar confirms with "copied". If nothing lands on the clipboard, the terminal is blocking that feature; most terminals have a setting to allow it.</p>
+<p>Pasting is the other way around. <kbd>Ctrl+V</kbd> asks the system for the clipboard through <code>pbpaste</code>, <code>wl-paste</code>, <code>xclip</code>, <code>xsel</code> or <code>termux-clipboard-get</code>, whichever is installed, and finally asks the terminal itself. If <kbd>Ctrl+V</kbd> pastes nothing where it should, look in the <a href="https://ashysoft.github.io/ashyo/files/#log-viewer">log viewer</a> for a warning: "No clipboard tool is installed." means none of those programs was found, and any other text is the program's own error.</p>
+<p>Install your desktop's clipboard tool (wl-clipboard on Wayland, xclip or xsel on X11), or simply use your terminal's own paste shortcut, which Ashyo accepts wherever text can be typed. <kbd>Ctrl+V</kbd> pastes only into the composer, the full-screen text editor and a value edited in place in Settings or the Library; in a search, a filter or a one-line popup such as <strong>Rename</strong> it does nothing by design.</p>
+<h2 id="limitations"><a class="zola-anchor" href="#limitations" aria-label="Anchor link for: limitations">Known limitations</a></h2>
+<ul>
+<li><strong>No proxies.</strong> Ashyo connects to every server directly and ignores the proxy environment variables.</li>
+<li><strong>An unbalanced asterisk is shown as typed.</strong> A finished reply with a stray <code>*</code> is not italicized or corrected.</li>
+<li><strong>Code inside a list item renders wrongly.</strong> A fenced code block nested in a bullet point is not drawn correctly by the markdown renderer.</li>
+</ul>
+<h2 id="logs"><a class="zola-anchor" href="#logs" aria-label="Anchor link for: logs">When the message is not enough</a></h2>
+<p>Everything Ashyo does is written to <code>ashyo.log</code> in the data folder at the level set by the <strong>Log level</strong> row on the <strong>General</strong> tab of Settings: info by default, debug or trace when you are chasing a problem, off to record nothing. Open the <a href="https://ashysoft.github.io/ashyo/files/#log-viewer">log viewer</a> with <code>/log</code> to read this run's records as they are made, without leaving Ashyo. Refusals you could have corrected are logged at info; real failures at error, with the provider's full answer where there was one. See <a href="https://ashysoft.github.io/ashyo/files/#log-level">Files and logs</a>.</p>
+
+</article>
+<nav class="pager"><a class="prev" href="https://ashysoft.github.io/ashyo/files/"><span class="dir">Previous</span><span class="t">Files and logs</span></a>
+</nav>
+</main>
+</div>
+<footer class="site-footer">
+<span>Ashyo documentation</span>
+<span>Plain HTML and CSS. No scripts.</span>
+</footer>
+</body>
+</html>

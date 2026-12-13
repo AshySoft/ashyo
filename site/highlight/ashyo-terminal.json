@@ -1,0 +1,7 @@
+{
+  "name": "ashyo-terminal",
+  "scopeName": "source.ashyo-terminal",
+  "patterns": [
+    { "match": "^\\$ ", "name": "punctuation.definition.prompt.ashyo-terminal" }
+  ]
+}

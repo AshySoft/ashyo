@@ -1,0 +1,15 @@
+<aside class="sidebar">
+<div class="sidebar-label">Documentation</div>
+{%- for entry in entries %}
+{%- if loop.first or entries[loop.index0 - 1].extra.group != entry.extra.group %}
+<div class="group">
+<div class="group-label">{{ entry.extra.group }}</div>
+<ul>
+{%- endif %}
+<li><a href="{{ entry.permalink | safe }}"{% if entry.path == current_path %} aria-current="page"{% endif %}>{{ entry.title }}</a></li>
+{%- if loop.last or entries[loop.index0 + 1].extra.group != entry.extra.group %}
+</ul>
+</div>
+{%- endif %}
+{%- endfor %}
+</aside>

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transcript · Ashyo</title>
+<meta name="description" content="The transcript is the conversation itself: your messages, the model's replies and any system messages, in order. It renders markdown, folds the model's reasoning out of the way, and lets you mark messages to edit, move, copy, hide or delete them. This page is about reading and working with messages; for swiping see Swiping.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1 15 8 8 15 1 8z' fill='%2344A5FF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://ashysoft.github.io/ashyo/site.css?h=c41ad76be16a98ed245a">
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="https://ashysoft.github.io/ashyo/"><span class="mark" aria-hidden="true">◆</span><span class="name">ashyo</span></a>
+<nav class="site-nav">
+<a href="https://ashysoft.github.io/ashyo/">Docs</a>
+<a href="https://github.com/AshySoft/ashyo">GitHub <span aria-hidden="true">↗</span></a>
+</nav>
+</header>
+<div class="page">
+<aside class="sidebar">
+<div class="sidebar-label">Documentation</div>
+<div class="group">
+<div class="group-label">Start here</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/">Welcome</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/connections/">Connections</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Chatting</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/screen/">The screen</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/composer/">Composer and commands</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/transcript/" aria-current="page">Transcript</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/swipes/">Swiping</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/chats/">Managing chats</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/keys/">Keyboard reference</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Participants and prompts</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/settings/">Settings and presets</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/library/">Library</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/lore/">Lore books</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/prompt/">Prompt building</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/macros/">Macros</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Models</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/samplers/">Samplers</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/context/">Context and budget</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Reference</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/import-export/">Import and export</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/files/">Files and logs</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/troubleshooting/">Troubleshooting</a></li>
+</ul>
+</div>
+</aside>
+
+<main id="content">
+<div class="crumb">
+<span class="crumb-section"><span class="num">§ 02</span><span class="grp">Chatting</span></span>
+<span class="crumb-rule"></span>
+<span class="crumb-links"><a href="https://ashysoft.github.io/ashyo/composer/"><span aria-hidden="true">← </span>Composer and commands</a><a href="https://ashysoft.github.io/ashyo/swipes/">Swiping<span aria-hidden="true"> →</span></a>
+</span>
+</div>
+<article class="content">
+<h1>Transcript</h1>
+<p class="lead">The transcript is the conversation itself: your messages, the model's replies and any system messages, in order. It renders markdown, folds the model's reasoning out of the way, and lets you mark messages to edit, move, copy, hide or delete them. This page is about reading and working with messages; for swiping see <a href="https://ashysoft.github.io/ashyo/swipes/">Swiping</a>.</p>
+<h2 id="scrolling"><a class="zola-anchor" href="#scrolling" aria-label="Anchor link for: scrolling">Scrolling</a></h2>
+<p>The transcript stays pinned to the bottom while new text arrives, so a streaming reply is always in view. Scroll up and it unpins; scroll back to the bottom and it pins again.</p>
+<ul>
+<li>The <strong>mouse wheel</strong> scrolls three rows per notch with the pointer over the transcript.</li>
+<li><kbd>PageUp</kbd> and <kbd>PageDown</kbd> scroll by a screen, from the transcript, the composer or a message you are editing. With a range selected they extend it by a screen instead.</li>
+<li><kbd>Ctrl+Home</kbd> and <kbd>Ctrl+End</kbd>, with the composer focused, jump to the top and the bottom. With the transcript focused they do nothing.</li>
+<li><kbd>Home</kbd> and <kbd>End</kbd>, with the transcript focused, scroll to either end as well.</li>
+</ul>
+<p>The view follows what you are working on: a mark moved off screen is placed a quarter of the way down, a message taller than the screen shows from its top, and an edit cursor, a moved message or the message a delete question is open for are kept in view.</p>
+<h2 id="mark"><a class="zola-anchor" href="#mark" aria-label="Anchor link for: mark">Marking messages</a></h2>
+<p>Most things you do to a message start by marking it. Press <kbd>Ctrl+↑</kbd> to move focus into the transcript, then <kbd>↑</kbd> and <kbd>↓</kbd> to step the mark from message to message. An accent-colored <code>┃</code> runs down the left gutter beside the marked message while the transcript has focus. Clicking a message marks it too. When you switch to a chat with the transcript focused, the last message is marked.</p>
+<p>To act on several messages at once, hold <kbd>Shift</kbd> with <kbd>↑</kbd> or <kbd>↓</kbd> to select a <strong>range</strong>; once a range exists, plain <kbd>↑</kbd> and <kbd>↓</kbd> extend it, and <kbd>Home</kbd> and <kbd>End</kbd> extend it to the first or last message. The status bar shows "N selected". <kbd>Esc</kbd> clears the range and leaves the mark where it is.</p>
+<table><thead><tr><th>Key</th><th>With the transcript focused</th></tr></thead><tbody>
+<tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>Move the mark, or extend a range.</td></tr>
+<tr><td><kbd>Shift+↑</kbd> / <kbd>Shift+↓</kbd></td><td>Start a range from the mark.</td></tr>
+<tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>Scroll to either end, or extend a range to it.</td></tr>
+<tr><td><kbd>PageUp</kbd> / <kbd>PageDown</kbd></td><td>Scroll by a screen, or extend a range by a screen.</td></tr>
+<tr><td><kbd>t</kbd></td><td>Show or hide the marked reply's <a href="https://ashysoft.github.io/ashyo/transcript/#timing">timing lines</a>.</td></tr>
+<tr><td><kbd>e</kbd></td><td>Edit the marked message in place, unless a range of several messages is selected or the chat is busy. See <a href="https://ashysoft.github.io/ashyo/transcript/#inline-editing">Editing a message</a>.</td></tr>
+<tr><td><kbd>i</kbd></td><td>Open the marked reply's <a href="https://ashysoft.github.io/ashyo/context/#itemization">prompt itemization</a>, even while a reply generates. On a message you typed, or a range of several messages, it does nothing.</td></tr>
+<tr><td><kbd>Ctrl+C</kbd>, <kbd>Ctrl+Shift+C</kbd></td><td>Copy the marked message, or a range as a plain transcript. See <a href="https://ashysoft.github.io/ashyo/transcript/#copying">Copying from the transcript</a>.</td></tr>
+<tr><td><kbd>Delete</kbd></td><td>Ask to delete the marked message or range, unless the chat is busy. See <a href="https://ashysoft.github.io/ashyo/transcript/#deleting">Deleting messages</a>.</td></tr>
+<tr><td><kbd>-</kbd> / <kbd>+</kbd></td><td>Move the marked message or range one place up or down, unless the chat is busy. See <a href="https://ashysoft.github.io/ashyo/transcript/#moving">Moving messages</a>.</td></tr>
+<tr><td><kbd>h</kbd></td><td>Hide the marked message or range, or unhide it, unless the chat is busy. See <a href="https://ashysoft.github.io/ashyo/transcript/#hiding">Hiding messages</a>.</td></tr>
+<tr><td><kbd>←</kbd> / <kbd>→</kbd></td><td>Swipe the last reply while nothing is generating, when it is the only message marked. See <a href="https://ashysoft.github.io/ashyo/swipes/#swipes">Swiping</a>.</td></tr>
+<tr><td><kbd>/</kbd></td><td>Open the <a href="https://ashysoft.github.io/ashyo/transcript/#search">search</a>.</td></tr>
+<tr><td><kbd>n</kbd> / <kbd>N</kbd></td><td>Jump to the next or previous search match, wrapping around.</td></tr>
+<tr><td><kbd>c</kbd></td><td>Jump to where the last prompt's history began. See <a href="https://ashysoft.github.io/ashyo/transcript/#message-cards">the context marker</a>.</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Clear the range; the mark stays.</td></tr>
+</tbody></table>
+<p>Search, <kbd>n</kbd>, <kbd>N</kbd>, <kbd>c</kbd> and <kbd>i</kbd> wait until a long chat's older turns have loaded; see <a href="https://ashysoft.github.io/ashyo/chats/#loading">Opening long chats</a>. Other <kbd>Ctrl</kbd> and <kbd>Alt</kbd> combinations are ignored in the transcript, apart from the <a href="https://ashysoft.github.io/ashyo/composer/#focus">global keys</a>.</p>
+<h2 id="message-cards"><a class="zola-anchor" href="#message-cards" aria-label="Anchor link for: message-cards">Message cards</a></h2>
+<p>Every message is a card: a header line, the text, and a blank row after it. The header carries what you have asked for on the <strong>Appearance</strong> tab of Settings.</p>
+<pre class="giallo" style="color: #F5F5F5; background-color: #090A0F;" data-lang="plain"><code ><span class="giallo-l"><span>Seraphina · #12 · 2026-10-17 10:42am · koboldcpp · llama-3-8b · 128t · 4.00s · edited</span></span>
+<span class="giallo-l"><span>&quot;Welcome, traveler,&quot; she says, lowering her hood. *She studies you.*</span></span></code></pre>
+<ul>
+<li>The <strong>speaker's name</strong> in the color of its role: the chat's Player name, its Narrator name, or "System".</li>
+<li><strong>#N</strong>, the <a href="https://ashysoft.github.io/ashyo/composer/#message-numbers">message number</a>, with <strong>Show message indices</strong> (on by default).</li>
+<li>The <strong>date and time</strong> the message was written, or when it was last edited, with <strong>Show message timestamps</strong> (on). An edited message also says "edited".</li>
+<li>The <strong>provider and model</strong> that wrote a reply, as "provider · model".</li>
+<li>The <strong>token count</strong> as "128t", with <strong>Show message token count</strong> (off). A count is shown only while the text is unchanged since it was counted.</li>
+<li>The <strong>generation time</strong>, with <strong>Show message duration</strong> (off).</li>
+<li>"hidden" in the warning color on a message that has been <a href="https://ashysoft.github.io/ashyo/transcript/#hiding">hidden</a>, which keeps it in the transcript but out of the prompt. The text of a hidden message is dimmed, while its header keeps its colors.</li>
+</ul>
+<p>A few more things you will see in the transcript:</p>
+<ul>
+<li>When the last reply is a message you can swipe, a counter such as "‹ 2/3 ›" sits under its text after a blank line and shows which of its turn's messages is showing, or "‹ 1/1 ›" while the turn holds only that one. See <a href="https://ashysoft.github.io/ashyo/swipes/#swipes">Swiping</a>.</li>
+<li>A row of hyphens across the page in the warning color marks where the model's view of the history began on the last generation; everything above it was not sent. Press <kbd>c</kbd> to jump to it. <strong>Show context marker</strong> (on) controls it, and <a href="https://ashysoft.github.io/ashyo/context/">Context and budget</a> explains why the model sees less than you do.</li>
+<li>An empty chat reads "No messages yet."</li>
+<li>Code blocks and tables are never wrapped. A line too wide for the page is cut with "…" at the page's edge, in the centered <a href="https://ashysoft.github.io/ashyo/screen/#reading-format">reading page</a> as on a narrow window. Code blocks have a filled background across the page's full width.</li>
+</ul>
+<h3 id="timing"><a class="zola-anchor" href="#timing" aria-label="Anchor link for: timing">Timing lines</a></h3>
+<p>To see how a reply was generated, <a href="https://ashysoft.github.io/ashyo/transcript/#mark">mark</a> it and press <kbd>t</kbd>. Timing lines appear under its header: when the generation was queued, when the reply was received, time to first token, generation time and token rate. The generation time runs from the first token to the end of the reply and includes the time the model spent on its reasoning. Press <kbd>t</kbd> again to hide them.</p>
+<p>Each reply keeps its own choice for as long as the chat stays open, and when you <a href="https://ashysoft.github.io/ashyo/swipes/#swipes">swipe</a>, so does each message of the turn: a new message generated by swiping streams in and finishes with its timing hidden, and swiping back to an earlier one shows its timing again if you had shown it. <kbd>t</kbd> does nothing on a range, on a message with no recorded timing such as one you typed, or on a reply that is still being generated.</p>
+<h2 id="reasoning"><a class="zola-anchor" href="#reasoning" aria-label="Anchor link for: reasoning">Reasoning</a></h2>
+<p>Models that think before they answer send that thinking separately, and Ashyo keeps it out of your way. A reply with reasoning shows a muted line above its text that reads "▶ Thought" while the reasoning is folded and "▼ Thought" while it is shown in full. While a reply's reasoning is still arriving and none of its text has come yet, the line reads "Thinking…" with the same arrow. Shown reasoning is muted and indented two columns. Blank lines set the reasoning apart from the lines above it and from the reply's text below it.</p>
+<p><strong>Verbose mode</strong> folds or shows the reasoning of every reply at once, and no single reply can be folded apart from the rest. With it off, which is how Ashyo starts out, each reply shows only its line. With it on, each reply shows its reasoning in full under the line.</p>
+<p>Press <kbd>Ctrl+O</kbd> from the composer or the transcript to flip Verbose mode, and the status bar says "verbose on" or "verbose off" for three seconds. The flip is saved as the <strong>Verbose mode</strong> row on the Appearance tab, so the next start keeps it.</p>
+<h2 id="streaming"><a class="zola-anchor" href="#streaming" aria-label="Anchor link for: streaming">Streaming</a></h2>
+<p>A reply streams into a live card under the last message as the model produces it. The header names the Narrator, and while swiping generates a new message, the counter already counts it, as "‹ 4/4 ›". Markdown is rendered as the text arrives.</p>
+<p>Until the first token arrives the card stays blank for three seconds, then reads "Waiting for model… (Ns)", from eight seconds "Still waiting for first response… (Ns)", and from thirty "Provider is taking unusually long… (Ns)". The whole time, the <a href="https://ashysoft.github.io/ashyo/screen/#status-bar">status bar</a> shows a sweeping scanner and how long the reply has been generating, such as "12s".</p>
+<p>Press <kbd>Ctrl+Q</kbd> to stop, from the composer, the transcript or its search, as long as no box is open. A reply that has text keeps it and is marked as stopped; a reply that has received nothing is discarded, and so is a reply that finishes empty. Chats you have switched away from keep streaming in the background. A failed generation in the shown chat reports why on the <a href="https://ashysoft.github.io/ashyo/screen/#notice-line">notice line</a>; a failure in a chat you have switched away from is only written to the log. If a reply fails because the prompt was too long for the model, Ashyo trims the prompt and tries once more on its own; see <a href="https://ashysoft.github.io/ashyo/context/#eviction">Eviction</a>.</p>
+<h2 id="inline-editing"><a class="zola-anchor" href="#inline-editing" aria-label="Anchor link for: inline-editing">Editing a message</a></h2>
+<p><a href="https://ashysoft.github.io/ashyo/transcript/#mark">Mark</a> a message and press <kbd>e</kbd>, and its text is swapped for an editor right where it sits, with the hint "editing (enter: save, esc: cancel)". It edits like the <a href="https://ashysoft.github.io/ashyo/composer/#editing">composer</a>, with the same keys for typing, moving, selecting, deleting and undo, and its undo history starts empty each time you open it. <kbd>Ctrl+C</kbd> and <kbd>Ctrl+X</kbd> copy and cut its selection, and a paste, with <kbd>Ctrl+V</kbd> or your terminal's own paste, goes into it. <kbd>Tab</kbd>, <kbd>Ctrl+Home</kbd> and <kbd>Ctrl+End</kbd> do nothing, and <kbd>PageUp</kbd> and <kbd>PageDown</kbd> scroll the transcript around it. <kbd>Enter</kbd> saves and <kbd>Esc</kbd> cancels. On a range of several messages, or while the chat is busy, <kbd>e</kbd> does nothing.</p>
+<p>An edit changes the message in place, and the text it had is gone. Editing a reply changes only its text, and its reasoning stays as the model wrote it. On save, the context template's <a href="https://ashysoft.github.io/ashyo/prompt/#formatting">formatting</a> applies, and the header shows the edit time with "edited". If you try to <code>/quit</code> with an edit open, Ashyo asks first.</p>
+<h2 id="deleting"><a class="zola-anchor" href="#deleting" aria-label="Anchor link for: deleting">Deleting messages</a></h2>
+<p><a href="https://ashysoft.github.io/ashyo/transcript/#mark">Mark</a> a message, or select a range, and press <kbd>Delete</kbd>. Ashyo asks "Delete?", or "Delete N messages?" for a range, with <strong>Keep</strong> and <strong>Delete</strong>, defaulting to Keep; <kbd>Esc</kbd> closes the question. Deleting removes the messages for good, a reply together with every message of its turn, and the status bar shows "deleted N messages" for three seconds. The messages after them are numbered again from where the deleted ones were.</p>
+<p>While the chat is busy, <kbd>Delete</kbd> does nothing. <code>/delete</code> in the composer deletes by <a href="https://ashysoft.github.io/ashyo/composer/#message-numbers">message number</a> and waits for the chat to be free instead.</p>
+<h2 id="moving"><a class="zola-anchor" href="#moving" aria-label="Anchor link for: moving">Moving messages</a></h2>
+<p><a href="https://ashysoft.github.io/ashyo/transcript/#mark">Mark</a> a message, or select a range, and press <kbd>-</kbd> to move it up one place or <kbd>+</kbd> to move it down one place. It swaps places with its neighbor, and the mark or range goes with it, the view following the marked message. <kbd>-</kbd> does nothing when the selection starts at the first message, <kbd>+</kbd> when it ends at the last, and both do nothing while the chat is busy.</p>
+<p>To move messages farther, or several that are not next to each other, use <code>/move</code> in the composer with their <a href="https://ashysoft.github.io/ashyo/composer/#message-numbers">numbers</a> and a position. The first of them lands at the position and the rest follow it in their order: <code>/move 5-7 2</code> puts messages 5, 6 and 7 at 2, 3 and 4, and <code>/move 5-7 6</code> puts them at 6, 7 and 8, with message 8 moving up to 5. A position that would carry the last of them past the end of the chat is refused with "usage: /move &lt;n,n-m&gt; &lt;position&gt;", and while the chat is busy <code>/move</code> waits in the composer.</p>
+<p>A move reorders the chat in place, each message taking its swipes along, and nothing keeps the old order, so <a href="https://ashysoft.github.io/ashyo/chats/#forking">fork the chat</a> first if you want to keep it. Ashyo remembers that a moved message was moved, and the <a href="https://ashysoft.github.io/ashyo/context/#itemization">prompt itemization</a> of a moved reply says so.</p>
+<h2 id="hiding"><a class="zola-anchor" href="#hiding" aria-label="Anchor link for: hiding">Hiding messages</a></h2>
+<p>A hidden message stays in the transcript, keeps its number and is labeled "hidden", but is left out of the prompt, so the model never sees it. Its text is drawn dimmed so you can tell it apart at a glance, and so is the waiting text of a swipe, while its header, its reasoning and its timing lines keep their usual colors. <a href="https://ashysoft.github.io/ashyo/transcript/#mark">Mark</a> a message and press <kbd>h</kbd> to hide it, and press <kbd>h</kbd> again to unhide it. On a range, <kbd>h</kbd> unhides every message in it while any of them is hidden, and hides them all otherwise.</p>
+<p>While the chat is busy, <kbd>h</kbd> does nothing. <code>/hide</code> and <code>/unhide</code> in the composer hide and unhide by <a href="https://ashysoft.github.io/ashyo/composer/#message-numbers">message number</a> and wait for the chat to be free instead.</p>
+<h2 id="search"><a class="zola-anchor" href="#search" aria-label="Anchor link for: search">Searching the transcript</a></h2>
+<p>With the transcript focused, press <kbd>/</kbd>. A "🔍 query" line appears over the top row of the transcript as you type; the status bar stays as it was. <kbd>Enter</kbd> runs the search and <kbd>Esc</kbd> cancels it. Your terminal's own paste goes into the field, while <kbd>Ctrl+V</kbd> does nothing here. The field has no undo.</p>
+<p>The search ignores case, including accented and non-Latin letters, and looks at the text as it is shown rather than the raw markdown. The current match is bold in the accent color and the others are drawn in the search colors; the status bar reads "3/17", or "no matches". <kbd>n</kbd> and <kbd>N</kbd> step to the next and previous match, one at a time even when a line holds several, wrapping around and scrolling the match into view; if the chat has changed since you searched, they search again first. A reply being swiped is skipped, as are blank text and the text of a message you are editing, and highlights stop at the "…" of a cut line.</p>
+<p>While <a href="https://ashysoft.github.io/ashyo/transcript/#reasoning">Verbose mode</a> is on, the search also covers the reasoning shown above each reply, and the matches in a reply's reasoning come before the matches in its text. While it is off, reasoning is never searched, and the "Thought" line never matches in either mode. If you flip Verbose mode while a search stands, with <kbd>Ctrl+O</kbd> or the <strong>Verbose mode</strong> row on the Appearance tab, the search runs again at once and jumps to the first match in the transcript. A chat you had switched away from runs its search again the next time you show it, opening on its first match.</p>
+<h2 id="copying"><a class="zola-anchor" href="#copying" aria-label="Anchor link for: copying">Copying from the transcript</a></h2>
+<p>Drag with the mouse across any text in the transcript and let go: the selection is copied the moment you release the button, and the status bar says "copied". A plain click, or a drag over empty space, copies nothing. The selection is highlighted from its start to its end column across rows while you hold the button, and dragging past the bottom scrolls the view.</p>
+<p>What you get is the message's markdown source, not the characters on the screen, so a copied code block comes with its fence lines restored and a copied list keeps its markers. A drag that starts on the first letter of a line copies from the start of that line, so the markup that opens it comes along: dragging over <code>*smiles* hi</code> copies the stars too. Several messages copied together are separated by a blank line. See <a href="https://ashysoft.github.io/ashyo/screen/#clipboard">Copy and paste</a> for how copying reaches your clipboard.</p>
+<p>To copy from the keyboard, <a href="https://ashysoft.github.io/ashyo/transcript/#mark">mark</a> a message and press <kbd>Ctrl+C</kbd> or <kbd>Ctrl+Shift+C</kbd>. You get the message's text exactly as it is stored. On a range you get a plain transcript instead: each message as its speaker's name, a colon and its text, separated by blank lines, with hidden messages included and empty ones left out. The mark or range stays where it was.</p>
+<p>Nothing is copied while the selection includes a reply that is still being generated. While you are <a href="https://ashysoft.github.io/ashyo/transcript/#inline-editing">editing a message</a>, <kbd>Ctrl+C</kbd> copies the selection in the edit instead, and nothing when there is none.</p>
+<h2 id="markdown"><a class="zola-anchor" href="#markdown" aria-label="Anchor link for: markdown">Markdown and highlighting</a></h2>
+<p>Messages and their reasoning are always rendered as markdown.</p>
+<table><thead><tr><th>Markdown</th><th>Shown as</th></tr></thead><tbody>
+<tr><td>*emphasis*, **strong**, ~~strikethrough~~</td><td>Italic, bold and struck-through text.</td></tr>
+<tr><td>`inline code`</td><td>Text in the code color.</td></tr>
+<tr><td>Links and images</td><td>Underlined link text, with the address in parentheses when it differs from the text. An image shows its alt text as a link. A link whose address is still arriving is shown without it.</td></tr>
+<tr><td># Headings</td><td>Bold, with the <code>#</code> in the markup color.</td></tr>
+<tr><td>&gt; Quotes</td><td>Each line prefixed with "┃ ".</td></tr>
+<tr><td>Lists</td><td>Bullets as •, ◦ and ▪ by depth; numbered lists keep their numbers; both with a hanging indent. Task lists show "[✓]" and "[ ]".</td></tr>
+<tr><td>---</td><td>A horizontal rule of "─".</td></tr>
+<tr><td>```code blocks```</td><td>A filled background with a one-space pad, syntax highlighted by the language on the fence. Bold and italic inside are kept.</td></tr>
+<tr><td>Tables</td><td>Box borders, a bold header row, and left, center or right alignment as written.</td></tr>
+<tr><td>HTML, footnote references</td><td>Shown as plain text, apart from the hidden tags below.</td></tr>
+</tbody></table>
+<p>A tag alone on its line, such as <code>&lt;thinking&gt;</code>, hides itself and every line after it through a line holding only its closing tag, <code>&lt;/thinking&gt;</code>, and leaves no gap where they were. While a reply streams, a line starting with <code>&lt;</code> appears once it is complete, and a tag whose closing line has not arrived yet hides the rest of the reply. Once the reply has finished, a tag that was never closed shows as written, as does any tag inside a line or a code block. A code block counts here when its first line starts with three or more backticks or tildes, and it ends at the next line holding only at least as many of the same mark. Spaces may come before a tag line or a fence line, while a list or quote marker before either keeps it from counting, so <code>- &lt;thinking&gt;</code> shows as written. Hidden text shows only when you <a href="https://ashysoft.github.io/ashyo/transcript/#inline-editing">edit the message</a>: search never finds it and a drag leaves it out, while <kbd>Ctrl+C</kbd>, the prompt and exports keep it.</p>
+<p>Roleplay text in a paragraph has its own highlighting. Speech inside double quotes is drawn in the accent color, and <code>*actions*</code> between asterisks are drawn italic and dim in the action color. Emphasis is styled by where each part of it falls: inside speech it stays speech, in italics, and outside speech it is an action, so emphasis that runs past a quote changes style at the quote. An asterisk markdown does not read as emphasis shows as typed, such as an escaped <code>\*</code> or both stars of <code>*smiles *</code>, where a space comes before the closing star.</p>
+<p>A quote only counts as opening speech when a closing quote follows it. Inline code, links and struck-through text keep their own look inside speech and inside actions: emphasis around them leaves them upright, emphasis inside them is plain italic, and quotes inside them never open or close speech. Bold and block quotes still apply to them.</p>
+<p>Headings and table cells have no speech or action styling. Emphasis in them is plain italic and reaches whatever it wraps, inline code, links and struck-through text included.</p>
+
+</article>
+<nav class="pager"><a class="prev" href="https://ashysoft.github.io/ashyo/composer/"><span class="dir">Previous</span><span class="t">Composer and commands</span></a><a class="next" href="https://ashysoft.github.io/ashyo/swipes/"><span class="dir">Next</span><span class="t">Swiping</span></a>
+</nav>
+</main>
+</div>
+<footer class="site-footer">
+<span>Ashyo documentation</span>
+<span>Plain HTML and CSS. No scripts.</span>
+</footer>
+</body>
+</html>

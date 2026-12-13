@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Library · Ashyo</title>
+<meta name="description" content="The Library is where your reusable pieces live: connection and sampler presets, system prompts, context and instruct templates and lore books. Settings picks from the Library for each chat; the Library is where you make, edit, import and export the items themselves.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1 15 8 8 15 1 8z' fill='%2344A5FF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://ashysoft.github.io/ashyo/site.css?h=c41ad76be16a98ed245a">
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="https://ashysoft.github.io/ashyo/"><span class="mark" aria-hidden="true">◆</span><span class="name">ashyo</span></a>
+<nav class="site-nav">
+<a href="https://ashysoft.github.io/ashyo/">Docs</a>
+<a href="https://github.com/AshySoft/ashyo">GitHub <span aria-hidden="true">↗</span></a>
+</nav>
+</header>
+<div class="page">
+<aside class="sidebar">
+<div class="sidebar-label">Documentation</div>
+<div class="group">
+<div class="group-label">Start here</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/">Welcome</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/connections/">Connections</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Chatting</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/screen/">The screen</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/composer/">Composer and commands</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/transcript/">Transcript</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/swipes/">Swiping</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/chats/">Managing chats</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/keys/">Keyboard reference</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Participants and prompts</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/settings/">Settings and presets</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/library/" aria-current="page">Library</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/lore/">Lore books</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/prompt/">Prompt building</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/macros/">Macros</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Models</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/samplers/">Samplers</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/context/">Context and budget</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Reference</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/import-export/">Import and export</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/files/">Files and logs</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/troubleshooting/">Troubleshooting</a></li>
+</ul>
+</div>
+</aside>
+
+<main id="content">
+<div class="crumb">
+<span class="crumb-section"><span class="num">§ 03</span><span class="grp">Participants and prompts</span></span>
+<span class="crumb-rule"></span>
+<span class="crumb-links"><a href="https://ashysoft.github.io/ashyo/settings/"><span aria-hidden="true">← </span>Settings and presets</a><a href="https://ashysoft.github.io/ashyo/lore/">Lore books<span aria-hidden="true"> →</span></a>
+</span>
+</div>
+<article class="content">
+<h1>Library</h1>
+<p class="lead">The Library is where your reusable pieces live: connection and sampler presets, system prompts, context and instruct templates and lore books. <a href="https://ashysoft.github.io/ashyo/settings/">Settings</a> picks from the Library for each chat; the Library is where you make, edit, import and export the items themselves.</p>
+<h2 id="tabs"><a class="zola-anchor" href="#tabs" aria-label="Anchor link for: tabs">Tabs</a></h2>
+<p>Type <code>/library</code> to open it. The pane on the left lists seven tabs, one per kind of item:</p>
+<ul>
+<li><strong>Connection presets</strong>, the route to a model. See <a href="https://ashysoft.github.io/ashyo/library/#connection-presets">below</a> and <a href="https://ashysoft.github.io/ashyo/connections/#presets">Connections</a>.</li>
+<li><strong>Sampler presets (chat)</strong> and <strong>Sampler presets (text)</strong>, one set per protocol. See <a href="https://ashysoft.github.io/ashyo/library/#sampler-presets">below</a> and <a href="https://ashysoft.github.io/ashyo/samplers/#presets">Samplers</a>.</li>
+<li><strong>System prompts</strong>, the instructions that open the prompt. See <a href="https://ashysoft.github.io/ashyo/library/#system-prompts">below</a>.</li>
+<li><strong>Context templates</strong>, how the prompt is joined and how replies are cleaned up. See <a href="https://ashysoft.github.io/ashyo/library/#context-templates">below</a>.</li>
+<li><strong>Instruct templates</strong>, the tokens a text-completions model expects around each turn. See <a href="https://ashysoft.github.io/ashyo/library/#instruct-templates">below</a>.</li>
+<li><strong>Lore books</strong>, facts that join the prompt when the chat touches them. See <a href="https://ashysoft.github.io/ashyo/library/#lore-books">below</a> and <a href="https://ashysoft.github.io/ashyo/lore/">Lore books</a>.</li>
+</ul>
+<p>Each tab opens with an item picker row labeled by the kind, such as <strong>System prompt</strong>, showing the item you are looking at. <kbd>Enter</kbd> on it lists every item of that kind. Below it come the item's fields. The item you chose stays chosen while you work, even as the screen refreshes. A tab with nothing in it says "No lore books" (or whichever kind) and offers a <strong>New item</strong> row.</p>
+<p>Connection preset items show their Route (the Provider, which may be None, and the Protocol) followed by the provider's field groups, with unset fields showing the provider's defaults. Sampler preset items show their groups with each sampler's limits.</p>
+<p>If one item fails to load, Ashyo reports it and the other tabs still load. Moving around and editing rows works exactly as in Settings; see <a href="https://ashysoft.github.io/ashyo/settings/#board">Moving around and editing rows</a>.</p>
+<div class="callout warn">
+<span class="label">Heads up</span>
+<p>Templates are edited in place. A change to a context or instruct template applies to every chat that uses it, the moment you make it. There are no overrides for templates and no Save step. To try something without touching a template other chats rely on, duplicate it first with Save as in Settings, or make a New one here.</p>
+</div>
+<h2 id="actions"><a class="zola-anchor" href="#actions" aria-label="Anchor link for: actions">Actions</a></h2>
+<p>Press <kbd>Tab</kbd> on the item picker row to see what you can do with the kind and the item:</p>
+<ul>
+<li><strong>New.</strong> Asks for a name in a prompt titled "New system prompt", "New lore book" and so on, then creates an item with default values and shows it.</li>
+<li><strong>Import.</strong> Opens the file dialog to bring in an Ashyo item file. The imported item is revealed in the Library. See <a href="https://ashysoft.github.io/ashyo/import-export/">Import and export</a>.</li>
+<li><strong>Export.</strong> Writes the item as a JSON file through the file dialog and confirms with "Exported to <em>path</em>." A connection preset exports without its account and without fields its provider does not use. See <a href="https://ashysoft.github.io/ashyo/import-export/#ashyo-items">Ashyo item files</a>.</li>
+<li><strong>Rename.</strong> Asks for the new name. The Library, the defaults and your open chats follow; see <a href="https://ashysoft.github.io/ashyo/library/#naming">Names</a> for what a chat that is not open does.</li>
+<li><strong>Delete.</strong> Asks "Delete this item?" The default answer is Keep.</li>
+</ul>
+<p>An empty tab offers only New and Import. Individual entries inside an item, such as a lore entry, have their own actions on their own rows; see <a href="https://ashysoft.github.io/ashyo/settings/#list-entries">Lists of entries</a>.</p>
+<h2 id="built-ins"><a class="zola-anchor" href="#built-ins" aria-label="Anchor link for: built-ins">What comes built in</a></h2>
+<p>Three kinds ship with a default you cannot delete:</p>
+<table><thead><tr><th>Kind</th><th>Default</th><th>What it holds</th></tr></thead><tbody>
+<tr><td>System prompt</td><td><strong>Default</strong></td><td>Empty. Chats start with no system prompt unless you write one.</td></tr>
+<tr><td>Context template</td><td><strong>Default</strong></td><td>Every field at its default, as listed <a href="https://ashysoft.github.io/ashyo/library/#context-templates">below</a>.</td></tr>
+<tr><td>Instruct template</td><td><strong>Raw role labels</strong></td><td>Plain "Player:", "Narrator:" and "System:" labels around each turn.</td></tr>
+</tbody></table>
+<p>The instruct templates tab also ships a set of ready-made templates for common model families: Raw role labels, Alpaca, ChatML, Gemma 2, Gemma 4, Gemma 4 (Thinking), Llama 2 Chat, Llama 3 Instruct, Llama 4 Instruct, Mistral V1, Mistral V2/V3, Mistral V3 Tekken, Mistral V7, Mistral V7 Tekken and Phi. Llama 2 Chat and the Mistral templates share a filler message that opens the chat when it would otherwise start with the model's turn.</p>
+<p>Built-in items cannot be renamed, but they can be edited: your changes are kept as a difference from the shipped version. You can delete a built-in template other than the defaults, but it comes back the next time Ashyo starts. Nothing ships for the other kinds: there are no sampler presets, connection presets or lore books until you make or import them. Providers are built into Ashyo and are not Library items.</p>
+<h2 id="naming"><a class="zola-anchor" href="#naming" aria-label="Anchor link for: naming">Names</a></h2>
+<p>Every item has a name. Names are trimmed, required and must be unique within their kind; an empty name is refused with "Name is required." and a taken one with "Name already exists." Lists sort by name without regard to case. A new item starts from defaults, or as a copy when you use Save as in Settings.</p>
+<p>Renaming and deleting reach what points at the item in the Library, the defaults and your open chats:</p>
+<ul>
+<li>Renaming a lore book updates the lists of books in the defaults and in open chats, and deleting one removes it from them. A chat that is not open drops a book that has since been renamed or deleted when it next opens.</li>
+<li>Renaming or deleting a preset repoints or clears every reference to it in the defaults new chats start from and in open chats. A chat that is not open is left as it is; when it next opens, a preset it names that has since been renamed or deleted falls back to that kind's default. See <a href="https://ashysoft.github.io/ashyo/settings/#presets">Presets</a>.</li>
+</ul>
+<h2 id="connection-presets"><a class="zola-anchor" href="#connection-presets" aria-label="Anchor link for: connection-presets">Connection presets</a></h2>
+<p>A connection preset is a named route to a model: the provider and protocol, then only the fields that provider uses, such as address and port, base URL, account, model, extra request fields, OpenRouter's model providers, quantizations and fallback flag, and the context size with its auto-update flag. New presets start as KoboldCPP over text completions. Changing the provider clears the account unless you choose one. Every field is explained in <a href="https://ashysoft.github.io/ashyo/connections/#presets">Connections</a>.</p>
+<h2 id="sampler-presets"><a class="zola-anchor" href="#sampler-presets" aria-label="Anchor link for: sampler-presets">Sampler presets</a></h2>
+<p>Two tabs, because chat completions and text completions take different samplers. Each preset holds a full set of values for its protocol, shown in groups with their limits. Nothing ships here; Ashyo's built-in defaults apply until you save a preset from Settings or make one. See <a href="https://ashysoft.github.io/ashyo/samplers/#presets">Samplers</a>.</p>
+<h2 id="system-prompts"><a class="zola-anchor" href="#system-prompts" aria-label="Anchor link for: system-prompts">System prompts</a></h2>
+<p>A system prompt has a name and its text, edited in the full-screen editor. It opens the prompt and can use <a href="https://ashysoft.github.io/ashyo/macros/">macros</a> such as {{narrator}} and {{player}}. A chat picks one on the Prompt tab of Settings and can override its text per chat. See <a href="https://ashysoft.github.io/ashyo/prompt/#system-prompt">System prompt</a>.</p>
+<h2 id="context-templates"><a class="zola-anchor" href="#context-templates" aria-label="Anchor link for: context-templates">Context templates</a></h2>
+<p>A context template decides how the prompt is joined and tidied, and how replies are cleaned up afterward. What each field does is in <a href="https://ashysoft.github.io/ashyo/prompt/#context-template">Context template</a>; this is the list.</p>
+<table><thead><tr><th>Field</th><th>Default</th></tr></thead><tbody>
+<tr><td><strong>Squash system messages</strong></td><td>on</td></tr>
+<tr><td><strong>Prompt post-processing</strong></td><td>None</td></tr>
+<tr><td><strong>Chat start</strong></td><td>empty</td></tr>
+<tr><td><strong>Chat start as a stop string</strong></td><td>off</td></tr>
+<tr><td><strong>Names as stop strings</strong></td><td>on</td></tr>
+<tr><td><strong>Strip the Narrator's name from replies</strong></td><td>on</td></tr>
+<tr><td><strong>End replies where the player speaks</strong></td><td>on</td></tr>
+<tr><td><strong>Normalize whitespace</strong></td><td>off</td></tr>
+<tr><td><strong>Trim spaces</strong></td><td>on</td></tr>
+<tr><td><strong>Trim incomplete sentences</strong></td><td>off</td></tr>
+</tbody></table>
+<h2 id="instruct-templates"><a class="zola-anchor" href="#instruct-templates" aria-label="Anchor link for: instruct-templates">Instruct templates</a></h2>
+<p>An instruct template wraps each turn in the tokens a text-completions model was trained on. Pick the one matching your model's family, or make your own. Meanings are in <a href="https://ashysoft.github.io/ashyo/prompt/#instruct-template">Instruct template</a>.</p>
+<table><thead><tr><th>Field</th><th>Default</th></tr></thead><tbody>
+<tr><td><strong>Sequences as stop strings</strong></td><td>on</td></tr>
+<tr><td><strong>Wrap sequences in newlines</strong></td><td>off</td></tr>
+<tr><td><strong>Include names</strong></td><td>off</td></tr>
+<tr><td><strong>System uses the same format as the player</strong></td><td>off</td></tr>
+<tr><td><strong>Player prefix</strong>, <strong>Player suffix</strong>, <strong>Player filler message</strong></td><td>empty</td></tr>
+<tr><td><strong>Narrator prefix</strong>, <strong>Narrator suffix</strong>, <strong>Narrator prefix for turn end</strong></td><td>empty</td></tr>
+<tr><td><strong>System prefix</strong>, <strong>System suffix</strong></td><td>empty</td></tr>
+<tr><td><strong>Story string prefix</strong>, <strong>Story string suffix</strong></td><td>empty</td></tr>
+<tr><td><strong>Stop sequence</strong></td><td>empty; a text, or a list</td></tr>
+<tr><td><strong>Reasoning prefix</strong>, <strong>Reasoning suffix</strong></td><td>empty</td></tr>
+<tr><td><strong>Emit empty reasoning at turn end</strong></td><td>off</td></tr>
+</tbody></table>
+<h2 id="lore-books"><a class="zola-anchor" href="#lore-books" aria-label="Anchor link for: lore-books">Lore books</a></h2>
+<p>A lore book has a name and a list of entries. On the Lore books tab the entries list as checkbox rows, each labeled by its comment (or by its keys when it has no comment), with the checkbox showing whether the entry is enabled, followed by a <strong>New entry</strong> row. While entries are showing, the title changes to "Library — <em>sort</em> ↑" or "↓" to show how they are sorted.</p>
+<dl>
+<dt><kbd>Enter</kbd></dt>
+<dd>Toggle the entry on or off.</dd>
+<dt><kbd>Tab</kbd></dt>
+<dd>The entry's actions: <strong>Edit</strong>, <strong>Duplicate</strong> (a copy right below it), <strong>Move up</strong> and <strong>Move down</strong> (only while sorted in ascending book order), <strong>Move to book</strong> and <strong>Copy to book</strong> (when you have other books; copying confirms with a notice), and <strong>Delete</strong>.</dd>
+<dt><kbd>Alt+S</kbd></dt>
+<dd>Cycle the sort: Book order, Comment, Insertion order. <kbd>Alt+&lt;</kbd> and <kbd>Alt+&gt;</kbd> set the direction. The same choice lives on the Appearance tab of Settings.</dd>
+<dt>Typing</dt>
+<dd>Filter the entries by comment, keys, secondary keys and content. Move up and Move down are hidden while a filter is active. Switching to another book clears the filter.</dd>
+</dl>
+<p>Opening an entry shows its fields under the heading "Entry N"; <kbd>Esc</kbd> returns to the list with the cursor on that entry. What every field means, from keys and secondary keys to position, sticky and group weight, is in <a href="https://ashysoft.github.io/ashyo/lore/#entries">Lore books</a>.</p>
+
+</article>
+<nav class="pager"><a class="prev" href="https://ashysoft.github.io/ashyo/settings/"><span class="dir">Previous</span><span class="t">Settings and presets</span></a><a class="next" href="https://ashysoft.github.io/ashyo/lore/"><span class="dir">Next</span><span class="t">Lore books</span></a>
+</nav>
+</main>
+</div>
+<footer class="site-footer">
+<span>Ashyo documentation</span>
+<span>Plain HTML and CSS. No scripts.</span>
+</footer>
+</body>
+</html>

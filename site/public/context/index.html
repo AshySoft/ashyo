@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Context and budget · Ashyo</title>
+<meta name="description" content="A model can only read so much at once. That limit is its context window, and in a long roleplay the chat outgrows it long before you are done. Ashyo treats the window as a budget: it works out what every part of the prompt costs, keeps what matters most, and drops the oldest history when something has to go. This page explains the arithmetic, what is never dropped, how costs are estimated, and the two tools that let you see the prompt itself.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1 15 8 8 15 1 8z' fill='%2344A5FF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://ashysoft.github.io/ashyo/site.css?h=c41ad76be16a98ed245a">
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="https://ashysoft.github.io/ashyo/"><span class="mark" aria-hidden="true">◆</span><span class="name">ashyo</span></a>
+<nav class="site-nav">
+<a href="https://ashysoft.github.io/ashyo/">Docs</a>
+<a href="https://github.com/AshySoft/ashyo">GitHub <span aria-hidden="true">↗</span></a>
+</nav>
+</header>
+<div class="page">
+<aside class="sidebar">
+<div class="sidebar-label">Documentation</div>
+<div class="group">
+<div class="group-label">Start here</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/">Welcome</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/connections/">Connections</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Chatting</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/screen/">The screen</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/composer/">Composer and commands</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/transcript/">Transcript</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/swipes/">Swiping</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/chats/">Managing chats</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/keys/">Keyboard reference</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Participants and prompts</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/settings/">Settings and presets</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/library/">Library</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/lore/">Lore books</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/prompt/">Prompt building</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/macros/">Macros</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Models</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/samplers/">Samplers</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/context/" aria-current="page">Context and budget</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Reference</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/import-export/">Import and export</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/files/">Files and logs</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/troubleshooting/">Troubleshooting</a></li>
+</ul>
+</div>
+</aside>
+
+<main id="content">
+<div class="crumb">
+<span class="crumb-section"><span class="num">§ 04</span><span class="grp">Models</span></span>
+<span class="crumb-rule"></span>
+<span class="crumb-links"><a href="https://ashysoft.github.io/ashyo/samplers/"><span aria-hidden="true">← </span>Samplers</a><a href="https://ashysoft.github.io/ashyo/import-export/">Import and export<span aria-hidden="true"> →</span></a>
+</span>
+</div>
+<article class="content">
+<h1>Context and budget</h1>
+<p class="lead">A model can only read so much at once. That limit is its context window, and in a long roleplay the chat outgrows it long before you are done. Ashyo treats the window as a budget: it works out what every part of the prompt costs, keeps what matters most, and drops the oldest history when something has to go. This page explains the arithmetic, what is never dropped, how costs are estimated, and the two tools that let you see the prompt itself.</p>
+<h2 id="budget"><a class="zola-anchor" href="#budget" aria-label="Anchor link for: budget">The budget</a></h2>
+<p>Three numbers decide how much of a prompt fits:</p>
+<ul>
+<li><strong>Context size.</strong> The model's window in tokens, from the chat's connection. It is usually learned from the provider, or you set it by hand; see <a href="https://ashysoft.github.io/ashyo/connections/#context-size">Context size</a>.</li>
+<li><strong>Generation reserve.</strong> Room kept free for the reply. It is the <strong>Max length</strong> or <strong>Max tokens</strong> sampler, see <a href="https://ashysoft.github.io/ashyo/samplers/#reserve">Samplers</a>.</li>
+<li><strong>Estimator margin.</strong> A fixed 500 tokens of slack when the provider cannot count tokens exactly, so an estimate that runs slightly short does not overflow the model. With KoboldCPP and llama.cpp, which count exactly, the margin is 0.</li>
+</ul>
+<p>The <strong>effective budget</strong> is the context size minus the reserve minus the margin, and the whole prompt must fit inside it. Lore has a budget of its own carved out of the same window, a percentage you set on the <strong>Lore</strong> tab, see <a href="https://ashysoft.github.io/ashyo/lore/#budget">Lore books</a>. All of this appears as the <strong>Budget</strong> block in a reply's <a href="https://ashysoft.github.io/ashyo/context/#itemization">itemization</a>: a bar showing how full the window was, then rows for <strong>Context size</strong>, <strong>Generation reserve</strong>, <strong>Estimator margin</strong>, <strong>Effective budget</strong>, <strong>Lore budget</strong> as "used of allowed" and <strong>Remaining</strong>, with "Over budget" in red when the prompt did not fit. Where a provider reports the real count of the prompt it read, the bar shows that measured figure rather than the estimate.</p>
+<p>A send needs a context size. If none is known, Ashyo asks the provider for one first, and when that fails too the send is refused: "The provider's context window is unknown and could not be retrieved. Test the connection or set a context size." The one place a prompt is planned without a size is the <a href="https://ashysoft.github.io/ashyo/context/#inspector">inspector</a> preview, and then nothing is evicted.</p>
+<div class="callout">
+<span class="label">Tip</span>
+<p>Once the chat has a reply, the status bar's right end shows its usage as "used / size (pct%)". It is the quickest way to notice a chat is about to start losing history. See <a href="https://ashysoft.github.io/ashyo/screen/#status-bar">The screen</a>.</p>
+</div>
+<h2 id="eviction"><a class="zola-anchor" href="#eviction" aria-label="Anchor link for: eviction">What gets dropped, and in what order</a></h2>
+<p>Some of the prompt is fixed and some is negotiable. Ashyo never evicts the system prompt or the instruct template's filler message. The message you just sent is pinned too. Everything else can go:</p>
+<ol>
+<li><strong>Chat history, oldest first.</strong> History is filled from the newest message backward. The first message that does not fit marks the cut: it and everything older is dropped, even if some small older message would have squeezed in. The model therefore always sees an unbroken run of the most recent turns.</li>
+<li><strong>Lore last.</strong> Lore entries outlive the history they sit in. They are dropped only when the fixed content and the pinned messages could not fit otherwise, in the reverse of the order lore is <a href="https://ashysoft.github.io/ashyo/lore/#books">checked in</a>, from the lowest insertion order up.</li>
+</ol>
+<p>When the provider can count tokens, Ashyo measures the whole planned prompt after estimating it and evicts more if the measurement disagrees, in up to a few passes. If the server still answers that the prompt was too long, Ashyo trims again with one extra margin and resends once. A prompt that cannot be made to fit, because even the fixed parts and the pinned message exceed the budget, fails with "The prompt does not fit the context budget: X tokens against the Y that fit. The system prompt and the last player message are never evicted, so raise the context size, lower the generation reserve, or shorten them."</p>
+<p>You can see where the model's view of history began in two places. The transcript draws a row of hyphens across the page in the warning color at that point when <strong>Show context marker</strong> is on, and the <a href="https://ashysoft.github.io/ashyo/context/#itemization">itemization</a> lists everything evicted as runs: the first and last message dropped, how many, and how many tokens they held, with lore entries one by one. Each run says how it was chosen: "Evicted oldest-first to fit the context budget." for history and "Evicted last-listed first to fit the context budget." for lore.</p>
+<h2 id="estimation"><a class="zola-anchor" href="#estimation" aria-label="Anchor link for: estimation">Token estimation</a></h2>
+<p>Every item in the prompt gets a size from the best source available:</p>
+<ul>
+<li><strong>Backend token count.</strong> The provider tokenized the text itself. KoboldCPP and llama.cpp count each item, the whole rendered prompt with its special tokens, and the reply. Hosted providers report counts for the prompt as a whole after the fact.</li>
+<li><strong>Byte classes.</strong> Ashyo's own estimate from the kind of characters in the text: plain letters and spaces cost about a quarter of a token each, digits more, and multi-byte characters more still. It is close enough, and the estimator margin covers the difference.</li>
+<li><strong>Fixed template overhead.</strong> The per-message wrapping a Chat Completions request carries, taken as 4 tokens per message after messages have been merged and post-processed. With Text Completions the overhead is the story string scaffolding, the instruct sequences and the generation prefix, counted as text; in single-user mode the "Name: " labels count too.</li>
+<li><strong>Unknown.</strong> No source could size the item.</li>
+</ul>
+<p>Counts are remembered per message while its text is unchanged, so a long chat is not recounted every turn. A count that fails, for example because a local server is down, silently falls back to the next source. Reply sizes come from the provider's usage figures, with the completion count excluding reasoning. When a reply records what the provider actually read, the itemization treats that as the measured total and shares it out across categories in proportion to their estimates.</p>
+<h2 id="inspector"><a class="zola-anchor" href="#inspector" aria-label="Anchor link for: inspector">The prompt inspector</a></h2>
+<p>When you want to see exactly what is about to leave, turn on the inspector with <code>/inspect</code>. It is a per-chat switch, and the command's description in the completion list reads "Inspector: on" or "Inspector: off" so you always know its state. While it is on, sending and swiping each first open a <strong>Prompt inspector</strong> box showing the exact prompt after a short loading line: the rendered text for Text Completions, or the message list as JSON for Chat Completions. Scroll it with the usual keys, then press <kbd>Enter</kbd> to send it unchanged or <kbd>Esc</kbd> to cancel. What you previewed is what goes out, with one exception: a prompt planned while the context size was unknown is planned again at send time.</p>
+<h2 id="itemization"><a class="zola-anchor" href="#itemization" aria-label="Anchor link for: itemization">Prompt itemization</a></h2>
+<p>After the fact, any reply can show you the prompt it came from. <a href="https://ashysoft.github.io/ashyo/transcript/#mark">Mark</a> the reply in the transcript and press <kbd>i</kbd>. It works on one reply at a time, once the chat has finished loading, and even while a reply generates. A <strong>Prompt itemization</strong> box opens with three tabs you step through with <kbd>Tab</kbd> and <kbd>Shift+Tab</kbd> or pick with a click: <strong>Overview</strong>, <strong>Breakdown</strong> and <strong>Prompt as sent</strong>. Tabs that have nothing to show are muted.</p>
+<p>The header tells you how trustworthy the view is. "Recorded" means the prompt was frozen when the reply was generated and read back from disk. "This session only" means it is held in memory and no record was written, so it is lost when Ashyo restarts. "Not recorded" means there is nothing to show, and the box says so: "Nothing to show for this message." A reply moved after it was generated gets the note "Moved after it was generated. This is the context it was generated from, not its context now." Turn numbers follow where each message sits now, and a message deleted since shows none.</p>
+<h3 id="overview"><a class="zola-anchor" href="#overview" aria-label="Anchor link for: overview">Overview</a></h3>
+<p>The facts of the request: <strong>Request</strong> (send or swipe), <strong>Provider</strong>, <strong>Protocol</strong>, <strong>Model</strong>, <strong>Instruct template</strong>, <strong>Served by</strong> (the host that actually answered, where the provider reports one) and <strong>Served model</strong> when it differs from the one you asked for, <strong>Player</strong>, <strong>Narrator</strong> and <strong>Generated</strong>. Then the token breakdown by category, <strong>System prompt</strong>, <strong>Injections</strong> and <strong>Chat history</strong>, each with its count and share, and under <strong>Injections</strong> its lore. Then the <strong>Budget</strong> block described <a href="https://ashysoft.github.io/ashyo/context/#budget">above</a>, followed by anything evicted and finally "Skipped lore entries (N)" with a reason per entry. Counts are written with a comma every three digits, as in "Chat history (1,234)" or "Total tokens in prompt: 12,345".</p>
+<h3 id="breakdown"><a class="zola-anchor" href="#breakdown" aria-label="Anchor link for: breakdown">Breakdown</a></h3>
+<p>Every item in the prompt as one row: a ▶ or ▼ fold marker, a header such as "Turn 3 · Ada" or "Lore from bottom 4 (system) · Castle", a muted preview of the text and its token estimate on the right, or "—" when unknown. Estimates take commas the same way. The rows line up in columns, so every preview starts in the same place and every estimate ends in the same place. A header takes at most half the row and a longer one is cut with "…", as is a preview too long for its space. In a narrow box the previews disappear first, then every header is cut short, and the estimates always show in full. Move with <kbd>↑</kbd> and <kbd>↓</kbd> and press <kbd>Enter</kbd> to unfold a row. The mouse wheel scrolls the list without moving the highlight, which can scroll out of view until <kbd>↑</kbd> or <kbd>↓</kbd> brings it back. An unfolded item shows where it came from (<strong>Context Template</strong>, <strong>Chat history</strong> or <strong>Lore book "name"</strong>), its eviction policy (<strong>Never</strong> or <strong>On overflow</strong>), what triggered it if it is lore, and its full text. Turn numbers follow where each message sits now.</p>
+<h3 id="prompt-as-sent"><a class="zola-anchor" href="#prompt-as-sent" aria-label="Anchor link for: prompt-as-sent">Prompt as sent</a></h3>
+<p>The prompt as one wrapped text, exactly as the provider received it. Drag with the mouse or press <kbd>Ctrl+A</kbd> to select, and <kbd>Ctrl+C</kbd> to copy. Text that is no longer available reads "[content unavailable]", or "[content unavailable: message deleted]" and "[content unavailable: superseded by a later edit]" when you have since deleted or edited the message it came from.</p>
+<h3 id="lore-labels"><a class="zola-anchor" href="#lore-labels" aria-label="Anchor link for: lore-labels">Reading the lore labels</a></h3>
+<p>The itemization is the place to find out why a lore entry did or did not make it into the prompt. An entry that fired carries a trigger label: "Always included" for placed content that is not lore, "Constant" for a constant entry, "Decorator @@activate", "Matched "key"" with where the key was found (in a recursion pass, in a widened scan), "Matched "key" and "secondary"", "and every secondary key", "and no secondary key" or "without "secondary"" for the secondary-key rules, and "Sticky, N more messages". Group outcomes follow as "won group "G" by most keys", "as prioritized", "by weighted pick", "as kept by group "H"" or "as sticky", and finally "rolled X of Y%" for a probability roll.</p>
+<p>An entry that did not fire is listed under "Skipped lore entries" with one of these reasons: "Over the lore budget (N tokens)", "Delayed until recursion" or "Delayed until recursion level N", "Failed its roll: X of Y%", "Lost group "G" to "W"", "On cooldown, N more messages" and "Delayed until the chat holds N messages". Each skipped entry is named like "Lore · Castle". What each of those mechanisms is, and the settings behind them, is explained under <a href="https://ashysoft.github.io/ashyo/lore/#debugging">Lore books</a>.</p>
+<h2 id="records"><a class="zola-anchor" href="#records" aria-label="Anchor link for: records">Prompt records</a></h2>
+<p>Every reply can keep a record of the prompt that produced it: the request type, the provider, protocol and model, the settings in force, the measured and provider-reported counts, the budget, the lore report, every evicted run and every item with its estimate and provenance. The record is stored in the chat file beside the reply, which is what makes "Recorded" itemizations survive a restart. The record of a reply also fixes where the model's view of history began for the <strong>Show context marker</strong> divider.</p>
+<p>Records are compact because unchanged message text is read back from the chat itself rather than stored twice; only rewritten text and non-message items keep their own copy. Records written by a future version of Ashyo in a different format are ignored rather than converted. Timed lore effects such as sticky and cooldown are carried forward from the nearest earlier reply that still has a prompt in memory or a record, so they keep working after you delete or move messages. A chat made with <a href="https://ashysoft.github.io/ashyo/chats/#forking"><code>/fork</code></a> takes the records of the replies it copies, so their itemizations and timed lore carry on in it.</p>
+
+</article>
+<nav class="pager"><a class="prev" href="https://ashysoft.github.io/ashyo/samplers/"><span class="dir">Previous</span><span class="t">Samplers</span></a><a class="next" href="https://ashysoft.github.io/ashyo/import-export/"><span class="dir">Next</span><span class="t">Import and export</span></a>
+</nav>
+</main>
+</div>
+<footer class="site-footer">
+<span>Ashyo documentation</span>
+<span>Plain HTML and CSS. No scripts.</span>
+</footer>
+</body>
+</html>

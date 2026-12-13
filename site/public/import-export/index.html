@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Import and export · Ashyo</title>
+<meta name="description" content="Ashyo moves two kinds of things through files: the items in your Library, as Ashyo item files, and your chats, as transcripts. Chats export as Markdown or ShareGPT, and ShareGPT transcripts import as new chats. This page covers every file that goes in or out, what survives the trip and what doesn't, and the file dialog you pick them with.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1 15 8 8 15 1 8z' fill='%2344A5FF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://ashysoft.github.io/ashyo/site.css?h=c41ad76be16a98ed245a">
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="https://ashysoft.github.io/ashyo/"><span class="mark" aria-hidden="true">◆</span><span class="name">ashyo</span></a>
+<nav class="site-nav">
+<a href="https://ashysoft.github.io/ashyo/">Docs</a>
+<a href="https://github.com/AshySoft/ashyo">GitHub <span aria-hidden="true">↗</span></a>
+</nav>
+</header>
+<div class="page">
+<aside class="sidebar">
+<div class="sidebar-label">Documentation</div>
+<div class="group">
+<div class="group-label">Start here</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/">Welcome</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/connections/">Connections</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Chatting</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/screen/">The screen</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/composer/">Composer and commands</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/transcript/">Transcript</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/swipes/">Swiping</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/chats/">Managing chats</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/keys/">Keyboard reference</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Participants and prompts</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/settings/">Settings and presets</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/library/">Library</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/lore/">Lore books</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/prompt/">Prompt building</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/macros/">Macros</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Models</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/samplers/">Samplers</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/context/">Context and budget</a></li>
+</ul>
+</div>
+<div class="group">
+<div class="group-label">Reference</div>
+<ul>
+<li><a href="https://ashysoft.github.io/ashyo/import-export/" aria-current="page">Import and export</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/files/">Files and logs</a></li>
+<li><a href="https://ashysoft.github.io/ashyo/troubleshooting/">Troubleshooting</a></li>
+</ul>
+</div>
+</aside>
+
+<main id="content">
+<div class="crumb">
+<span class="crumb-section"><span class="num">§ 05</span><span class="grp">Reference</span></span>
+<span class="crumb-rule"></span>
+<span class="crumb-links"><a href="https://ashysoft.github.io/ashyo/context/"><span aria-hidden="true">← </span>Context and budget</a><a href="https://ashysoft.github.io/ashyo/files/">Files and logs<span aria-hidden="true"> →</span></a>
+</span>
+</div>
+<article class="content">
+<h1>Import and export</h1>
+<p class="lead">Ashyo moves two kinds of things through files: the items in your Library, as Ashyo item files, and your chats, as transcripts. Chats export as Markdown or ShareGPT, and ShareGPT transcripts import as new chats. This page covers every file that goes in or out, what survives the trip and what doesn't, and the file dialog you pick them with.</p>
+<h2 id="where-to-find-it"><a class="zola-anchor" href="#where-to-find-it" aria-label="Anchor link for: where-to-find-it">Where to find it</a></h2>
+<ul>
+<li><strong>Library items</strong> come in and go out through the <strong>Import</strong> and <strong>Export</strong> actions on each tab of the <a href="https://ashysoft.github.io/ashyo/library/#actions">Library</a>. Import reads Ashyo item files and Export writes them.</li>
+<li><strong>Chats</strong> export from the <a href="https://ashysoft.github.io/ashyo/chats/#picker">chat picker</a>: press <kbd>Tab</kbd> on a chat and choose <strong>Export…</strong>. Transcripts from other apps import with <kbd>Alt+I</kbd> in the same picker.</li>
+</ul>
+<p>Both go through the same <a href="https://ashysoft.github.io/ashyo/import-export/#file-dialog">file dialog</a>. A transcript import ends with a notice in the chat picker's <a href="https://ashysoft.github.io/ashyo/screen/#boxes">footer</a> counting what came in, while an imported item simply appears in the Library. Imported names that are already taken get " (2)", " (3)" and so on.</p>
+<h2 id="how-files-are-recognized"><a class="zola-anchor" href="#how-files-are-recognized" aria-label="Anchor link for: how-files-are-recognized">How Ashyo recognizes a file</a></h2>
+<p>You never tell the Library what kind of item you are importing; the file says so itself. A JSON file with a "kind" field is an Ashyo item file, and its kind decides the tab the item lands on. Any other file, a character card or another app's lore book or preset included, is refused with "Not a valid item file."</p>
+<h2 id="ashyo-items"><a class="zola-anchor" href="#ashyo-items" aria-label="Anchor link for: ashyo-items">Ashyo item files</a></h2>
+<p><strong>Export</strong> on a Library tab writes the chosen item as a JSON file: every field, the kind of item, and a version number. A connection preset exports without its account and without fields its provider does not use, so a file you share never carries a credential. The dialog proposes the item's name with a <code>.json</code> extension; when the file is written you see "Exported to &lt;path&gt;.".</p>
+<p><strong>Import</strong> reads these files back on any Library tab. The item lands on its own tab, which is shown with the new item selected. An import needs a non-blank name and refuses an unknown kind or version. A connection preset needs its name, provider and protocol, may hold only its provider's fields, and never carries an account; you pick one after importing. A lore book's entries keep their ids, and an entry without one gets the next id past the book's highest.</p>
+<p>There is one file kind per Library tab: connection preset, Chat Completions sampler preset, Text Completions sampler preset, system prompt, context template, instruct template and lore book. A persona or character file exported by an older Ashyo is refused as an unknown kind.</p>
+<h2 id="export-transcripts"><a class="zola-anchor" href="#export-transcripts" aria-label="Anchor link for: export-transcripts">Exporting a chat</a></h2>
+<p>From the chat picker, press <kbd>Tab</kbd> on a chat and choose <strong>Export…</strong>. A box asks "Export as" with two formats, then the <a href="https://ashysoft.github.io/ashyo/import-export/#file-dialog">file dialog</a> asks where to put it; <kbd>Esc</kbd> steps back one stage. Each turn's showing message is exported, and hidden messages are left out. Export is not offered while a chat is still loading, and it is refused while a chat is generating. If the chat was just closed, the export waits for its pending save so it writes what you see.</p>
+<table><thead><tr><th>Format</th><th>File</th><th>What it carries</th></tr></thead><tbody>
+<tr><td><strong>Markdown</strong></td><td><code>.md</code></td><td>The chat's title as a heading, then each message as a "### Name" heading and its text. Text only.</td></tr>
+<tr><td><strong>ShareGPT</strong></td><td><code>.json</code></td><td>A "conversations" list of human, gpt and system entries with the text. Only the message each turn shows, no names.</td></tr>
+</tbody></table>
+<div class="callout">
+<span class="label">Tip</span>
+<p>Markdown is for reading or sharing; ShareGPT is for datasets and tools that expect that shape, and Ashyo imports it back as a new chat. Neither carries reasoning or the other messages of a turn.</p>
+</div>
+<h2 id="import-transcripts"><a class="zola-anchor" href="#import-transcripts" aria-label="Anchor link for: import-transcripts">Importing a chat</a></h2>
+<p>Press <kbd>Alt+I</kbd> in the chat picker and pick a ShareGPT file. Ashyo works out its shape itself: one conversation object, an array of conversations, or a JSONL file with one conversation per line. One file can hold several conversations; each becomes its own chat, numbered "Name 1", "Name 2" and so on. Anything else is refused as "Not a transcript Ashyo can read."</p>
+<p>The roles human and user become your messages, gpt, assistant and model become replies, and system stays system; unknown roles are skipped. The messages are named after the Player's and Narrator's names that new chats start with.</p>
+<p>Imported chats use your default settings, have a turn for each message, and get the usual formatting applied. The new chats are queued for saving right away, and the first one is highlighted in the picker, with a notice like "Imported 240 messages." Import is refused while a chat is generating.</p>
+<h2 id="file-dialog"><a class="zola-anchor" href="#file-dialog" aria-label="Anchor link for: file-dialog">The file dialog</a></h2>
+<p>Every import and export goes through the same box, titled <strong>Import</strong> or <strong>Export</strong>. It lists folders always and files only of the kinds that make sense: <code>.json</code> for a Library import or export, <code>.jsonl</code> and <code>.json</code> for a transcript import, and the chosen format's extension for a transcript export. Long paths are shortened from the left at a <code>/</code> to fit. The dialog remembers the folder you were last in and whether hidden files were shown, and falls back to your home folder when it can't read that memory.</p>
+<dl>
+<dt><kbd>↑</kbd> / <kbd>↓</kbd>, <kbd>Home</kbd> / <kbd>End</kbd>, <kbd>PageUp</kbd> / <kbd>PageDown</kbd></dt>
+<dd>Move through the list. The mouse wheel scrolls, and a click moves the cursor to the row under the pointer.</dd>
+<dt><kbd>Enter</kbd> or <kbd>→</kbd></dt>
+<dd>Enter the folder under the cursor. <kbd>Enter</kbd> on "../" goes up.</dd>
+<dt><kbd>←</kbd> or <kbd>Backspace</kbd></dt>
+<dd>Go to the parent folder, with the cursor left on the folder you just came out of.</dd>
+<dt><kbd>Alt+H</kbd></dt>
+<dd>Show or hide hidden files. Remembered for next time.</dd>
+<dt><kbd>Enter</kbd> on a file</dt>
+<dd>Imports it. In an export, it asks for a name prefilled with that file's name, so you can overwrite or vary it.</dd>
+<dt><kbd>Ctrl+S</kbd></dt>
+<dd>In an export, save into the current folder: asks for a name prefilled with the item's or chat's name plus the right extension. Any <code>/</code> in that name becomes <code>_</code>.</dd>
+<dt><kbd>Esc</kbd></dt>
+<dd>Back.</dd>
+</dl>
+<p>The footer spells the keys out: "enter: open or pick, backspace: parent, alt+h: hidden files, esc: back" when importing, and "enter: open or name, ctrl+s: save here, backspace: parent, alt+h: hidden files, esc: back" when exporting.</p>
+<p>A file name must not be blank, must not contain <code>/</code>, and cannot be "." or "..". Saving over an existing file asks "Replace &lt;name&gt;?" with <strong>Keep</strong> and <strong>Replace</strong>. If something goes wrong you see "Cannot write &lt;path&gt;: …" or "Cannot open &lt;dir&gt;: …" in red inside the dialog, and an import that is refused shows its reason in red inside the dialog too. Listing, reading and writing happen in the background with a loading placeholder, and keys are ignored while a file is being written.</p>
+
+</article>
+<nav class="pager"><a class="prev" href="https://ashysoft.github.io/ashyo/context/"><span class="dir">Previous</span><span class="t">Context and budget</span></a><a class="next" href="https://ashysoft.github.io/ashyo/files/"><span class="dir">Next</span><span class="t">Files and logs</span></a>
+</nav>
+</main>
+</div>
+<footer class="site-footer">
+<span>Ashyo documentation</span>
+<span>Plain HTML and CSS. No scripts.</span>
+</footer>
+</body>
+</html>
