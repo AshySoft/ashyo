@@ -451,6 +451,22 @@ impl App {
         view.matches = chat.found(query, workers, look.ui.verbose);
     }
 
+    pub fn fold(&mut self, message: Uuid) {
+        let Some(Session { chat, transcript, .. }) = &mut self.shown else {
+            return;
+        };
+        chat.fold(message);
+        transcript.pinned = false;
+        let query = transcript.query.clone();
+        if !query.is_empty() {
+            let before = std::mem::take(&mut transcript.matches);
+            self.find(&query);
+            if let Some(Session { transcript: view, .. }) = &mut self.shown {
+                view.current = view.matches.moved(&before, message, view.current);
+            }
+        }
+    }
+
     pub fn search_again(&mut self) {
         let stale = self.transcript().filter(|view| view.found.is_none()).map(|view| view.query.clone());
         if let Some(query) = stale.filter(|query| !query.is_empty()) {

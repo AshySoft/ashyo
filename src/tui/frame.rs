@@ -307,6 +307,8 @@ impl App {
 
     fn render_transcript(&mut self, buffer: &mut Buffer) {
         let scheme = self.scheme();
+        self.thoughts.clear();
+        let pointer = self.pointer.filter(|_| self.boxes.is_empty() && self.confirmation().is_none());
         let Some((session, look, visible)) = self.session() else {
             let waiting = match (self.saving.first(), self.opening.last()) {
                 (Some((_, name)), _) => Some(format!("Saving {name}…")),
@@ -336,12 +338,20 @@ impl App {
         let bounds = session.selection_bounds().filter(|_| session.selection.on);
         let focused = self.focus == Focus::Transcript;
         let (left, text) = (self.transcript_left(), self.transcript_width() as u16);
+        let mut thoughts = Vec::new();
         for (i, (spot, row, lit)) in shown.iter().enumerate() {
             let y = i as u16;
             if focused && row.marked {
                 buffer[(left - TRANSCRIPT_GUTTER, y)].set_symbol("┃").set_style(fg(P.accent));
             }
             buffer.set_line(left, y, &row.line, text + u16::from(row.field));
+            if let Some(message) = row.thought {
+                let area = Rect::new(left, y, (row.line.width() as u16).min(text), 1);
+                if pointer.is_some_and(|at| area.contains(at)) {
+                    buffer.set_style(area, fg(P.text));
+                }
+                thoughts.push((area, message));
+            }
             for (columns, here) in lit {
                 let style = if *here {
                     highlight().add_modifier(Modifier::BOLD)
@@ -365,6 +375,7 @@ impl App {
                 }
             }
         }
+        self.thoughts = thoughts;
         let anchor = shown.iter().position(|(_, row, _)| row.marked);
         let asked = self.shown.as_mut().and_then(|session| session.confirmation.as_mut());
         if let (Some(asked), Some(y)) = (asked, anchor) {

@@ -73,6 +73,7 @@ pub struct Row {
     pub marked: bool,
     pub content: Option<Content>,
     pub field: bool,
+    pub thought: Option<Uuid>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -472,6 +473,22 @@ impl Matches {
         let (turn, message, (reasoning, line), first) = self.lines[held];
         (at < self.total).then_some((turn, message, (reasoning, line as usize), at - first as usize))
     }
+
+    fn reasoned(&self, message: Uuid) -> Option<Range<usize>> {
+        let within = |&(_, of, (reasoning, _), _): &(Uuid, Uuid, (bool, u32), u32)| of == message && reasoning;
+        let held = self.lines.iter().position(within)?;
+        let rest = self.lines[held..].iter().find(|line| !within(line));
+        Some(self.lines[held].3 as usize..rest.map_or(self.total, |&(.., first)| first as usize))
+    }
+
+    pub fn moved(&self, before: &Matches, message: Uuid, at: usize) -> usize {
+        let (gone, laid) = (before.reasoned(message), self.reasoned(message));
+        let Some(from) = gone.as_ref().or(laid.as_ref()).map(|span| span.start) else {
+            return at;
+        };
+        let (gone, laid) = (gone.map_or(0, |span| span.len()), laid.map_or(0, |span| span.len()));
+        Splice { from, gone, laid }.moved(at).unwrap_or(from)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -758,7 +775,7 @@ impl Batch {
         let laid = (self.turns.iter())
             .map(|turn| {
                 let said = turn.active().id;
-                let card = card_size(turn, &look, false, (None, false), |(_, reasoning), text, indent| {
+                let card = card_size(turn, &look, false, (None, false, ui.verbose), |(_, reasoning), text, indent| {
                     let profile = Arc::new(Profile::new(0, text));
                     let height = profile.estimate(shape.width.saturating_sub(indent));
                     bodies.push((said, reasoning, height, Arc::clone(&profile)));
@@ -779,7 +796,7 @@ fn card_size(
     turn: &TurnView,
     look: &Look,
     timed: bool,
-    (edit, swipe): (Option<&Edit>, bool),
+    (edit, swipe, opened): (Option<&Edit>, bool, bool),
     mut body: impl FnMut(Which, &str, usize) -> (usize, Arc<Profile>),
 ) -> Height {
     let message = turn.active();
@@ -799,7 +816,7 @@ fn card_size(
     };
     if !reasoning.is_empty() {
         rows += 2 + usize::from(edit.is_some() || !blank(&message.content));
-        if look.ui.verbose {
+        if opened {
             add((id, true), reasoning, 2);
         }
     }
@@ -1046,6 +1063,7 @@ pub struct Chat {
     bodies: RefCell<HashMap<Uuid, Held>>,
     preview: RefCell<[Option<Body>; 2]>,
     revisions: HashMap<Uuid, u64>,
+    flipped: HashSet<Uuid>,
     revised: u64,
     reshaped: u64,
     changes: Vec<(u64, Change)>,
@@ -1096,6 +1114,24 @@ impl Chat {
         for at in relaid {
             self.change(Change::Turn(at));
         }
+    }
+
+    fn opened(&self, message: Uuid, verbose: bool) -> bool {
+        verbose != self.flipped.contains(&message)
+    }
+
+    pub fn fold(&mut self, message: Uuid) {
+        if !self.flipped.remove(&message) {
+            self.flipped.insert(message);
+        }
+        if let Some(at) = self.turns.iter().position(|turn| turn.active().id == message) {
+            self.revise(self.turns[at].id);
+            self.change(Change::Turn(at));
+        }
+    }
+
+    pub fn unfold(&mut self) {
+        self.flipped.clear();
     }
 
     fn divides(&self, turn: Uuid, ui: &Ui) -> bool {
@@ -1520,7 +1556,8 @@ impl Chat {
             }
             let message = turn.active();
             let edited = self.edit.as_ref().is_some_and(|edit| edit.turn == turn.id);
-            let reasoning = message.reply.as_deref().filter(|_| verbose).map_or("", |model| model.reasoning.as_str());
+            let opened = self.opened(message.id, verbose);
+            let reasoning = message.reply.as_deref().filter(|_| opened).map_or("", |model| model.reasoning.as_str());
             let revision = self.revisions.get(&turn.id).copied().unwrap_or(0);
             for (which, text) in [(true, reasoning), (false, if edited { "" } else { message.content.as_str() })] {
                 if blank(text) {
@@ -1974,7 +2011,8 @@ impl Chat {
         let edit = self.edit.as_ref().filter(|edit| edit.turn == turn.id);
         let swipe = self.swipeable().is_some_and(|tail| tail.id == turn.id);
         let shape = self.shape(turn.id, look);
-        card_size(turn, look, self.timed(turn), (edit, swipe), |which, text, indent| {
+        let opened = self.opened(turn.active().id, look.ui.verbose);
+        card_size(turn, look, self.timed(turn), (edit, swipe, opened), |which, text, indent| {
             self.body_height(which, shape, text, indent)
         })
     }
@@ -2093,9 +2131,10 @@ impl Chat {
         if !reasoning.is_empty() {
             rows.push(Line::default());
             let summary = if swiping.is_some() && blank(&content) { "Thinking…" } else { "Thought" };
-            let mark = if ui.verbose { "▼" } else { "▶" };
-            rows.push(Line::styled(format!("{mark} {summary}"), fg(P.muted)));
-            if ui.verbose {
+            let opened = self.opened(message.id, ui.verbose);
+            let line = Line::styled(format!("{} {summary}", if opened { "▼" } else { "▶" }), fg(P.muted));
+            rows.put(Row { line, thought: id, ..Row::default() });
+            if opened {
                 let said = Said { which: (id, true), text: reasoning, streaming: swiping.is_some() };
                 self.render(rows, said, shape, 2);
             }

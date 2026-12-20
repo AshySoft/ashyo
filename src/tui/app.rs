@@ -17,7 +17,7 @@ use ashyo::settings_patch;
 use ashyo::view::{ChatView, TurnView};
 use crossterm::event::{Event, MouseEventKind};
 use log::{error, info};
-use ratatui::layout::Position;
+use ratatui::layout::{Position, Rect};
 use serde_json::{Map, Value};
 use uuid::Uuid;
 
@@ -178,6 +178,12 @@ pub enum Command {
     Back,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pointed {
+    Model,
+    Thought(Uuid),
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct Transcript {
     pub anchor: Option<(Key, usize)>,
@@ -266,6 +272,7 @@ pub struct App {
     pub drag: Option<Drag>,
     pub pointer: Option<Position>,
     pub model_name: Option<Range<usize>>,
+    pub thoughts: Vec<(Rect, Uuid)>,
     pub quit_prompt: bool,
     pub search: Option<Search>,
     pub notice: Option<Report>,
@@ -384,6 +391,7 @@ impl App {
             drag: None,
             pointer: None,
             model_name: None,
+            thoughts: Vec::new(),
             quit_prompt: false,
             search: None,
             notice: None,
@@ -1341,6 +1349,7 @@ impl App {
                 self.ui = self.runtime.config().ui;
                 if self.ui.verbose != verbose {
                     for session in self.shown.iter_mut().chain(&mut self.parked) {
+                        session.chat.unfold();
                         session.transcript.found = None;
                     }
                     self.search_again();
@@ -1428,14 +1437,19 @@ impl App {
             return true;
         };
         let at = Position::new(mouse.column, mouse.row);
-        let lit = self.pointer.is_some_and(|before| self.over_model(before));
+        let before = self.pointer.and_then(|before| self.pointed(before));
         self.pointer = Some(at);
-        mouse.kind != MouseEventKind::Moved || self.over_model(at) != lit
+        mouse.kind != MouseEventKind::Moved || self.pointed(at) != before
     }
 
-    pub fn over_model(&self, at: Position) -> bool {
+    pub fn pointed(&self, at: Position) -> Option<Pointed> {
         let column = self.status_column(at);
-        column.zip(self.model_name.as_ref()).is_some_and(|(column, name)| name.contains(&column))
+        if column.zip(self.model_name.as_ref()).is_some_and(|(column, name)| name.contains(&column)) {
+            return Some(Pointed::Model);
+        }
+        let uncovered = self.boxes.is_empty() && self.confirmation().is_none();
+        let thought = self.thoughts.iter().find(|(area, _)| uncovered && area.contains(at));
+        thought.map(|&(_, message)| Pointed::Thought(message))
     }
 
     pub fn status_column(&self, at: Position) -> Option<usize> {

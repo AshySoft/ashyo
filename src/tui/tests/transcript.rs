@@ -418,7 +418,7 @@ fn under_a_box_the_model_name_does_not_light_beneath_the_pointer() {
     let (name, _) = model_name_at(&mut app);
     alt(&mut app, 'c');
     draw(&mut app, 80, 24);
-    assert!(!app.over_model(ratatui::layout::Position::new(name, 22)));
+    assert_eq!(app.pointed(ratatui::layout::Position::new(name, 22)), None);
 }
 
 #[test]
@@ -2711,6 +2711,127 @@ fn alt_v_flips_verbose_mode_from_either_pane_and_saves_it() {
     to_transcript(&mut app);
     alt(&mut app, 'v');
     assert_eq!(flipped(&app), (0, Some("verbose off".to_owned()), false), "and from the transcript");
+}
+
+fn opened_reasonings(app: &App) -> usize {
+    card_rows(app).iter().filter(|row| row.starts_with("  Thought ")).count()
+}
+
+fn click_thought(app: &mut App, mark: &str) {
+    let y = row_of(&draw(app, 80, 24), &format!("{mark} Thought"));
+    click(app, app.transcript_left(), y);
+}
+
+#[test]
+fn a_click_on_a_thought_line_opens_that_reply_alone_where_it_stands_and_another_closes_it() {
+    let (mut app, _events) = start();
+    thought_chat(&mut app);
+    let (x, y) = (app.transcript_left(), row_of(&draw(&mut app, 80, 24), "▶ Thought"));
+    click(&mut app, x, y);
+    let (opened, kept) = (opened_reasonings(&app), row_of(&draw(&mut app, 80, 24), "▼ Thought") == y);
+    click(&mut app, x, y);
+    assert_eq!((opened, kept, opened_reasonings(&app)), (1, true, 0));
+}
+
+#[test]
+fn a_thought_click_amid_a_drag_whose_release_went_missing_ends_the_drag_and_its_selection() {
+    let (mut app, _events) = start();
+    thought_chat(&mut app);
+    let (x, buffer) = (app.transcript_left(), draw(&mut app, 80, 24));
+    let y = row_of(&buffer, "Answer 1.");
+    hold(&mut app, (x, y), (x + 5, y));
+    mouse(&mut app, MouseEventKind::Down(MouseButton::Left), x, row_of(&buffer, "▶ Thought"));
+    let selecting = app.shown.as_ref().is_some_and(|session| session.selection.on);
+    assert_eq!((opened_reasonings(&app), app.drag, selecting), (1, None, false));
+}
+
+#[test]
+fn a_thought_line_lights_in_the_text_color_under_the_pointer() {
+    let (mut app, _events) = start();
+    thought_chat(&mut app);
+    let (x, y) = (app.transcript_left(), row_of(&draw(&mut app, 80, 24), "▶ Thought"));
+    mouse(&mut app, MouseEventKind::Moved, x + 4, y);
+    let lit = draw(&mut app, 80, 24);
+    mouse(&mut app, MouseEventKind::Moved, x + 4, y + 1);
+    let left = draw(&mut app, 80, 24);
+    assert_eq!((fg_at(&lit, x, y), fg_at(&left, x, y)), (P.text, P.muted));
+}
+
+#[test]
+fn alt_v_sets_every_reply_back_to_verbose_mode() {
+    let (mut app, _events) = start();
+    thought_chat(&mut app);
+    click_thought(&mut app, "▶");
+    alt(&mut app, 'v');
+    assert_eq!(opened_reasonings(&app), 3);
+}
+
+#[test]
+fn opening_a_reply_by_hand_brings_its_reasoning_into_a_standing_search_without_moving_the_view() {
+    let (mut app, _events) = start();
+    thought_chat(&mut app);
+    to_transcript(&mut app);
+    find(&mut app, "Thought 1");
+    let (closed, top) = (shown_transcript(&app).matches.len(), shown_transcript(&app).top);
+    click_thought(&mut app, "▶");
+    assert_eq!((closed, shown_transcript(&app).matches.len(), shown_transcript(&app).top), (0, 1, top));
+}
+
+#[test]
+fn opening_a_reply_by_hand_keeps_the_current_match_under_its_new_number() {
+    let (mut app, _events) = start();
+    thought_chat(&mut app);
+    to_transcript(&mut app);
+    find(&mut app, ".");
+    press(&mut app, &[KeyCode::Char('n'), KeyCode::Char('n')]);
+    let view = shown_transcript(&app);
+    let held = view.matches.get(view.current);
+    click_thought(&mut app, "▶");
+    let view = shown_transcript(&app);
+    assert_eq!((view.current, view.matches.get(view.current)), (3, held));
+}
+
+#[test]
+fn closing_the_reasoning_that_holds_the_current_match_makes_the_next_match_current() {
+    let (mut app, _events) = start();
+    thought_chat(&mut app);
+    click_thought(&mut app, "▶");
+    click_thought(&mut app, "▶");
+    to_transcript(&mut app);
+    find(&mut app, "t");
+    press(&mut app, &[KeyCode::Char('n')]);
+    let x = app.transcript_left();
+    mouse(&mut app, MouseEventKind::ScrollUp, x, 1);
+    click_thought(&mut app, "▼");
+    let view = shown_transcript(&app);
+    assert_eq!((view.matches.len(), view.current), (2, 0));
+}
+
+#[test]
+fn a_pointer_move_wakes_a_frame_only_onto_or_off_a_thought_line() {
+    let (mut app, _events) = start();
+    thought_chat(&mut app);
+    let (x, y) = (app.transcript_left(), row_of(&draw(&mut app, 80, 24), "▶ Thought"));
+    let mut stirred = Vec::new();
+    for (x, y) in [(x, y + 1), (x, y), (x + 1, y), (x, y + 1)] {
+        stirred.push(app.stirs(&StreamEvent::Terminal(Ok(turn(MouseEventKind::Moved, x, y)))));
+    }
+    assert_eq!(stirred, [false, true, false, true]);
+}
+
+#[test]
+fn a_thinking_line_still_streaming_takes_no_click() {
+    let (mut app, _events) = start();
+    let id = thought_chat(&mut app);
+    let swiped = shown_chat(&app).turns[2].id;
+    set_live(&mut app, Generate::Swipe(swiped));
+    let mut thought = delta(&id, "");
+    if let StreamEvent::Delta { reasoning, .. } = &mut thought {
+        *reasoning = "Live thought.".to_owned();
+    }
+    app.handle_event(thought);
+    draw(&mut app, 80, 24);
+    assert_eq!(app.thoughts.len(), 2);
 }
 
 #[test]

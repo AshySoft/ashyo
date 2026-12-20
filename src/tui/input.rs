@@ -6,7 +6,7 @@ use crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, Mou
 use log::warn;
 use ratatui::layout::{Position, Rect};
 
-use super::app::{Action, App, Capture, Command, Drag, End, Failure, Focus, Outcome, Selection};
+use super::app::{Action, App, Capture, Command, Drag, End, Failure, Focus, Outcome, Pointed, Selection};
 use super::board::Board;
 use super::chat::Rows;
 use super::clipboard;
@@ -747,11 +747,13 @@ impl App {
             self.drag = dragging.then_some(Drag::Box);
             return self.run(command);
         }
-        if self.over_model(Position::new(x, y)) {
-            return self.perform(Action::PickModel(Target::Connection("model")));
-        }
         self.clear_selection();
         self.drag = None;
+        match self.pointed(Position::new(x, y)) {
+            Some(Pointed::Model) => return self.perform(Action::PickModel(Target::Connection("model"))),
+            Some(Pointed::Thought(message)) => return self.fold(message),
+            None => {}
+        }
         let layout = self.layout;
         if y < layout.prompt_top() {
             let cell = (self.chat().is_some() && y < layout.visible()).then(|| self.transcript_cell(x, y));
