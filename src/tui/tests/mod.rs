@@ -42,7 +42,7 @@ use super::composer::Composer;
 use super::editor::{Editing, Editor};
 use super::field::{Field, Target};
 use super::format::{self, width, wrap};
-use super::frame::{BOTH_QUIT_QUESTION, EDIT_QUIT_QUESTION, IDLE_QUIT_QUESTION, Layout, QUIT_QUESTION};
+use super::frame::{IDLE_QUIT_QUESTION, Layout};
 use super::input::{NO_CHAT, OPENING, SAVING};
 use super::inspector::{Itemization, View as ItemizationView};
 use super::library::{DELETE_ITEM, EMPTY, Library, NEW_ITEM};

@@ -303,7 +303,7 @@ fn exports() -> (App, Written) {
 fn an_export_lists_folders_and_json_files_under_its_title_and_keys() {
     let (mut app, _) = exports();
     assert_eq!(listing(&mut app)[1..], [" ../", "»old/", " data.json"]);
-    assert_eq!((box_title(&mut app), files(&mut app).footer().keys), ("Export".to_owned(), EXPORT_KEYS.to_owned()));
+    assert_eq!((box_title(&mut app), files(&mut app).footer().keys), ("Export".to_owned(), EXPORT_KEYS.into()));
 }
 
 #[test]

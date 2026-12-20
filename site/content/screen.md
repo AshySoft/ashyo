@@ -71,7 +71,7 @@ Seraphina's garden · 3/17 · copied                       Z.ai: GLM 4.6 · 3.1k
 
 While the shown chat's reply is generating, the chat name gives way to a **scanner**, a bar of eight small squares. A lit square sweeps from the left end to the right and back in the scheme's accent color, a tail of fading squares behind it, and it pauses at each end while the tail drains away. The unlit squares glow faintly, growing brighter as the light sweeps across and dimming while it pauses.
 
-After the scanner come "interrupt" in bold and "ctrl+q" in the dim gray, then " · " and how long the reply has been generating: "12s", then "1m 05s", then "1h 02m" for a very long one. <kbd>Ctrl+Q</kbd> stops the reply, and pressing it again once the reply has stopped asks whether to quit. While a box or the quit question is open the hint stays, though the key does nothing until it closes. See [Streaming](@/transcript.md#streaming) for what a stopped reply keeps. The chat name comes back when the reply ends.
+After the scanner come "interrupt" in bold and "ctrl+q" in the dim gray, then " · " and how long the reply has been generating: "12s", then "1m 05s", then "1h 02m" for a very long one. <kbd>Ctrl+Q</kbd> stops the reply, and pressing it again once the reply has stopped asks whether to quit. The key works with a box open too, and only the quit question ignores it. See [Streaming](@/transcript.md#streaming) for what a stopped reply keeps. The chat name comes back when the reply ends.
 
 ```
 ⬝⬝⬝■■■■■ interrupt ctrl+q · 12s · 3/17                   Z.ai: GLM 4.6 · 3.1k / 8.2k (38%)
@@ -91,7 +91,7 @@ A report stays until you press a key or paste, a newer report replaces it, or an
 
 A failure in a parked chat never reaches the notice line: it is only written to the log, and the desktop [reply alert](#alerts) still fires when **Reply alert** is **Always**, or **When unfocused** while your terminal window does not have focus.
 
-The **quit question** appears whenever you quit. It asks "Quit? \[y/N\]", or, while a reply is generating or a message edit is open, "A generation is running. Quit anyway? \[y/N\]", "A message edit is open. Quit anyway? \[y/N\]" or the combined version. It is a single row in the warning color with no hint under it, cut with "…" when the window is too narrow for it. <kbd>y</kbd> quits and <kbd>n</kbd> or <kbd>Esc</kbd> keeps working, with focus returning to the pane it was on. A failure to refresh a chat is reported once and not repeated until the message changes.
+The **quit question** appears whenever you quit. It asks "Quit? \[y/N\]", or names what quitting would cut short or lose: "A generation is running. Quit anyway? \[y/N\]", "A message edit is open. Quit anyway? \[y/N\]", "The text editor has unsaved changes. Quit anyway? \[y/N\]", or two or three of these joined, such as "A generation is running and a message edit is open. Quit anyway? \[y/N\]". It is a single row in the warning color with no hint under it, cut with "…" when the window is too narrow for it. While a box is open, it shows in the box's footer in place of the box's keys. <kbd>y</kbd> quits and <kbd>n</kbd> or <kbd>Esc</kbd> keeps working, with focus in the composer and any open box as it was. A paste while the question is open goes nowhere. A failure to refresh a chat is reported once and not repeated until the message changes.
 
 ## Boxes {#boxes}
 

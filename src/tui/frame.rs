@@ -8,11 +8,13 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Widget};
 
 use super::app::{App, Focus, Report, Selection};
+use super::board::Board;
 use super::commands::{COMMANDS, argument_hint};
 use super::completion::LIMIT;
 use super::format::{cut, truncate, width, wrap_words};
 use super::scroll::{LIST_CHROME, PAD, cover, draw_list, follow_row};
 use super::status;
+use super::surface::Surface;
 use super::theme::{self, P, bold, fg, highlight};
 
 pub const MIN_WIDTH: u16 = 24;
@@ -26,10 +28,8 @@ pub const PAGE: usize = 150;
 const NOTE_ROWS: usize = 2;
 const FOOTER_CHROME: usize = 2;
 
-pub const QUIT_QUESTION: &str = "A generation is running. Quit anyway? [y/N]";
-pub const EDIT_QUIT_QUESTION: &str = "A message edit is open. Quit anyway? [y/N]";
-pub const BOTH_QUIT_QUESTION: &str = "A generation is running and a message edit is open. Quit anyway? [y/N]";
 pub const IDLE_QUIT_QUESTION: &str = "Quit? [y/N]";
+const OPEN: [&str; 3] = ["a generation is running", "a message edit is open", "the text editor has unsaved changes"];
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Layout {
@@ -98,12 +98,12 @@ pub fn width_at(screen: u16) -> usize {
 pub struct Footer {
     pub note: Option<Line<'static>>,
     pub notice: Option<Line<'static>>,
-    pub keys: String,
+    pub keys: Line<'static>,
 }
 
 impl Footer {
     pub fn keys(keys: impl Into<String>) -> Footer {
-        Footer { keys: keys.into(), ..Footer::default() }
+        Footer { keys: keys.into().into(), ..Footer::default() }
     }
 }
 
@@ -117,7 +117,7 @@ fn footer_lines(footer: &Footer, window: Rect) -> Vec<Line<'static>> {
     };
     let notice = wrap(&footer.notice, NOTE_ROWS);
     let note = wrap(&footer.note, rows.saturating_sub(1 + FOOTER_CHROME + notice.len()));
-    let keys = Line::styled(truncate(&footer.keys, width), fg(P.muted));
+    let keys = Line::styled(truncate(&footer.keys.to_string(), width), fg(P.muted).patch(footer.keys.style));
     [vec![Line::default()], note, notice, vec![keys]].concat()
 }
 
@@ -154,13 +154,17 @@ impl App {
         Rect::new(x, 0, self.transcript_width() as u16 + 2 * TRANSCRIPT_GUTTER, self.size.1)
     }
 
-    fn quit_question(&self) -> &'static str {
-        match (self.streaming(), self.editing()) {
-            (true, true) => BOTH_QUIT_QUESTION,
-            (false, true) => EDIT_QUIT_QUESTION,
-            (true, false) => QUIT_QUESTION,
-            (false, false) => IDLE_QUIT_QUESTION,
-        }
+    fn quit_question(&self) -> String {
+        let unsaved = self.boxes.iter().filter_map(Surface::board).any(Board::unsaved_text);
+        let open = [self.streaming(), self.editing(), unsaved];
+        let named: Vec<&str> = OPEN.into_iter().zip(open).filter_map(|(what, on)| on.then_some(what)).collect();
+        let Some((last, rest)) = named.split_last() else {
+            return IDLE_QUIT_QUESTION.to_owned();
+        };
+        let listed = if rest.is_empty() { (*last).to_owned() } else { format!("{} and {last}", rest.join(", ")) };
+        let mut question = format!("{listed}. Quit anyway? [y/N]");
+        question[..1].make_ascii_uppercase();
+        question
     }
 
     fn reported(&self) -> Option<(String, Color)> {
@@ -194,7 +198,7 @@ impl App {
 
     fn layout_with(&self, dock: usize) -> Layout {
         let (refused, composer) = (self.aside().is_some(), self.composer.editor.rows(self.transcript_width()));
-        Layout::new(self.size.1, self.quit_prompt, refused, composer, dock)
+        Layout::new(self.size.1, self.quit_prompt && self.boxes.is_empty(), refused, composer, dock)
     }
 
     pub fn lay_out(&mut self) {
@@ -363,8 +367,8 @@ impl App {
     }
 
     fn render_prompt(&self, buffer: &mut Buffer) {
-        if self.quit_prompt {
-            let line = Line::styled(truncate(self.quit_question(), self.transcript_width()), fg(P.warning));
+        if self.layout.prompt > 0 {
+            let line = Line::styled(truncate(&self.quit_question(), self.transcript_width()), fg(P.warning));
             buffer.set_line(self.transcript_left(), self.layout.prompt_top(), &line, self.transcript_width() as u16);
         }
     }
@@ -429,7 +433,12 @@ impl App {
         let surface = self.boxes.last()?;
         let resting = surface.board().and_then(|board| board.notice).map(|notice| (notice.to_owned(), P.muted));
         let notice = self.reported().filter(|_| !self.chats_notice).or(resting);
-        Some(Footer { notice: notice.map(|(text, color)| Line::styled(text, fg(color))), ..surface.footer() })
+        let mut footer =
+            Footer { notice: notice.map(|(text, color)| Line::styled(text, fg(color))), ..surface.footer() };
+        if self.quit_prompt {
+            footer.keys = Line::styled(self.quit_question(), fg(P.warning));
+        }
+        Some(footer)
     }
 
     pub fn box_content(&self) -> Rect {

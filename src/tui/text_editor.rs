@@ -59,6 +59,10 @@ impl TextEditor {
         self.composer.editor.selected_text()
     }
 
+    pub fn unsaved(&self) -> bool {
+        self.text() != self.original
+    }
+
     pub fn clear_selection(&mut self) {
         self.composer.editor.clear_selection();
     }
@@ -99,7 +103,7 @@ impl TextEditor {
         match key.code {
             KeyCode::Char('s') if key.modifiers == KeyModifiers::CONTROL => return Typed::Save,
             KeyCode::Esc if key.modifiers.is_empty() => {
-                if self.text() == self.original {
+                if !self.unsaved() {
                     return Typed::Close;
                 }
                 let answers = ANSWERS.map(str::to_owned).to_vec();

@@ -1,4 +1,5 @@
 use super::*;
+use crate::tui::search::Search;
 
 #[test]
 fn shift_enter_breaks_a_line_in_the_editor_and_ctrl_u_is_left_to_its_caller() {
@@ -704,6 +705,8 @@ fn the_quit_command_asks_with_nothing_running_and_y_quits() {
     assert!(app.quit);
 }
 
+const GENERATING: &str = "A generation is running. Quit anyway? [y/N]";
+
 fn asked_to_quit() -> App {
     let (mut app, _events) = start();
     chat_with_turns(&mut app, 1);
@@ -719,11 +722,11 @@ fn the_quit_question_is_one_warning_row_in_the_pages_text_column_with_no_rule_or
     for (width, left) in [(80, 3), (160, 5)] {
         let (buffer, top) = (draw(&mut app, width, 24), app.layout.prompt_top());
         let asked = (row(&buffer, top), row(&buffer, top + 1), fg_at(&buffer, left, top));
-        let question = format!("{}{QUIT_QUESTION}", " ".repeat(left.into()));
+        let question = format!("{}{GENERATING}", " ".repeat(left.into()));
         assert_eq!(asked, (question, String::new(), P.warning), "{width} columns");
     }
     let cut = row(&draw(&mut app, 45, 24), app.layout.prompt_top());
-    assert_eq!(cut, format!("   {}…", &QUIT_QUESTION[..38]), "at the page's text edge");
+    assert_eq!(cut, format!("   {}…", &GENERATING[..38]), "at the page's text edge");
 }
 
 #[test]
@@ -756,9 +759,9 @@ fn an_open_message_edit_asks_before_a_quit_and_y_quits() {
     press(&mut app, &[KeyCode::Char('e')]);
     command(&mut app, "/quit");
     let question = |app: &mut App| row(&draw(app, 80, 24), app.layout.prompt_top()).trim_start().to_owned();
-    assert_eq!(question(&mut app), EDIT_QUIT_QUESTION);
+    assert_eq!(question(&mut app), "A message edit is open. Quit anyway? [y/N]");
     set_live(&mut app, Generate::Send(String::new()));
-    assert_eq!(question(&mut app), BOTH_QUIT_QUESTION);
+    assert_eq!(question(&mut app), "A generation is running and a message edit is open. Quit anyway? [y/N]");
     press(&mut app, &[KeyCode::Char('y')]);
     wait_until(&mut app, |app| app.quit);
 }
@@ -826,13 +829,13 @@ fn the_esc_that_dismisses_a_notice_is_a_first_press_and_up_recalls_the_cleared_t
 }
 
 #[test]
-fn ctrl_q_stops_the_shown_reply_from_the_search_but_not_under_a_box_or_the_quit_question() {
+fn ctrl_q_stops_the_shown_reply_from_a_box_or_the_search_but_not_under_the_quit_question() {
     let (mut app, _events) = start();
     chat_with_turns(&mut app, 1);
     set_live(&mut app, Generate::Send(String::new()));
     ctrl(&mut app, 's');
     ctrl(&mut app, 'q');
-    assert_eq!(take_report(&mut app), None, "a box keeps it");
+    assert_refused(&mut app, "the box lets it reach the runtime, which refuses since nothing streams there");
     press(&mut app, &[KeyCode::Esc]);
     command(&mut app, "/quit");
     ctrl(&mut app, 'q');
@@ -842,6 +845,32 @@ fn ctrl_q_stops_the_shown_reply_from_the_search_but_not_under_a_box_or_the_quit_
     press(&mut app, &[KeyCode::Char('/')]);
     ctrl(&mut app, 'q');
     assert_refused(&mut app, "the search lets it reach the runtime, which refuses since nothing streams there");
+}
+
+#[test]
+fn ctrl_q_in_a_box_asks_on_its_keys_row_in_the_warning_color_and_n_gives_the_keys_back() {
+    let (mut app, _events) = start();
+    ctrl(&mut app, 's');
+    let keys = footer(&mut app);
+    ctrl(&mut app, 'q');
+    let (buffer, window) = (draw(&mut app, 120, 30), app.box_areas().2);
+    assert_eq!(
+        (footer(&mut app), fg_at(&buffer, window.x, window.bottom() - 1)),
+        (IDLE_QUIT_QUESTION.into(), P.warning)
+    );
+    press(&mut app, &[KeyCode::Char('n')]);
+    assert_eq!((footer(&mut app), app.boxes.len()), (keys, 1));
+}
+
+#[test]
+fn a_paste_into_the_search_line_under_the_quit_question_goes_nowhere() {
+    let (mut app, _events) = start();
+    new_chat(&mut app);
+    to_transcript(&mut app);
+    press(&mut app, &[KeyCode::Char('/')]);
+    ctrl(&mut app, 'q');
+    app.handle_input(Event::Paste("x".to_owned()));
+    assert_eq!(app.search.as_ref().map(Search::text), Some(""));
 }
 
 #[test]

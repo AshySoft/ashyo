@@ -413,7 +413,7 @@ impl Pane for Files {
             None if self.pick.exports() => EXPORT_KEYS,
             None => IMPORT_KEYS,
         };
-        Footer { note, keys: keys.to_owned(), notice: None }
+        Footer { note, keys: keys.into(), notice: None }
     }
 
     fn render(&mut self, buffer: &mut Buffer, window: Rect) {

@@ -51,6 +51,19 @@ fn a_text_area_opens_in_the_whole_box_over_its_keys() {
 }
 
 #[test]
+fn ctrl_q_over_unsaved_text_names_it_after_a_running_generation_and_y_quits() {
+    let mut app = system_prompt();
+    type_text(&mut app, "x");
+    ctrl(&mut app, 'q');
+    assert_eq!(footer(&mut app), "The text editor has unsaved changes. Quit anyway? [y/N]");
+    set_live(&mut app, Generate::Send(String::new()));
+    let both = "A generation is running and the text editor has unsaved changes. Quit anyway? [y/N]";
+    assert_eq!(footer(&mut app), both);
+    press(&mut app, &[KeyCode::Char('y')]);
+    wait_until(&mut app, |app| app.quit);
+}
+
+#[test]
 fn tab_types_nothing_in_a_text_area() {
     let mut app = system_prompt();
     press(&mut app, &[KeyCode::Tab]);

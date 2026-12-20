@@ -222,6 +222,9 @@ Long texts such as system prompts and lore content open a full-screen editor tit
 <kbd>Esc</kbd>
 : Close at once if nothing changed. Otherwise a question offers **Discard and close**, **Save then close** or **Cancel**.
 
+<kbd>Ctrl+Q</kbd>
+: Quit Ashyo. With unsaved changes, the [quit question](@/screen.md#notice-line) says so, and quitting drops them.
+
 <kbd>Home</kbd> / <kbd>End</kbd>
 : Start and end of the row the cursor is on, as it wraps on screen. <kbd>Ctrl+Home</kbd> and <kbd>Ctrl+End</kbd> do nothing.
 

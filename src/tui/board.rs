@@ -674,6 +674,10 @@ impl Board {
         }
     }
 
+    pub fn unsaved_text(&self) -> bool {
+        matches!(&self.mode, Mode::Text(text) if text.unsaved())
+    }
+
     pub fn cut(&mut self) -> Option<String> {
         self.text_editor()?.cut()
     }
@@ -1287,7 +1291,7 @@ impl Pane for Board {
                 } else {
                     "close"
                 };
-                return Footer { note: self.note(), keys: format!("{keys}, esc: {escape}"), notice: None };
+                return Footer { note: self.note(), keys: format!("{keys}, esc: {escape}").into(), notice: None };
             }
             Mode::Act(popup) | Mode::Name { popup, .. } | Mode::Delete { popup, .. } | Mode::Switch { popup, .. } => {
                 popup.keys()
@@ -1304,7 +1308,7 @@ impl Pane for Board {
             Mode::Edit(_) => "enter: save, esc: cancel",
             Mode::Text(text) => text.keys(),
         };
-        Footer { note: self.note(), keys: keys.to_owned(), notice: None }
+        Footer { note: self.note(), keys: keys.into(), notice: None }
     }
 
     fn render(&mut self, buffer: &mut Buffer, window: Rect) {

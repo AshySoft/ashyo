@@ -14,7 +14,7 @@ These work whether the composer or the transcript has focus, as long as no box i
 | Key | Does |
 |---|---|
 | <kbd>Ctrl+↑</kbd> / <kbd>Ctrl+↓</kbd> | Move focus to the transcript or the composer. |
-| <kbd>Ctrl+Q</kbd> | Stop the shown chat's reply, or quit as `/quit` does when it has none generating, also from the transcript search. |
+| <kbd>Ctrl+Q</kbd> | Stop the shown chat's reply, or quit as `/quit` does when it has none generating. Unlike the other keys here, it also works from the transcript search and inside any box or popup. |
 | <kbd>Ctrl+O</kbd> | Flip [Verbose mode](@/transcript.md#reasoning) and save it, also from the transcript search or a delete question. |
 | <kbd>Ctrl+S</kbd> | Open the chat picker. |
 | <kbd>Alt+M</kbd> | Open the model dialog, from the composer only. |
@@ -205,6 +205,7 @@ Opens from long text rows such as a system prompt or a lore entry's content. Exp
 | <kbd>Enter</kbd> | Insert a newline. |
 | <kbd>Ctrl+S</kbd> | Save. |
 | <kbd>Esc</kbd> | Close at once if unchanged; otherwise ask Discard and close, Save then close, or Cancel. With text selected, clear the selection first. |
+| <kbd>Ctrl+Q</kbd> | Quit; the quit question names unsaved changes. |
 | <kbd>Ctrl+Z</kbd> | Undo. |
 | <kbd>Ctrl+R</kbd> | Redo. |
 | <kbd>Home</kbd> / <kbd>End</kbd> | Start or end of the wrapped row. |

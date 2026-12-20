@@ -124,7 +124,7 @@ impl App {
         if self.quit_prompt {
             return self.quit_prompt_key(key);
         }
-        if control(&key, 'q') && self.boxes.is_empty() {
+        if control(&key, 'q') {
             return if self.live().is_some() { self.perform(Action::Stop) } else { self.quit() };
         }
         if control(&key, 'o') && self.boxes.is_empty() {
@@ -461,7 +461,7 @@ impl App {
     pub fn paste(&mut self, text: &str) {
         self.dismiss_notice();
         self.escaped = None;
-        if text.is_empty() {
+        if text.is_empty() || self.quit_prompt {
             return;
         }
         if let Some(search) = &mut self.search {
@@ -470,7 +470,7 @@ impl App {
         if let Some(surface) = self.boxes.last_mut() {
             return surface.paste(text);
         }
-        if self.quit_prompt || self.confirmation().is_some() {
+        if self.confirmation().is_some() {
             return;
         }
         let text = line_breaks(text);
