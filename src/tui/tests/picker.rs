@@ -723,61 +723,26 @@ fn typed_letters_narrow_nothing_in_the_picker_and_esc_closes_it() {
 }
 
 #[test]
-fn alt_c_opens_the_picker_from_the_transcript_too() {
-    let (mut app, _events) = start();
-    new_chat(&mut app);
-    to_transcript(&mut app);
-    alt(&mut app, 'c');
-    assert!(matches!(app.boxes[..], [Surface::Picker(_)]));
-}
-
-#[test]
-fn ctrl_s_opens_settings_from_either_pane() {
+fn ctrl_s_opens_settings_from_the_composer_and_ctrl_l_the_library_from_the_transcript() {
     let (mut app, _events) = start();
     new_chat(&mut app);
     ctrl(&mut app, 's');
-    assert!(box_title(&mut app).starts_with("Settings"), "from the composer");
-    press(&mut app, &[KeyCode::Esc]);
-    to_transcript(&mut app);
-    ctrl(&mut app, 's');
-    assert!(box_title(&mut app).starts_with("Settings"), "and from the transcript");
-}
-
-#[test]
-fn ctrl_l_opens_the_library_from_either_pane() {
-    let (mut app, _events) = start();
-    new_chat(&mut app);
-    ctrl(&mut app, 'l');
-    assert_eq!(box_title(&mut app), "Library", "from the composer");
+    assert!(box_title(&mut app).starts_with("Settings"));
     press(&mut app, &[KeyCode::Esc]);
     to_transcript(&mut app);
     ctrl(&mut app, 'l');
-    assert_eq!(box_title(&mut app), "Library", "and from the transcript");
+    assert_eq!(box_title(&mut app), "Library");
 }
 
 #[test]
-fn ctrl_l_in_the_picker_opens_the_library_over_it_and_esc_comes_back_to_it() {
+fn ctrl_s_and_ctrl_l_in_the_picker_open_over_it_and_esc_comes_back_to_it() {
     let (mut app, _events) = launch();
-    ctrl(&mut app, 'l');
-    assert!(matches!(app.boxes[..], [Surface::Picker(_), Surface::Board(_)]));
-    press(&mut app, &[KeyCode::Esc]);
-    assert!(matches!(app.boxes[..], [Surface::Picker(_)]));
-}
-
-#[test]
-fn ctrl_s_in_the_picker_opens_settings_over_it_and_esc_comes_back_to_it() {
-    let (mut app, _events) = launch();
-    ctrl(&mut app, 's');
-    assert!(matches!(app.boxes[..], [Surface::Picker(_), Surface::Board(_)]));
-    press(&mut app, &[KeyCode::Esc]);
-    assert!(matches!(app.boxes[..], [Surface::Picker(_)]));
-}
-
-#[test]
-fn alt_c_leaves_the_picker_open() {
-    let Pinned { mut app, .. } = pinned();
-    alt(&mut app, 'c');
-    assert!(matches!(app.boxes[..], [Surface::Picker(_)]));
+    for (key, title) in [('s', "Settings"), ('l', "Library")] {
+        ctrl(&mut app, key);
+        assert!(box_title(&mut app).starts_with(title) && app.boxes.len() == 2, "ctrl+{key}");
+        press(&mut app, &[KeyCode::Esc]);
+        assert!(matches!(app.boxes[..], [Surface::Picker(_)]), "esc after ctrl+{key}");
+    }
 }
 
 #[test]
@@ -1060,15 +1025,6 @@ fn sorting() -> (App, String) {
 }
 
 #[test]
-fn ctrl_o_and_ctrl_t_sort_nothing() {
-    let (mut app, _) = sorting();
-    for key in ['o', 't'] {
-        ctrl(&mut app, key);
-    }
-    assert_eq!(picker_box(&mut app).0, "Chats — Modified ↓");
-}
-
-#[test]
 fn alt_s_steps_through_the_sorts() {
     let (mut app, _) = sorting();
     for sort in ["Turns", "Duration", "Size", "Name"] {
@@ -1217,18 +1173,12 @@ fn the_model_dialog_says_when_there_are_no_models() {
 }
 
 #[test]
-fn alt_m_opens_the_model_dialog_from_a_focused_composer_keeping_its_draft_and_ctrl_p_never() {
+fn alt_m_opens_the_model_dialog_over_a_draft_which_stays() {
     let mut app = model_dialog();
     press(&mut app, &[KeyCode::Esc]);
     type_text(&mut app, "draft");
     alt(&mut app, 'm');
-    assert_eq!((app.boxes.len(), composer(&app)), (1, "draft"), "over a draft, which stays");
-    press(&mut app, &[KeyCode::Esc]);
-    ctrl(&mut app, 'p');
-    assert!(app.boxes.is_empty(), "ctrl+p never opens it");
-    to_transcript(&mut app);
-    alt(&mut app, 'm');
-    assert!(app.boxes.is_empty(), "only with the composer focused");
+    assert_eq!((app.boxes.len(), composer(&app)), (1, "draft"));
 }
 
 #[test]

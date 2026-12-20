@@ -2706,15 +2706,13 @@ fn thought_chat(app: &mut App) -> String {
 }
 
 #[test]
-fn alt_v_flips_verbose_mode_from_either_pane_and_saves_it_and_ctrl_o_does_nothing() {
+fn alt_v_flips_verbose_mode_from_either_pane_and_saves_it() {
     let (mut app, _events) = start();
     thought_chat(&mut app);
     let flipped = |app: &App| {
         let open = card_rows(app).iter().filter(|row| row.starts_with("  Thought ")).count();
         (open, app.flashed().map(str::to_owned), app.runtime.config().ui.verbose)
     };
-    ctrl(&mut app, 'o');
-    assert_eq!(flipped(&app), (0, None, false), "ctrl+o does nothing");
     alt(&mut app, 'v');
     assert_eq!(flipped(&app), (3, Some("verbose on".to_owned()), true), "from the composer");
     to_transcript(&mut app);

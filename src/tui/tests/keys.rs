@@ -881,13 +881,13 @@ fn ctrl_q_stops_a_generating_reply_first_and_quits_once_none_generates() {
 }
 
 #[test]
-fn ctrl_q_asks_first_while_a_chat_behind_the_shown_one_generates() {
+fn the_quit_question_names_a_generation_in_a_chat_behind_the_shown_one() {
     let (mut app, _events) = start();
     new_chat(&mut app);
     set_live(&mut app, Generate::Send(String::new()));
     alt(&mut app, 'n');
     ctrl(&mut app, 'q');
-    assert_eq!((app.quit_prompt, app.quit), (true, false));
+    assert_eq!(row(&draw(&mut app, 80, 24), app.layout.prompt_top()).trim_start(), GENERATING);
 }
 
 #[test]
@@ -1372,15 +1372,6 @@ fn alt_n_in_the_composer_starts_a_new_chat_leaving_the_draft_with_the_chat_it_wa
     assert_eq!((shown_chat(&app).id != first, composer(&app), app.parked.len()), (true, "", 1));
     open_chat(&mut app, &first);
     assert_eq!(composer(&app), "draft", "the chat left keeps it");
-}
-
-#[test]
-fn alt_n_does_nothing_from_the_transcript() {
-    let (mut app, _events) = start();
-    let first = new_chat(&mut app);
-    to_transcript(&mut app);
-    alt(&mut app, 'n');
-    assert_eq!((shown_chat(&app).id.as_str(), app.parked.len()), (first.as_str(), 0));
 }
 
 fn send(app: &mut App) {

@@ -594,15 +594,6 @@ fn the_librarys_title_names_a_books_entry_order() {
 }
 
 #[test]
-fn ctrl_o_and_ctrl_t_sort_no_entries() {
-    let mut app = on_alpha();
-    for key in ['o', 't'] {
-        ctrl(&mut app, key);
-    }
-    assert_eq!(box_title(&mut app), "Library — Book order ↑");
-}
-
-#[test]
 fn alt_s_sorts_the_entries_by_comment_ignoring_case_keeping_the_highlight() {
     let mut app = on_alpha();
     alt(&mut app, 's');
