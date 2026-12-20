@@ -518,7 +518,7 @@ fn a_network_failure_under_a_box_shows_dimmed_above_the_composer_and_outlasts_it
 
 fn reported() -> (App, String) {
     let (mut app, _events) = start();
-    let first = new_chat(&mut app);
+    let first = begun(&mut app);
     new_chat(&mut app);
     draw(&mut app, 80, 24);
     command(&mut app, "/nope");
@@ -2132,7 +2132,7 @@ fn refreshed(app: &mut App, parked: &str) {
 
 fn parked_failing() -> (Failing, usize) {
     let (mut app, _events) = start();
-    let parked = new_chat(&mut app);
+    let parked = begun(&mut app);
     on_openrouter(&mut app, "m");
     let other = new_chat(&mut app);
     auth_at_mode(0o644);
@@ -2224,9 +2224,9 @@ fn renamed(app: &mut App) {
 
 fn two_failing() -> (App, String, String) {
     let (mut app, _events) = start();
-    let first = new_chat(&mut app);
+    let first = begun(&mut app);
     on_openrouter(&mut app, "m");
-    let second = new_chat(&mut app);
+    let second = begun(&mut app);
     on_openrouter(&mut app, "m");
     auth_at_mode(0o644);
     renamed(&mut app);
@@ -2394,7 +2394,7 @@ fn up_walks_the_history_only_with_the_composer_focused() {
 #[test]
 fn each_chat_recalls_only_what_was_sent_while_it_showed() {
     let (mut app, _events) = start();
-    let first = new_chat(&mut app);
+    let first = begun(&mut app);
     command(&mut app, "/inspect");
     command(&mut app, "/new");
     press(&mut app, &[KeyCode::Up]);

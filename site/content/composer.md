@@ -115,8 +115,8 @@ A command is a line starting with `/`. Commands that act on a chat need one open
 |---|---|
 | `/model` | Opens the [model dialog](#model-dock), the same as <kbd>Alt+M</kbd> in the composer. |
 | `/rename <title>` | Renames the chat. See [Naming chats](@/chats.md#naming). |
-| `/new` | Starts a new chat with your default settings and shows it, leaving the current one open in the background, the same as <kbd>Alt+N</kbd> in the composer. See [Open chats](@/chats.md#open-chats). |
-| `/fork [<n>]` | Copies this chat into a new one and shows it, or with a number copies it only through that message. An argument other than the number of one of the chat's messages is refused with "usage: /fork \[&lt;n>\]". See [Forking a chat](@/chats.md#forking). Waits while busy. |
+| `/new` | Starts a new chat with your default settings and shows it, leaving the current one open in the background, the same as <kbd>Alt+N</kbd> in the composer. A current chat that is itself new, with nothing sent in it yet, is discarded instead. See [Open chats](@/chats.md#open-chats). |
+| `/fork [<n>]` | Copies this chat into a new one and shows it, or with a number copies it only through that message. An argument other than the number of one of the chat's messages is refused with "usage: /fork \[&lt;n>\]", and a new chat with no messages yet cannot be forked. See [Forking a chat](@/chats.md#forking). Waits while busy. |
 | `/chat` | Opens the chat picker, the same as <kbd>Alt+C</kbd>. |
 | `/close` | Closes this chat and shows the next open one, or the picker, the same as <kbd>Alt+W</kbd>. Refused while a reply is streaming. |
 | `/delete <n,n-m>` | Deletes messages by [number](#message-numbers). Waits while the chat is busy. |
@@ -165,7 +165,7 @@ Keys always go to the part of the screen that has focus: the composer or the tra
 : Opens the [model dialog](#model-dock) when the composer has focus, leaving what you have typed in place.
 
 <kbd>Alt+N</kbd>
-: Starts a [new chat](@/chats.md#open-chats) when the composer has focus, as `/new` does. What you have typed stays with the chat you were in.
+: Starts a [new chat](@/chats.md#open-chats) when the composer has focus, as `/new` does. What you have typed stays with the chat you were in, unless that chat is new with nothing sent in it yet, in which case the chat and your text are discarded.
 
 <kbd>Alt+W</kbd>
 : Closes the shown chat, as `/close` does, and shows the next open one or the [chat picker](@/chats.md#picker).

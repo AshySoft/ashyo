@@ -51,7 +51,7 @@ mod tests {
     use crate::support::bundle::{contents, generated, turn, uuid};
     use crate::support::logs;
     use crate::support::scratch::runtime;
-    use crate::support::staging::{populate, sql};
+    use crate::support::staging::{begun_chat, populate, sql};
 
     fn panic_holding_lock(runtime: &Runtime, _: Instant) {
         let _shared = runtime.lock();
@@ -186,7 +186,7 @@ mod tests {
     #[test]
     fn the_writer_commits_on_a_fixed_clock() {
         let runtime = runtime();
-        let chat_id = runtime.create_chat();
+        let chat_id = begun_chat(&runtime);
         let tick = runtime.lock().next_write;
         runtime.rename_chat(&chat_id, "Tea").unwrap();
         assert_eq!(runtime.lock().next_write, tick, "a change does not restart the clock");

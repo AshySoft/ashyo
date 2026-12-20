@@ -272,7 +272,7 @@ fn opening_tea() -> (App, String, Gate) {
         }
         koboldcpp_backend(path, body)
     });
-    let id = new_chat(&mut app);
+    let id = begun(&mut app);
     connect(&mut app);
     command(&mut app, "/rename Tea");
     command(&mut app, "/close");
@@ -374,6 +374,14 @@ fn fork_with_a_number_copies_the_chat_through_that_message() {
     let (mut app, _) = forking("/fork 2");
     opened(&mut app);
     assert_eq!(transcript(&app), ["message 0", "message 1"]);
+}
+
+#[test]
+fn fork_is_refused_in_a_new_chat_with_no_message() {
+    let (mut app, _events) = start();
+    new_chat(&mut app);
+    command(&mut app, "/fork");
+    assert_eq!((refused(&mut app).as_deref(), app.opening.len()), (Some("The chat has no messages to fork."), 0));
 }
 
 fn fork_pending() -> (App, String) {
@@ -697,6 +705,18 @@ fn alt_n_in_the_picker_starts_a_new_chat_and_closes_the_picker() {
     assert!(app.chat().is_some() && app.boxes.is_empty());
 }
 
+#[test]
+fn a_new_chat_is_listed_once_it_holds_a_message() {
+    let (mut app, _events) = start();
+    new_chat(&mut app);
+    alt(&mut app, 'c');
+    let unlisted = picker_rows(&mut app).is_empty();
+    press(&mut app, &[KeyCode::Esc]);
+    command(&mut app, "/send Hello.");
+    alt(&mut app, 'c');
+    assert!(unlisted && picker_rows(&mut app).len() == 1);
+}
+
 fn listed() -> (App, String) {
     let (mut app, _events) = start();
     for name in ["Tea party", "Picnic", "Garden tea"] {
@@ -741,7 +761,7 @@ fn pinned() -> Pinned {
     let (mut app, id) = listed();
     press(&mut app, &[KeyCode::Down, KeyCode::Enter]);
     opened(&mut app);
-    command(&mut app, "/new");
+    begun(&mut app);
     let unnamed = shown_chat(&app).name.clone();
     command(&mut app, "/chat");
     Pinned { app, id, unnamed }
@@ -894,7 +914,7 @@ fn a_chats_delete_deletes_it() {
 
 fn doomed() -> (App, String, String) {
     let (mut app, _events) = start();
-    let shown = new_chat(&mut app);
+    let shown = begun(&mut app);
     let doomed = saved_chat(&app, "Doomed");
     open_chat(&mut app, &doomed);
     add_player_turn(&app, &doomed, "Not saved yet");
@@ -906,7 +926,7 @@ fn doomed() -> (App, String, String) {
 fn an_open_chats_details_are_its_own_ahead_of_its_last_save() {
     let (mut app, ..) = doomed();
     press(&mut app, &[KeyCode::Tab, KeyCode::Enter]);
-    assert!(picker_box(&mut app).1.contains(&"Turns:    1".to_owned()));
+    assert!(picker_box(&mut app).1.contains(&"Turns:    2".to_owned()));
 }
 
 #[test]
@@ -922,7 +942,7 @@ fn deleting_the_shown_chat_shows_the_one_shown_before_it_and_keeps_the_picker_up
 #[test]
 fn alt_w_closes_the_chat_from_the_composer_and_the_transcript() {
     let (mut app, _events) = start();
-    let first = new_chat(&mut app);
+    let first = begun(&mut app);
     new_chat(&mut app);
     alt(&mut app, 'w');
     let composed = shown_chat(&app).id == first && app.parked.is_empty();
@@ -934,7 +954,7 @@ fn alt_w_closes_the_chat_from_the_composer_and_the_transcript() {
 #[test]
 fn the_last_close_opens_the_picker() {
     let (mut app, _events) = start();
-    new_chat(&mut app);
+    begun(&mut app);
     new_chat(&mut app);
     while app.chat().is_some() {
         command(&mut app, "/close");
@@ -947,8 +967,8 @@ fn still_saving() -> (App, String) {
     saved_chat(&app, "Spare");
     let held = saved_chat(&app, "Held");
     open_chat(&mut app, &held);
-    add_player_turn(&app, &held, "Hello.");
-    command(&mut app, "/new");
+    add_player_turn(&app, &held, "Again.");
+    begun(&mut app);
     alt(&mut app, 'c');
     app.runtime.wait_idle();
     advance(4 * 3_600_000);
@@ -982,7 +1002,7 @@ fn an_open_of_a_chat_still_saving_starts_and_lands_once_it_is_written() {
     assert!(app.boxes.len() == 1 && app.chat().is_none() && !app.opening.is_empty());
     app.runtime.flush();
     opened(&mut app);
-    assert!(shown_chat(&app).id == held && transcript(&app) == ["Hello."]);
+    assert!(shown_chat(&app).id == held && transcript(&app) == ["Hello.", "Again."]);
 }
 
 #[test]
@@ -1028,7 +1048,7 @@ fn renaming() -> Renaming {
     let tea = saved_chat(&app, "Tea party");
     saved_chat(&app, "Picnic");
     open_chat(&mut app, &garden);
-    new_chat(&mut app);
+    begun(&mut app);
     let default = shown_chat(&app).name.clone();
     alt(&mut app, 'c');
     app.runtime.wait_idle();
@@ -1106,7 +1126,7 @@ fn sorting() -> (App, String) {
     for name in ["beta", "Alpha", "gamma"] {
         saved_chat(&app, name);
     }
-    new_chat(&mut app);
+    begun(&mut app);
     let unnamed = shown_chat(&app).name.clone();
     alt(&mut app, 'c');
     press(&mut app, &[KeyCode::Down, KeyCode::Down]);
@@ -1369,7 +1389,7 @@ fn every_boxs_rows_reach_its_two_blank_columns_whether_or_not_they_scroll() {
     for n in 0..6 {
         saved_chat(&app, &format!("Chat {n}"));
     }
-    new_chat(&mut app);
+    begun(&mut app);
     for open in ["/settings", "/chat", "itemization"] {
         if open == "itemization" {
             app.boxes.push(itemized(synthetic_prompt(), false));
@@ -1402,11 +1422,11 @@ fn opening_the_picker_rescans_the_chats_folder() {
     memory.remove(Name::Chat(&gone)).unwrap();
     sql(&memory, &kept, "UPDATE chat SET name = 'Renamed'", []);
     let elsewhere = Runtime::prepare(memory.storage(), Arc::new(http::Offline)).unwrap();
-    let arrived = elsewhere.create_chat();
+    let arrived = staging::begun_chat(&elsewhere);
     elsewhere.rename_chat(&arrived, "Arrived").unwrap();
     elsewhere.close_chat(&arrived).unwrap();
     scratch::saved(&elsewhere, &arrived);
-    new_chat(&mut app);
+    begun(&mut app);
     command(&mut app, "/chat");
     let shows = |app: &App, label: &str| match app.boxes.last() {
         Some(Surface::Picker(picker)) => {

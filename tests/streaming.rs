@@ -544,9 +544,9 @@ struct FailedWrite {
 fn failed_write() -> FailedWrite {
     let runtime = staged();
     let id = brief_koboldcpp_chat(&runtime);
+    add_player_turn(&runtime, &id, "Hi.");
     let name = scratch::saved(&runtime, &id);
     scratch::backing().fail(Name::Chat(&name), Some("unwritable"));
-    add_player_turn(&runtime, &id, "Hi.");
     let reply = record_reply(&runtime, &id, "Kept.");
     let events = staging::stream_events(&runtime);
     let mark = logs::mark();

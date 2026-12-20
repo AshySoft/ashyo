@@ -37,22 +37,24 @@ fn reopen(runtime: &Runtime, chat: &mut Chat) {
     *chat = runtime.open_chat(&chat.id).unwrap();
 }
 
-fn registered(made: Chat) -> (Runtime, Store, Chat) {
+fn registered(made: Chat) -> (Runtime, Chat) {
     let runtime = scratch::runtime();
     let mut chat = Chat { id: runtime.create_chat(), ..made };
-    chat.mark_modified(chat.source.now());
     save(&runtime, &mut chat);
-    let store = scratch::backing().store(&scratch::listed(&runtime, &chat.id).unwrap().name);
-    (runtime, store, chat)
+    (runtime, chat)
 }
 
-fn scratch_chat(system_prompt: Option<&str>) -> (Runtime, Store, Config, Chat) {
+fn stored(runtime: &Runtime, chat: &Chat) -> Store {
+    scratch::backing().store(&scratch::listed(runtime, &chat.id).unwrap().name)
+}
+
+fn scratch_chat(system_prompt: Option<&str>) -> (Runtime, Config, Chat) {
     let mut config = config();
-    let (runtime, store, chat) = registered(chat(&mut config, koboldcpp::KEY, system_prompt));
-    (runtime, store, config, chat)
+    let (runtime, chat) = registered(chat(&mut config, koboldcpp::KEY, system_prompt));
+    (runtime, config, chat)
 }
 
-fn storyteller() -> (Runtime, Store, Config, Chat) {
+fn storyteller() -> (Runtime, Config, Chat) {
     scratch_chat(Some("You are a concise storyteller."))
 }
 
@@ -209,12 +211,13 @@ fn the_content_hash_is_xxh3_128() {
 
 #[test]
 fn every_texts_key_is_its_hash_and_a_load_keeps_that_hash_with_the_message() {
-    let (runtime, store, mut chat) = registered(Chat::new(None));
+    let (runtime, mut chat) = registered(Chat::new(None));
     for said in ["Hello there.", "Hello there.", ""] {
         add_player_turn(&mut chat, said);
     }
     add_model_turn(&mut chat, "General Kenobi.");
     save(&runtime, &mut chat);
+    let store = stored(&runtime, &chat);
     let keys: Vec<String> = (connection(&store).prepare("SELECT lower(hex(hash)) FROM text").unwrap())
         .query_map([], |row| row.get(0))
         .unwrap()
@@ -232,9 +235,10 @@ fn every_texts_key_is_its_hash_and_a_load_keeps_that_hash_with_the_message() {
 
 #[test]
 fn record_send_first_generation() {
-    let (runtime, store, config, mut chat) = storyteller();
+    let (runtime, config, mut chat) = storyteller();
     add_player_turn(&mut chat, "Hello there.");
     let message = generate(&runtime, &config, &mut chat, "Well met, traveler.");
+    let store = stored(&runtime, &chat);
     let record = read_record(&store, message);
     assert_eq!(record_ranges(&record), [(1, 2)]);
     assert_eq!(count_log_entries(&store), 2);
@@ -246,9 +250,10 @@ fn record_send_first_generation() {
 
 #[test]
 fn record_send_overlapping_window_appends_only_new() {
-    let (runtime, store, config, mut chat) = storyteller();
+    let (runtime, config, mut chat) = storyteller();
     let first = exchange(&runtime, &config, &mut chat, "Hello there.", "Well met, traveler.");
     let second = exchange(&runtime, &config, &mut chat, "Tell me a story.", "Once upon a time.");
+    let store = stored(&runtime, &chat);
     let record_1 = read_record(&store, first);
     let record_2 = read_record(&store, second);
     assert_eq!(count_log_entries(&store), 4);
@@ -259,11 +264,12 @@ fn record_send_overlapping_window_appends_only_new() {
 
 #[test]
 fn record_swipe_skips_its_own_turn() {
-    let (runtime, store, config, mut chat) = storyteller();
+    let (runtime, config, mut chat) = storyteller();
     exchange(&runtime, &config, &mut chat, "Hello there.", "Well met, traveler.");
     exchange(&runtime, &config, &mut chat, "Tell me a story.", "Once upon a time.");
     let skipped = chat.turns.last().unwrap().clone();
     let message = generate_swipe(&runtime, &config, &mut chat, "In a land far away.");
+    let store = stored(&runtime, &chat);
     let record = read_record(&store, message);
     assert_eq!(record["request_type"], "swipe");
     assert_eq!(record["skipped_turn_id"], skipped.id.to_string());
@@ -273,12 +279,13 @@ fn record_swipe_skips_its_own_turn() {
 
 #[test]
 fn record_settings_change_forks_affected_items() {
-    let (runtime, store, mut config, mut chat) = storyteller();
+    let (runtime, mut config, mut chat) = storyteller();
     let first = exchange(&runtime, &config, &mut chat, "Hello there.", "Well met, traveler.");
     let second = exchange(&runtime, &config, &mut chat, "Tell me a story.", "Once upon a time.");
     generate_swipe(&runtime, &config, &mut chat, "In a land far away.");
     stage_instruct(&mut config, json!({"player_prefix": "### Player\n"}));
     let fourth = generate(&runtime, &config, &mut chat, "The end.");
+    let store = stored(&runtime, &chat);
     let record = read_record(&store, fourth);
     let tail = &chat.turns[3];
     assert_eq!(count_log_entries(&store), 7);
@@ -299,10 +306,11 @@ fn record_settings_change_forks_affected_items() {
 
 #[test]
 fn gc_record_collects_deleted_messages() {
-    let (runtime, store, config, mut chat) = storyteller();
+    let (runtime, config, mut chat) = storyteller();
     let first = exchange(&runtime, &config, &mut chat, "Hello there.", "Well met, traveler.");
     let second = exchange(&runtime, &config, &mut chat, "Tell me a story.", "Once upon a time.");
     let third = exchange(&runtime, &config, &mut chat, "And then?", "The dragon woke.");
+    let store = stored(&runtime, &chat);
     assert_eq!(log_seqs(&store), [1, 2, 3, 4, 5, 6]);
     assert_eq!(count_texts(&store), 8);
     assert_eq!(scalar(&scratch::backing(), store.name(), "SELECT count(*) FROM record"), 3);
@@ -314,10 +322,11 @@ fn gc_record_collects_deleted_messages() {
 
 #[test]
 fn gc_blob_scrubs_deleted_message_content() {
-    let (runtime, store, config, mut chat) = storyteller();
+    let (runtime, config, mut chat) = storyteller();
     exchange(&runtime, &config, &mut chat, "Hello there.", "Well met, traveler.");
     let second = exchange(&runtime, &config, &mut chat, "Tell me a story.", "Once upon a time.");
     let third = exchange(&runtime, &config, &mut chat, "And then?", "The dragon woke.");
+    let store = stored(&runtime, &chat);
     remove_messages(&runtime, &store, &mut chat, &[second]);
     sweep(&runtime, &store, &mut chat);
     assert_eq!(count_texts(&store), 7);
@@ -338,11 +347,12 @@ fn gc_blob_scrubs_deleted_message_content() {
 }
 
 fn superseded() -> (Store, Chat, Uuid) {
-    let (runtime, store, config, mut chat) = storyteller();
+    let (runtime, config, mut chat) = storyteller();
     let player = add_player_turn(&mut chat, "Hello there.");
     generate(&runtime, &config, &mut chat, "Well met, traveler.");
     let second = exchange(&runtime, &config, &mut chat, "Tell me a story.", "Once upon a time.");
     let third = exchange(&runtime, &config, &mut chat, "And then?", "The dragon woke.");
+    let store = stored(&runtime, &chat);
     remove_messages(&runtime, &store, &mut chat, &[second]);
     sweep(&runtime, &store, &mut chat);
     let turn = chat.message_turn(player).unwrap().id;
@@ -377,11 +387,12 @@ struct Chronicle {
 }
 
 fn chronicle() -> (Chronicle, [Uuid; 2]) {
-    let (runtime, store, mut config, mut chat) = scratch_chat(Some("You are a terse chronicler."));
+    let (runtime, mut config, mut chat) = scratch_chat(Some("You are a terse chronicler."));
     let first = exchange(&runtime, &config, &mut chat, "First question.", "First answer.");
     let second = exchange(&runtime, &config, &mut chat, "Second question.", "Second answer.");
     stage_instruct(&mut config, json!({"player_prefix": "### Player\n"}));
     let third = exchange(&runtime, &config, &mut chat, "Third question.", "Third answer.");
+    let store = stored(&runtime, &chat);
     (Chronicle { runtime, store, config, chat, third }, [first, second])
 }
 
@@ -440,11 +451,12 @@ struct Crashed {
 }
 
 fn crashed() -> Crashed {
-    let (runtime, store, config, mut chat) = scratch_chat(Some("You are a stern archivist."));
+    let (runtime, config, mut chat) = scratch_chat(Some("You are a stern archivist."));
     let first = exchange(&runtime, &config, &mut chat, "One.", "Two.");
     let second = exchange(&runtime, &config, &mut chat, "Three.", "Four.");
     let third = exchange(&runtime, &config, &mut chat, "Five.", "Six.");
     let orphan = orphan_text(&runtime, &mut chat, "Written by a process that then died.");
+    let store = stored(&runtime, &chat);
     let texts = count_texts(&store);
     write_record(&store, first, "{\"version\":0,\"items\":[[1,");
     write_record(&store, third, "{\"version\":99}");
@@ -476,9 +488,10 @@ fn gc_scrubs_and_compacts_once_the_uninterpretable_record_is_gone() {
 
 #[test]
 fn gc_scrubs_blobs_only_under_a_well_formed_version_zero_record() {
-    let (runtime, store, config, mut chat) = scratch_chat(Some("You are a stern archivist."));
+    let (runtime, config, mut chat) = scratch_chat(Some("You are a stern archivist."));
     let first = exchange(&runtime, &config, &mut chat, "One.", "Two.");
     let orphan = orphan_text(&runtime, &mut chat, "Unreferenced.");
+    let store = stored(&runtime, &chat);
     write_record(&store, first, "{\"version\":0,\"items\":[[1]]}");
     sweep(&runtime, &store, &mut chat);
     assert!(text(&store, &orphan).is_some());
@@ -559,7 +572,7 @@ struct Reconfigured {
 }
 
 fn reconfigured() -> Reconfigured {
-    let (runtime, store, mut config, mut chat) = storyteller();
+    let (runtime, mut config, mut chat) = storyteller();
     add_player_turn(&mut chat, "Hello there.");
     let first = generate_priced(&runtime, &config, &mut chat, "Well met, traveler.", &NoCounts, None);
     add_player_turn(&mut chat, "Tell me a story.");
@@ -567,6 +580,7 @@ fn reconfigured() -> Reconfigured {
     stage_instruct(&mut config, json!({"player_prefix": "### Instruction:\n", "narrator_prefix": "### Response:\n"}));
     add_player_turn(&mut chat, "Go on.");
     let (_, third) = generate_priced(&runtime, &config, &mut chat, "And then.", &NoCounts, None);
+    let store = stored(&runtime, &chat);
     Reconfigured { store, chat, first, second, third }
 }
 
@@ -603,24 +617,26 @@ fn every_recorded_item_carries_its_byte_class_estimate() {
 
 #[test]
 fn a_reopened_itemization_renders_an_inserted_item_where_it_was_sent() {
-    let (runtime, store, config, mut chat) = storyteller();
+    let (runtime, config, mut chat) = storyteller();
     add_player_turn(&mut chat, "Hello there.");
     let mut snapshot = freeze(&chat, &config, GenerationType::Send, None);
     snapshot.plan.candidates.insert(1, placed(Role::System, Placement::FromBottom(1), "Rain falls."));
     snapshot.plan.selected = (0..snapshot.plan.candidates.len()).collect();
     let reply = record_reply(&runtime, &mut chat, "Well met.", &snapshot);
     reopen(&runtime, &mut chat);
+    let store = stored(&runtime, &chat);
     let prompt = itemized(&store, &chat, reply);
     assert_eq!(artifact(&prompt), request_prompt(&snapshot));
 }
 
 #[test]
 fn itemization_marks_content_whose_blob_is_gone() {
-    let (runtime, store, config, mut chat) = storyteller();
+    let (runtime, config, mut chat) = storyteller();
     let player = add_player_turn(&mut chat, "Hello there.");
     generate(&runtime, &config, &mut chat, "Well met, traveler.");
     add_player_turn(&mut chat, "Tell me a story.");
     let (message, snapshot) = generate_priced(&runtime, &config, &mut chat, "Once upon a time.", &NoCounts, None);
+    let store = stored(&runtime, &chat);
     delete_text(&store, &hash_context_content("Hello there."));
     let turn = chat.message_turn(player).unwrap().id;
     chat.edit_message(&config, turn, player, "Hello there, friend.").unwrap();
@@ -635,9 +651,10 @@ fn itemization_marks_content_whose_blob_is_gone() {
 
 #[test]
 fn itemization_is_unavailable_for_a_human_message() {
-    let (runtime, store, config, mut chat) = storyteller();
+    let (runtime, config, mut chat) = storyteller();
     let player = add_player_turn(&mut chat, "Hello there.");
     generate(&runtime, &config, &mut chat, "Well met, traveler.");
+    let store = stored(&runtime, &chat);
     let itemization = itemize(&store, &chat, player);
     assert_eq!(itemization.status, ItemizationStatus::Unavailable);
     assert_eq!(itemization.status.label(), "Not recorded");
@@ -646,8 +663,10 @@ fn itemization_is_unavailable_for_a_human_message() {
 
 #[test]
 fn itemization_shows_an_unrecorded_prompt_held_in_memory() {
-    let (_, store, config, mut chat) = scratch_chat(Some("Temporary."));
+    let (runtime, config, mut chat) = scratch_chat(Some("Temporary."));
     add_player_turn(&mut chat, "No record for this one.");
+    save(&runtime, &mut chat);
+    let store = stored(&runtime, &chat);
     let snapshot = freeze(&chat, &config, GenerationType::Send, None);
     let id = add_model_turn(&mut chat, "Held in memory only.");
     chat.prompt_snapshots.insert(id, snapshot.clone().into());
@@ -661,9 +680,10 @@ fn itemization_shows_an_unrecorded_prompt_held_in_memory() {
 
 #[test]
 fn itemization_falls_back_to_memory_for_an_unreadable_record() {
-    let (runtime, store, config, mut chat) = storyteller();
+    let (runtime, config, mut chat) = storyteller();
     add_player_turn(&mut chat, "Hello there.");
     let (message, snapshot) = generate_priced(&runtime, &config, &mut chat, "Well met, traveler.", &NoCounts, None);
+    let store = stored(&runtime, &chat);
     assert_eq!(itemize(&store, &chat, message).status, ItemizationStatus::Recorded);
     let record = read_record(&store, message);
     delete_text(&store, record["inputs_hash"].as_str().unwrap());
@@ -679,9 +699,10 @@ fn itemization_falls_back_to_memory_for_an_unreadable_record() {
 fn mountain() -> (Runtime, Store, Config, Chat, (Uuid, Snapshot)) {
     let mut config = config();
     let made = openrouter_chat(&mut config, "test/model-1", Some("Answer in one sentence."));
-    let (runtime, store, mut chat) = registered(made);
+    let (runtime, mut chat) = registered(made);
     add_player_turn(&mut chat, "What is the tallest mountain?");
     let generated = generate_priced(&runtime, &config, &mut chat, "Mount Everest.", &NoCounts, None);
+    let store = stored(&runtime, &chat);
     (runtime, store, config, chat, generated)
 }
 
@@ -707,11 +728,12 @@ fn a_chat_completions_record_ignores_instruct_edits() {
 }
 
 fn recorded_budget() -> (ItemizedPrompt, PromptBudget) {
-    let (runtime, store, config, mut chat) = storyteller();
+    let (runtime, config, mut chat) = storyteller();
     add_player_turn(&mut chat, "Hello there.");
     let budget = Some(Budget::new(8192, 512, 0));
     let (message, _) = generate_priced(&runtime, &config, &mut chat, "Well met, traveler.", &NoCounts, budget);
     chat.set_setting(&config, Kind::Connection, "context_size", &json!(2048)).unwrap();
+    let store = stored(&runtime, &chat);
     let prompt = itemized(&store, &chat, message);
     let budget = prompt.budget.unwrap();
     (prompt, budget)
@@ -742,10 +764,11 @@ fn a_recorded_budget_uses_the_prompts_total_and_keeps_the_rest() {
 
 #[test]
 fn the_measured_count_round_trips_through_the_record() {
-    let (runtime, store, config, mut chat) = storyteller();
+    let (runtime, config, mut chat) = storyteller();
     add_player_turn(&mut chat, "Hello there.");
     let counts = Counts(4321);
     let (message, _) = generate_priced(&runtime, &config, &mut chat, "A reply.", &counts, None);
+    let store = stored(&runtime, &chat);
     let count = itemized(&store, &chat, message).snapshot.measured_count.unwrap();
     assert_eq!(count, Estimate::measured(4321, Method::TokenCount));
 }
@@ -759,14 +782,14 @@ fn lore_items_and_their_evictions_round_trip_through_the_record() {
         {"comment": "Road", "constant": true, "ignore_budget": true, "content": road}
     ]);
     config.create_item(Kind::LoreBook, None, "World", &map(json!({"entries": entries}))).unwrap();
-    let (runtime, store, mut chat) =
-        registered(chat(&mut config, koboldcpp::KEY, Some("You are a concise storyteller.")));
+    let (runtime, mut chat) = registered(chat(&mut config, koboldcpp::KEY, Some("You are a concise storyteller.")));
     let books = Some(vec!["World".to_owned()]);
     chat.update_settings(&mut config, &ashyo::settings_patch!(lore_books: books)).unwrap();
     add_player_turn(&mut chat, "Tell me about the mill.");
     let total = estimate_total(&freeze_priced(&chat, &config, &NoCounts, None));
     let budget = Budget::new(total + 1024 - 5, 1024, 0);
     let (message, snapshot) = generate_priced(&runtime, &config, &mut chat, "A reply.", &NoCounts, Some(budget));
+    let store = stored(&runtime, &chat);
     let prompt = itemized(&store, &chat, message);
     let item = prompt.items.iter().find(|item| item.candidate.kind == CandidateKind::Lore).unwrap();
     assert_eq!(item.presentation.header, "Lore from bottom 1 (system) · Mill");
@@ -782,8 +805,7 @@ fn the_lore_budget_and_the_entries_it_skipped_reach_the_itemization_through_the_
         {"comment": "Tower", "constant": true, "content": "It fell."}
     ]);
     config.create_item(Kind::LoreBook, None, "World", &map(json!({"entries": entries}))).unwrap();
-    let (runtime, store, mut chat) =
-        registered(chat(&mut config, koboldcpp::KEY, Some("You are a concise storyteller.")));
+    let (runtime, mut chat) = registered(chat(&mut config, koboldcpp::KEY, Some("You are a concise storyteller.")));
     let used = tokens("It burned.");
     let cap = used + 1;
     let (books, settings) = (Some(vec!["World".to_owned()]), map(json!({"lore_budget_cap": cap})));
@@ -791,6 +813,7 @@ fn the_lore_budget_and_the_entries_it_skipped_reach_the_itemization_through_the_
     add_player_turn(&mut chat, "Tell me about the mill.");
     let budget = Some(Budget::new(8192, 512, 0));
     let (message, snapshot) = generate_priced(&runtime, &config, &mut chat, "A reply.", &NoCounts, budget);
+    let store = stored(&runtime, &chat);
     let prompt = itemized(&store, &chat, message);
     assert_eq!(prompt.snapshot.lore, snapshot.lore);
     assert_eq!(prompt.budget.unwrap().lore, Some(LoreBudget { used, budget: cap }));
@@ -798,8 +821,9 @@ fn the_lore_budget_and_the_entries_it_skipped_reach_the_itemization_through_the_
 
 #[test]
 fn a_swept_unreadable_record_leaves_its_message_pointing_nowhere() {
-    let (runtime, store, config, mut chat) = scratch_chat(Some("You are a stern archivist."));
+    let (runtime, config, mut chat) = scratch_chat(Some("You are a stern archivist."));
     let first = exchange(&runtime, &config, &mut chat, "One.", "Two.");
+    let store = stored(&runtime, &chat);
     write_record(&store, first, "{");
     sweep(&runtime, &store, &mut chat);
     let second = exchange(&runtime, &config, &mut chat, "Three.", "Four.");
@@ -809,13 +833,14 @@ fn a_swept_unreadable_record_leaves_its_message_pointing_nowhere() {
 
 #[test]
 fn a_reply_kept_twice_before_its_write_writes_one_record() {
-    let (runtime, store, config, mut chat) = storyteller();
+    let (runtime, config, mut chat) = storyteller();
     add_player_turn(&mut chat, "Hello there.");
     let snapshot = freeze(&chat, &config, GenerationType::Send, None);
     let id = add_model_turn(&mut chat, "Well met");
     chat.keep_snapshot(id, snapshot);
     chat.keep_snapshot(id, freeze(&chat, &config, GenerationType::Swipe, None));
     save(&runtime, &mut chat);
+    let store = stored(&runtime, &chat);
     assert_eq!(scalar(&scratch::backing(), store.name(), "SELECT count(*) FROM record"), 1);
     assert_eq!(read_record(&store, id)["request_type"], "swipe");
 }

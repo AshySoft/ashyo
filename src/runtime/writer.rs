@@ -48,8 +48,8 @@ impl Runtime {
             if shared.streams() {
                 return Vec::new();
             }
-            let unsaved = shared.open_chats.values().filter(|chat| chat.unsaved());
-            let mut names: Vec<(String, String)> = (unsaved.chain(shared.closed.values()))
+            let unwritten = shared.open_chats.values().filter(|chat| chat.unwritten());
+            let mut names: Vec<(String, String)> = (unwritten.chain(shared.closed.values()))
                 .map(|chat| (chat.id.clone(), Runtime::chat_name(shared, chat)))
                 .collect();
             names.sort_unstable();

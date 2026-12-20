@@ -153,6 +153,12 @@ pub fn set_connection(runtime: &Runtime, id: &str, values: Value) {
     runtime.update_chat_settings(id, &patch).unwrap();
 }
 
+pub fn begun_chat(runtime: &Runtime) -> String {
+    let id = runtime.create_chat();
+    add_player_turn(runtime, &id, "Hello.");
+    id
+}
+
 pub fn add_turn(runtime: &Runtime, id: &str, message: impl FnOnce(&Chat) -> Message) -> Uuid {
     runtime.with_chat(id, |chat| transcript::add_turn(chat, message)).unwrap()
 }

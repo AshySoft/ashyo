@@ -310,6 +310,9 @@ impl Chat {
 
     pub fn fork(&self, through: Option<Uuid>) -> Result<Chat> {
         self.check_streamable()?;
+        if self.blank() {
+            return Err(Error::NothingToFork);
+        }
         let end = through.map_or(Ok(self.turns.len()), |id| self.turn_index(id).map(|at| at + 1))?;
         let name = self.name.as_ref().map(|name| format!("{name} (fork)"));
         let (state, turns, inputs) = (self.state.clone(), Arc::new(self.turns[..end].to_vec()), self.inputs.clone());

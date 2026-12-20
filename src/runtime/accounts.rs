@@ -50,7 +50,7 @@ impl Runtime {
             Ok(accounts) if accounts.contains(&account) => {}
             Ok(_) => {
                 if chat.state.clear_account_override(config, provider, &account) {
-                    chat.unsaved.change_state_unless_fresh();
+                    chat.unsaved.change_state();
                 }
             }
             Err(error) => warn!("Could not check the account of chat {}: {}", chat.id, Chain(&error)),

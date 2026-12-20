@@ -838,7 +838,7 @@ fn ctrl_q_stops_a_generating_reply_first_and_quits_once_none_generates() {
 #[test]
 fn the_quit_question_names_a_generation_in_a_chat_behind_the_shown_one() {
     let (mut app, _events) = start();
-    new_chat(&mut app);
+    begun(&mut app);
     set_live(&mut app, Generate::Send(String::new()));
     alt(&mut app, 'n');
     ctrl(&mut app, 'q');
@@ -927,7 +927,7 @@ fn shutdown_closes_every_chat_the_app_holds() {
 #[test]
 fn shutdown_reports_a_failed_save_once_naming_the_chat() {
     let (mut app, _events) = start();
-    new_chat(&mut app);
+    begun(&mut app);
     let named = format!("Could not save {}: ", shown_chat(&app).name);
     memory().fail(Name::Chats, Some("the chats folder is gone"));
     let message = app.shutdown().unwrap_err();
@@ -941,7 +941,7 @@ fn the_exit_message_names_a_failed_close_before_the_failed_saves() {
     let (mut app, _events) = start();
     let streaming = new_chat(&mut app);
     app.runtime.with_chat(&streaming, |chat| chat.streaming = true).unwrap();
-    new_chat(&mut app);
+    begun(&mut app);
     app.leave();
     assert!(!app.quit, "the closed chat is saved first");
     app.handle_event(StreamEvent::Flushed { failures: vec!["Could not save Tea.".to_owned()] });
@@ -1040,8 +1040,8 @@ fn a_rename_requires_a_name() {
 
 fn two_chats() -> (App, String, String) {
     let (mut app, _events) = start();
-    let first = new_chat(&mut app);
-    let second = new_chat(&mut app);
+    let first = begun(&mut app);
+    let second = begun(&mut app);
     (app, first, second)
 }
 
@@ -1080,7 +1080,7 @@ struct Parked {
 
 fn parked_mid_reply() -> Parked {
     let (mut app, _events) = start();
-    let id = new_chat(&mut app);
+    let id = begun(&mut app);
     let long = chat_with_turns(&mut app, 30);
     draw(&mut app, 80, 24);
     mouse(&mut app, MouseEventKind::ScrollUp, 5, 5);
@@ -1129,12 +1129,12 @@ struct Drafts {
 
 fn drafts() -> Drafts {
     let (mut app, _events) = start();
-    let on_disk = app.runtime.create_chat();
+    let on_disk = staging::begun_chat(&app.runtime);
     app.runtime.with_chat(&on_disk, |chat| chat.set_draft("Kept on disk.")).unwrap();
     app.runtime.close_chat(&on_disk).unwrap();
     app.runtime.wait_idle();
     app.runtime.flush();
-    let first = app.runtime.create_chat();
+    let first = staging::begun_chat(&app.runtime);
     open_chat(&mut app, &first);
     app.focus = Focus::Composer;
     type_text(&mut app, "Loose");
@@ -1229,9 +1229,9 @@ fn idle_chats() -> Hours {
     let editing = reply_chat(&mut app, "Answer.");
     mark(&mut app, 0);
     press(&mut app, &[KeyCode::Char('e')]);
-    let replying = new_chat(&mut app);
+    let replying = begun(&mut app);
     set_live(&mut app, Generate::Send(String::new()));
-    let idle = new_chat(&mut app);
+    let idle = begun(&mut app);
     let shown = new_chat(&mut app);
     advance(4 * HOUR - 1);
     app.tick();
@@ -1284,7 +1284,7 @@ fn the_idle_hours_are_read_on_each_tick_and_0_keeps_every_chat_open() {
 #[test]
 fn a_chat_that_cannot_be_created_leaves_the_shown_chat_and_nothing_behind() {
     let (mut app, _events) = start();
-    let shown = new_chat(&mut app);
+    let shown = begun(&mut app);
     on_openrouter_defaults(&app);
     auth_at_mode(0o644);
     command(&mut app, "/new");
@@ -1301,13 +1301,36 @@ fn a_chat_that_cannot_be_created_leaves_the_shown_chat_and_nothing_behind() {
 #[test]
 fn alt_n_in_the_composer_starts_a_new_chat_leaving_the_draft_with_the_chat_it_was_typed_in() {
     let (mut app, _events) = start();
-    alt(&mut app, 'n');
-    let first = shown_chat(&app).id.clone();
+    let first = begun(&mut app);
     type_text(&mut app, "draft");
     alt(&mut app, 'n');
     assert_eq!((shown_chat(&app).id != first, composer(&app), app.parked.len()), (true, "", 1));
     open_chat(&mut app, &first);
     assert_eq!(composer(&app), "draft", "the chat left keeps it");
+}
+
+#[test]
+fn a_new_chat_left_during_its_first_reply_is_dropped_when_it_fails_and_no_other_chat_shows_the_failure() {
+    let (mut app, _events) = start();
+    let id = new_chat(&mut app);
+    set_live(&mut app, Generate::Send(String::new()));
+    new_chat(&mut app);
+    let parked = app.parked.len();
+    app.handle_event(StreamEvent::Failed { chat_id: id.clone(), error: Error::ApiKeyRequired });
+    let gone = app.runtime.with_chat(&id, |_| ()).is_err();
+    assert_eq!((parked, app.parked.len(), gone, app.notice.is_none()), (1, 0, true, true));
+}
+
+#[test]
+fn alt_n_in_a_new_chat_with_no_message_drops_it_and_its_draft() {
+    let (mut app, _events) = start();
+    alt(&mut app, 'n');
+    let first = shown_chat(&app).id.clone();
+    type_text(&mut app, "draft");
+    alt(&mut app, 'n');
+    app.runtime.flush();
+    assert!(shown_chat(&app).id != first && app.parked.is_empty() && app.runtime.with_chat(&first, |_| ()).is_err());
+    assert!(memory().names().is_empty());
 }
 
 fn send(app: &mut App) {

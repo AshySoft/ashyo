@@ -181,6 +181,12 @@ fn new_chat(app: &mut App) -> String {
     shown_chat(app).id.clone()
 }
 
+fn begun(app: &mut App) -> String {
+    let id = new_chat(app);
+    app.perform(Action::AddMessage(ashyo::chat::Role::Player, "Hello.".to_owned()));
+    id
+}
+
 fn open_chat(app: &mut App, id: &str) {
     app.perform(Action::OpenChat(id.to_owned()));
     opened(app);
@@ -246,7 +252,7 @@ fn box_at(app: &mut App, width: u16, height: u16) -> (String, Vec<String>) {
 
 fn saved_chat(app: &App, name: &str) -> String {
     app.runtime.wait_idle();
-    let id = app.runtime.create_chat();
+    let id = staging::begun_chat(&app.runtime);
     app.runtime.rename_chat(&id, name).unwrap();
     app.runtime.close_chat(&id).unwrap();
     app.runtime.flush();

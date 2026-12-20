@@ -343,6 +343,10 @@ impl Runtime {
         id
     }
 
+    pub fn blank(&self, id: &str) -> bool {
+        self.lock().chat(id).is_some_and(Chat::blank)
+    }
+
     pub fn start_open_chat(&self, id: &str, rows: usize) {
         self.start_opening(id, rows, |_| Ok(()));
     }

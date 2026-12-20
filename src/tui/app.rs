@@ -473,6 +473,7 @@ impl App {
 
     fn picker_entries(&self) -> (Vec<Entry>, Vec<Entry>) {
         let open: Vec<Entry> = (self.open_chats())
+            .filter(|chat| !self.runtime.blank(&chat.id))
             .map(|chat| Entry {
                 id: chat.id.clone(),
                 label: chat.name.clone(),
@@ -1188,7 +1189,11 @@ impl App {
 
     fn park(&mut self) {
         self.leave_draft();
-        if let Some(session) = self.shown.take() {
+        let Some(session) = self.shown.take() else {
+            return;
+        };
+        let (id, live) = (&session.chat.id, session.chat.live.is_some());
+        if live || !(self.runtime.blank(id) && self.runtime.close_chat(id).is_ok()) {
             self.park_session(session);
         }
     }
@@ -1644,6 +1649,10 @@ impl App {
             }
             session.chat.live = None;
             session.idle_since = Some(now);
+        }
+        let parked = self.parked.iter().any(|session| session.chat.id == chat_id);
+        if parked && self.runtime.blank(chat_id) && self.runtime.close_chat(chat_id).is_ok() {
+            self.take(chat_id);
         }
         self.recheck(true);
     }

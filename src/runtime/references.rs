@@ -120,7 +120,7 @@ impl Runtime {
         let config = &shared.config;
         for chat in shared.open_chats.values_mut().chain(shared.closed.values_mut()) {
             if referent.apply(&op, &mut chat.state, config) {
-                chat.unsaved.change_state_unless_fresh();
+                chat.unsaved.change_state();
             }
         }
         Ok(saved)

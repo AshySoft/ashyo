@@ -16,14 +16,14 @@ use crate::support::json::map;
 use crate::support::logs;
 use crate::support::memory::Memory;
 use crate::support::scratch::{self, runtime};
-use crate::support::staging::{self, STUB_ACCOUNT, awaited, closed, scalar, sql, test_model_chat};
+use crate::support::staging::{self, STUB_ACCOUNT, awaited, begun_chat, closed, scalar, sql, test_model_chat};
 use crate::transcript::Format;
 use crate::view::Loading;
 
 #[test]
 fn an_open_reads_the_chat_off_the_lock_and_answers_with_an_event() {
     let (memory, runtime) = scratch::prepared();
-    let id = runtime.create_chat();
+    let id = begun_chat(&runtime);
     runtime.rename_chat(&id, "Tea").unwrap();
     let name = closed(&runtime, &id);
     let gate = Gate::default();
@@ -159,7 +159,7 @@ fn a_chats_sweep_waits_for_its_turns_and_sweeps_once_they_are_in() {
 #[test]
 fn a_delete_refuses_while_the_chat_saves_leaving_it_as_it_was() {
     let runtime = runtime();
-    let id = runtime.create_chat();
+    let id = begun_chat(&runtime);
     runtime.rename_chat(&id, "Tea").unwrap();
     runtime.flush();
     let store = runtime.store(&runtime.catalog_entry(&id).unwrap().name);
@@ -190,7 +190,7 @@ fn a_delete_refuses_while_the_chat_saves_leaving_it_as_it_was() {
 #[test]
 fn a_chat_closed_before_its_file_exists_refuses_a_delete() {
     let runtime = runtime();
-    let unwritten = runtime.create_chat();
+    let unwritten = begun_chat(&runtime);
     runtime.rename_chat(&unwritten, "Coffee").unwrap();
     runtime.close_chat(&unwritten).unwrap();
     assert!(matches!(runtime.delete_chat(&unwritten), Err(Error::ChatSaving)));
@@ -198,7 +198,7 @@ fn a_chat_closed_before_its_file_exists_refuses_a_delete() {
 
 fn closed_tea() -> (Runtime, String, Store, Bundle) {
     let runtime = runtime();
-    let id = runtime.create_chat();
+    let id = begun_chat(&runtime);
     let store = runtime.store(&closed(&runtime, &id));
     let saved = store.open().unwrap();
     (runtime, id, store, saved)
@@ -268,6 +268,7 @@ fn refreshed() -> Refreshed {
     staging::stage_stub_account(&runtime);
     let closed_chat = || {
         let id = test_model_chat(&runtime, None, json!({"account": STUB_ACCOUNT}));
+        staging::add_player_turn(&runtime, &id, "Hello.");
         closed(&runtime, &id);
         id
     };
@@ -310,6 +311,7 @@ fn a_fetched_context_size_lands_only_while_the_chat_still_wants_one() {
     let runtime = scratch::prepare_on(&Memory::default(), &routes);
     staging::stage_stub_account(&runtime);
     let id = test_model_chat(&runtime, None, json!({"account": STUB_ACCOUNT}));
+    staging::add_player_turn(&runtime, &id, "Hello.");
     closed(&runtime, &id);
     runtime.open_chat(&id).unwrap();
     arrived.recv_timeout(Duration::from_secs(10)).expect("its fetch arrives");
@@ -422,11 +424,8 @@ fn a_sweep_waits_while_a_reply_streams_and_scans_once_it_ends() {
 fn a_closed_chat_a_flush_wrote_stays_busy_until_its_sweep() {
     let memory = Memory::default();
     let runtime = Arc::new(Runtime::prepare(memory.storage(), Arc::new(Offline)).unwrap());
-    let mut ids = [runtime.create_chat(), runtime.create_chat()];
+    let mut ids = [begun_chat(&runtime), begun_chat(&runtime)];
     ids.sort();
-    for id in &ids {
-        runtime.with_chat(id, |chat| chat.mark_modified(chat.source.now())).unwrap();
-    }
     assert!(runtime.flush().is_empty());
     for id in &ids {
         runtime.with_chat(id, |chat| chat.mark_modified(chat.source.now())).unwrap();
@@ -447,8 +446,7 @@ fn a_closed_chat_a_flush_wrote_stays_busy_until_its_sweep() {
 #[test]
 fn a_flush_leaves_unswept_a_closed_chat_an_open_is_reading() {
     let runtime = Runtime::prepare(Memory::default().storage(), Arc::new(Offline)).unwrap();
-    let id = runtime.create_chat();
-    runtime.with_chat(&id, |chat| chat.mark_modified(chat.source.now())).unwrap();
+    let id = begun_chat(&runtime);
     assert!(runtime.flush().is_empty());
     assert!(!runtime.close_chat(&id).unwrap(), "written already, it closes at once");
     runtime.lock().loading.push(id.clone());
@@ -459,7 +457,7 @@ fn a_flush_leaves_unswept_a_closed_chat_an_open_is_reading() {
 #[test]
 fn a_clean_close_while_the_chat_is_swept_is_not_saving() {
     let runtime = runtime();
-    let id = runtime.create_chat();
+    let id = begun_chat(&runtime);
     runtime.rename_chat(&id, "Tea").unwrap();
     assert!(runtime.flush().is_empty());
     runtime.lock().sweeping.push(id.clone());
@@ -471,7 +469,7 @@ fn a_clean_close_while_the_chat_is_swept_is_not_saving() {
 fn a_rescan_keeps_what_was_written_or_deleted_while_it_scanned() {
     let runtime = runtime();
     let saved = |name: &str| {
-        let id = runtime.create_chat();
+        let id = begun_chat(&runtime);
         runtime.rename_chat(&id, name).unwrap();
         runtime.close_chat(&id).unwrap();
         assert!(runtime.flush().is_empty());

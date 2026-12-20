@@ -63,10 +63,6 @@ impl Unsaved {
         self.state = true;
     }
 
-    pub(crate) fn change_state_unless_fresh(&mut self) {
-        self.state |= !self.fresh;
-    }
-
     pub(crate) fn record(&mut self, message_id: Uuid) {
         if !self.records.contains(&message_id) {
             self.records.push(message_id);
@@ -128,7 +124,11 @@ pub(crate) struct Commit {
 
 impl Chat {
     pub fn unwritten(&self) -> bool {
-        self.unsaved.fresh || self.unsaved()
+        !self.blank() && self.unsaved()
+    }
+
+    pub fn blank(&self) -> bool {
+        self.unsaved.fresh && self.turns.is_empty() && !self.streaming
     }
 
     pub fn unsaved(&self) -> bool {

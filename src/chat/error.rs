@@ -58,6 +58,8 @@ pub enum Error {
     PromptOverBudget { used: i64, limit: i64 },
     #[error("Streaming in progress.")]
     StreamingInProgress,
+    #[error("The chat has no messages to fork.")]
+    NothingToFork,
     #[error("The chat is still loading.")]
     StillLoading,
     #[error("This turn holds the most messages it can.")]

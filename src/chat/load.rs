@@ -115,7 +115,7 @@ impl Chat {
     pub(crate) fn normalize_state(&mut self, config: &Config) {
         let kinds = SLOTS.into_iter().map(|slot| slot.kind).chain([Kind::LoreBook]);
         if kinds.fold(false, |changed, kind| self.state.delete_selection(kind, config) | changed) {
-            self.unsaved.change_state_unless_fresh();
+            self.unsaved.change_state();
         }
     }
 }
