@@ -707,9 +707,26 @@ fn ctrl_s_opens_settings_from_the_composer_and_alt_l_the_library_from_the_transc
 }
 
 #[test]
-fn ctrl_s_and_alt_l_in_the_picker_open_over_it_and_esc_comes_back_to_it() {
+fn ctrl_l_opens_the_log_viewer_from_the_composer_and_the_transcript() {
+    let (mut app, _events) = start();
+    new_chat(&mut app);
+    ctrl(&mut app, 'l');
+    assert_eq!(box_title(&mut app), "Log viewer");
+    press(&mut app, &[KeyCode::Esc]);
+    to_transcript(&mut app);
+    ctrl(&mut app, 'l');
+    assert_eq!(box_title(&mut app), "Log viewer", "from the transcript");
+}
+
+#[test]
+fn ctrl_s_alt_l_and_ctrl_l_in_the_picker_open_over_it_and_esc_comes_back_to_it() {
     let (mut app, _events) = launch();
-    for (modifiers, key, title) in [(KeyModifiers::CONTROL, 's', "Settings"), (KeyModifiers::ALT, 'l', "Library")] {
+    let keys = [
+        (KeyModifiers::CONTROL, 's', "Settings"),
+        (KeyModifiers::ALT, 'l', "Library"),
+        (KeyModifiers::CONTROL, 'l', "Log viewer"),
+    ];
+    for (modifiers, key, title) in keys {
         chord(&mut app, KeyCode::Char(key), modifiers);
         assert!(box_title(&mut app).starts_with(title) && app.boxes.len() == 2, "{modifiers:?}+{key}");
         press(&mut app, &[KeyCode::Esc]);

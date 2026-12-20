@@ -127,7 +127,7 @@ A command is a line starting with `/`. Commands that act on a chat need one open
 | `/inspect` | Turns the [prompt inspector](@/context.md#inspector) on or off for this chat. In the completion dock its description reads "Inspector: on" or "Inspector: off" to show the current state. |
 | `/settings` | Opens [Settings](@/settings.md), the same as <kbd>Ctrl+S</kbd>. |
 | `/library` | Opens the [Library](@/library.md), the same as <kbd>Alt+L</kbd>. |
-| `/log` | Opens the [log viewer](@/files.md#log-viewer). |
+| `/log` | Opens the [log viewer](@/files.md#log-viewer), the same as <kbd>Ctrl+L</kbd>. |
 | `/quit` | Asks first, then saves every chat and exits, the same as <kbd>Ctrl+Q</kbd> when the shown chat has no reply generating. See [the quit question](@/screen.md#notice-line). |
 
 A command that takes no argument refuses one, a command that takes text refuses an empty one, and anything else starting with `/` is refused as unknown.
@@ -157,6 +157,9 @@ Keys always go to the part of the screen that has focus: the composer or the tra
 
 <kbd>Alt+L</kbd>
 : Opens the [Library](@/library.md), as `/library` does.
+
+<kbd>Ctrl+L</kbd>
+: Opens the [log viewer](@/files.md#log-viewer), as `/log` does.
 
 <kbd>Alt+M</kbd>
 : Opens the [model dialog](#model-dock) when the composer has focus, leaving what you have typed in place.

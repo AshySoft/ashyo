@@ -17,7 +17,7 @@ Chats that are already open come first, then a rule, then every other chat on yo
 - <kbd>Enter</kbd> **opens** the highlighted chat.
 - <kbd>Esc</kbd> **closes** the picker.
 - <kbd>Alt+N</kbd> **starts a new chat**, as `/new` does, and closes the picker.
-- <kbd>Ctrl+S</kbd> **opens Settings** and <kbd>Alt+L</kbd> **opens the Library** over the picker, and <kbd>Esc</kbd> there brings you back to it.
+- <kbd>Ctrl+S</kbd> **opens Settings**, <kbd>Alt+L</kbd> **opens the Library** and <kbd>Ctrl+L</kbd> **opens the log viewer** over the picker, and <kbd>Esc</kbd> there brings you back to it.
 - <kbd>Alt+I</kbd> **imports** a transcript file from another app. See [Importing transcripts](@/import-export.md#import-transcripts).
 - <kbd>Tab</kbd> **opens the actions** for a saved chat: **Details**, **Rename**, **Export…** and **Delete**. A chat that has never been saved, or an empty list, has no actions.
 - The mouse wheel scrolls the list, and a click highlights the chat under the pointer. Opening it still takes <kbd>Enter</kbd>.

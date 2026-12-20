@@ -76,7 +76,7 @@ If the log file cannot be opened at startup, Ashyo does not start unless the lev
 
 ## The log viewer {#log-viewer}
 
-`/log` opens the **Log viewer**, a box showing the records Ashyo has made since it started, oldest at the top. New records appear as they are made, so you can keep it open while you work. Each record is one line: its time of day on your clock in the 12-hour form the rest of the screen uses, its level, the part of Ashyo that wrote it, and its message, as in `01:56:21pm INFO  ashyo::runtime Opened.` The levels are padded so the parts line up, and a record too long for the box wraps onto the lines below it.
+`/log` or <kbd>Ctrl+L</kbd> opens the **Log viewer**, a box showing the records Ashyo has made since it started, oldest at the top. New records appear as they are made, so you can keep it open while you work. Each record is one line: its time of day on your clock in the 12-hour form the rest of the screen uses, its level, the part of Ashyo that wrote it, and its message, as in `01:56:21pm INFO  ashyo::runtime Opened.` The levels are padded so the parts line up, and a record too long for the box wraps onto the lines below it.
 
 Each level is drawn in its own color from your [theme](@/screen.md#themes): errors and warnings in the error and warning colors, information in the normal text color, and debug and trace dimmer than the text. Only the level is colored, so the message always reads in the text color.
 

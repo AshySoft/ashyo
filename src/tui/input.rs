@@ -170,6 +170,9 @@ impl App {
         if control(&key, 's') {
             return self.perform(Action::OpenSettings);
         }
+        if control(&key, 'l') {
+            return self.perform(Action::OpenLogs);
+        }
         if key.code == KeyCode::Char('l') && key.modifiers == KeyModifiers::ALT {
             return self.perform(Action::OpenLibrary);
         }
