@@ -843,6 +843,28 @@ fn ctrl_q_stops_the_shown_reply_from_the_search_but_not_under_a_box_or_the_quit_
 }
 
 #[test]
+fn ctrl_q_stops_a_generating_reply_first_and_quits_once_none_generates() {
+    let (mut app, _events) = start();
+    new_chat(&mut app);
+    set_live(&mut app, Generate::Send(String::new()));
+    ctrl(&mut app, 'q');
+    assert!(!app.quit && !app.quit_prompt, "the first press stops the reply");
+    shown_chat_mut(&mut app).live = None;
+    ctrl(&mut app, 'q');
+    wait_until(&mut app, |app| app.quit);
+}
+
+#[test]
+fn ctrl_q_asks_first_while_a_chat_behind_the_shown_one_generates() {
+    let (mut app, _events) = start();
+    new_chat(&mut app);
+    set_live(&mut app, Generate::Send(String::new()));
+    alt(&mut app, 'n');
+    ctrl(&mut app, 'q');
+    assert_eq!((app.quit_prompt, app.quit), (true, false));
+}
+
+#[test]
 fn ctrl_o_flips_verbose_mode_over_the_search_line_and_a_delete_question() {
     let (mut app, _events) = start();
     chat_with_turns(&mut app, 1);

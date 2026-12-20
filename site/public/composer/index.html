@@ -163,7 +163,7 @@
 <tr><td><code>/settings</code></td><td>Opens <a href="https://ashysoft.github.io/ashyo/settings/">Settings</a>.</td></tr>
 <tr><td><code>/library</code></td><td>Opens the <a href="https://ashysoft.github.io/ashyo/library/">Library</a>.</td></tr>
 <tr><td><code>/log</code></td><td>Opens the <a href="https://ashysoft.github.io/ashyo/files/#log-viewer">log viewer</a>.</td></tr>
-<tr><td><code>/quit</code></td><td>Saves every chat and exits. While a reply is generating or a message edit is open it asks first; see <a href="https://ashysoft.github.io/ashyo/screen/#notice-line">the quit question</a>.</td></tr>
+<tr><td><code>/quit</code></td><td>Saves every chat and exits, the same as <kbd>Ctrl+Q</kbd> when the shown chat has no reply generating. While a reply is generating or a message edit is open it asks first; see <a href="https://ashysoft.github.io/ashyo/screen/#notice-line">the quit question</a>.</td></tr>
 </tbody></table>
 <p>A command that takes no argument refuses one, a command that takes text refuses an empty one, and anything else starting with <code>/</code> is refused as unknown.</p>
 <h2 id="message-numbers"><a class="zola-anchor" href="#message-numbers" aria-label="Anchor link for: message-numbers">Message numbers</a></h2>
@@ -172,7 +172,7 @@
 <p>Keys always go to the part of the screen that has focus: the composer or the transcript. <kbd>Ctrl+↑</kbd> moves focus up into the transcript and <kbd>Ctrl+↓</kbd> back down to the composer; a click does the same. Leaving the transcript clears its mark, and entering it with <kbd>Ctrl+↑</kbd> marks the last message. Leaving the composer closes the completion dock. A few keys work the same from either place:</p>
 <dl>
 <dt><kbd>Ctrl+Q</kbd></dt>
-<dd>Stops the shown chat's reply while one is generating, from the composer, the transcript or its search. It does nothing while a box or the quit question is open.</dd>
+<dd>Stops the shown chat's reply while one is generating, from the composer, the transcript or its search. When the shown chat has no reply generating, it quits as <code>/quit</code> does, so pressing it twice during a reply stops the reply and then quits. It does nothing while a box or the quit question is open.</dd>
 <dt><kbd>Ctrl+O</kbd></dt>
 <dd>Flips <strong>Verbose mode</strong>, which unfolds or folds every reply's <a href="https://ashysoft.github.io/ashyo/transcript/#reasoning">reasoning</a>, and saves it. It works from the composer, the transcript, its search and a delete question, and does nothing while a box or the quit question is open.</dd>
 <dt><kbd>Esc</kbd></dt>

@@ -124,8 +124,8 @@ impl App {
         if self.quit_prompt {
             return self.quit_prompt_key(key);
         }
-        if control(&key, 'q') && self.boxes.is_empty() && self.live().is_some() {
-            return self.perform(Action::Stop);
+        if control(&key, 'q') && self.boxes.is_empty() {
+            return if self.live().is_some() { self.perform(Action::Stop) } else { self.quit() };
         }
         if control(&key, 'o') && self.boxes.is_empty() {
             return self.flip_verbose();
@@ -572,14 +572,8 @@ impl App {
             let outcome = match name {
                 _ if shown.is_none() && needs_chat(&text) => Err(Failure::refusal(NO_CHAT)),
                 _ if bare && !argument.is_empty() => usage(name),
-                QUIT if !self.streaming() && !self.editing() => {
-                    self.leave();
-                    Ok(())
-                }
                 QUIT => {
-                    self.quit_prompt = true;
-                    self.prompt_offset = 0;
-                    self.set_focus(Focus::Prompt);
+                    self.quit();
                     Ok(())
                 }
                 SETTINGS => self.command(Action::OpenSettings),
@@ -621,6 +615,15 @@ impl App {
             None if !text.is_empty() => self.fail(Failure::refusal(NO_CHAT)),
             None => {}
         }
+    }
+
+    fn quit(&mut self) {
+        if !self.streaming() && !self.editing() {
+            return self.leave();
+        }
+        self.quit_prompt = true;
+        self.prompt_offset = 0;
+        self.set_focus(Focus::Prompt);
     }
 
     fn held(&self, text: &str) -> bool {

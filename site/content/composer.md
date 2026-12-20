@@ -128,7 +128,7 @@ A command is a line starting with `/`. Commands that act on a chat need one open
 | `/settings` | Opens [Settings](@/settings.md). |
 | `/library` | Opens the [Library](@/library.md). |
 | `/log` | Opens the [log viewer](@/files.md#log-viewer). |
-| `/quit` | Saves every chat and exits. While a reply is generating or a message edit is open it asks first; see [the quit question](@/screen.md#notice-line). |
+| `/quit` | Saves every chat and exits, the same as <kbd>Ctrl+Q</kbd> when the shown chat has no reply generating. While a reply is generating or a message edit is open it asks first; see [the quit question](@/screen.md#notice-line). |
 
 A command that takes no argument refuses one, a command that takes text refuses an empty one, and anything else starting with `/` is refused as unknown.
 
@@ -141,7 +141,7 @@ With **Show message indices** on (the default), every message header shows its n
 Keys always go to the part of the screen that has focus: the composer or the transcript. <kbd>Ctrl+↑</kbd> moves focus up into the transcript and <kbd>Ctrl+↓</kbd> back down to the composer; a click does the same. Leaving the transcript clears its mark, and entering it with <kbd>Ctrl+↑</kbd> marks the last message. Leaving the composer closes the completion dock. A few keys work the same from either place:
 
 <kbd>Ctrl+Q</kbd>
-: Stops the shown chat's reply while one is generating, from the composer, the transcript or its search. It does nothing while a box or the quit question is open.
+: Stops the shown chat's reply while one is generating, from the composer, the transcript or its search. When the shown chat has no reply generating, it quits as `/quit` does, so pressing it twice during a reply stops the reply and then quits. It does nothing while a box or the quit question is open.
 
 <kbd>Ctrl+O</kbd>
 : Flips **Verbose mode**, which unfolds or folds every reply's [reasoning](@/transcript.md#reasoning), and saves it. It works from the composer, the transcript, its search and a delete question, and does nothing while a box or the quit question is open.
