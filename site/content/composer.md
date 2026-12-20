@@ -87,7 +87,7 @@ The dock is rebuilt after every edit and closes when your text runs to more than
 
 ## Model dialog {#model-dock}
 
-Press <kbd>Alt+M</kbd> on an empty composer, or run `/model`, to switch models without leaving the chat. A [box](@/screen.md#boxes) titled **Models** opens, the same size as the [chat picker](@/chats.md#picker), and reads "Loading models…" while it asks the chat's connection for its list. Then it shows one row per model, opening with the model the chat uses now highlighted and marked with a `•`. Each row holds the model's name on the left and its context size as "N context" at the right edge.
+Press <kbd>Alt+M</kbd> in the composer, or run `/model`, to switch models without leaving the chat. A [box](@/screen.md#boxes) titled **Models** opens, the same size as the [chat picker](@/chats.md#picker), and reads "Loading models…" while it asks the chat's connection for its list. Then it shows one row per model, opening with the model the chat uses now highlighted and marked with a `•`. Each row holds the model's name on the left and its context size as "N context" at the right edge.
 
 With [OpenRouter](@/connections.md#openrouter), a price sits left of the context: the cost in dollars per million input tokens and per million output tokens, such as "$3/$15 per M", or "free" for a model that costs nothing. A router, which picks a model for each request, shows no price. When the box is too narrow for both, the context gives way and the price takes the right edge.
 
@@ -113,7 +113,7 @@ A command is a line starting with `/`. Commands that act on a chat need one open
 
 | Command | What it does |
 |---|---|
-| `/model` | Opens the [model dialog](#model-dock), the same as <kbd>Alt+M</kbd> on an empty composer. Anything typed after it is refused with "usage: /model". |
+| `/model` | Opens the [model dialog](#model-dock), the same as <kbd>Alt+M</kbd> in the composer. Anything typed after it is refused with "usage: /model". |
 | `/rename <title>` | Renames the chat. See [Naming chats](@/chats.md#naming). |
 | `/new` | Starts a new chat with your default settings and shows it, leaving the current one open in the background. See [Open chats](@/chats.md#open-chats). |
 | `/fork [<n>]` | Copies this chat into a new one and shows it, or with a number copies it only through that message. An argument other than the number of one of the chat's messages is refused with "usage: /fork \[&lt;n>\]". See [Forking a chat](@/chats.md#forking). Waits while busy. |
@@ -153,7 +153,7 @@ Keys always go to the part of the screen that has focus: the composer or the tra
 : Opens the [chat picker](@/chats.md#picker).
 
 <kbd>Alt+M</kbd>
-: Opens the [model dialog](#model-dock) when the composer is empty.
+: Opens the [model dialog](#model-dock) when the composer has focus, leaving what you have typed in place.
 
 <kbd>PageUp</kbd> / <kbd>PageDown</kbd>
 : Scroll the transcript by a screen, or extend a range selected in it by a screen. They never scroll the composer, which scrolls only to keep the cursor's row in view.

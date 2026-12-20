@@ -402,7 +402,7 @@ impl App {
     }
 
     fn request_model_picker(&mut self) {
-        if self.focus == Focus::Composer && self.composer.text().trim().is_empty() {
+        if self.focus == Focus::Composer {
             self.perform(Action::PickModel(Target::Connection("model")));
         }
     }

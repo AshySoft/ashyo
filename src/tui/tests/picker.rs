@@ -1170,13 +1170,13 @@ fn the_model_dialog_says_when_there_are_no_models() {
 }
 
 #[test]
-fn alt_m_opens_the_model_dialog_only_from_an_empty_focused_composer_and_ctrl_p_never() {
+fn alt_m_opens_the_model_dialog_from_a_focused_composer_keeping_its_draft_and_ctrl_p_never() {
     let mut app = model_dialog();
     press(&mut app, &[KeyCode::Esc]);
     type_text(&mut app, "draft");
     alt(&mut app, 'm');
-    assert!(app.boxes.is_empty(), "only from an empty composer");
-    app.composer.take();
+    assert_eq!((app.boxes.len(), composer(&app)), (1, "draft"), "over a draft, which stays");
+    press(&mut app, &[KeyCode::Esc]);
     ctrl(&mut app, 'p');
     assert!(app.boxes.is_empty(), "ctrl+p never opens it");
     to_transcript(&mut app);
