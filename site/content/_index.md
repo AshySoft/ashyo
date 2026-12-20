@@ -71,7 +71,7 @@ You can come back to Settings any time with `/settings`. With a chat open, the S
 
 ## Your first chat {#first-chat}
 
-Press <kbd>Esc</kbd> to close the empty picker, type `/new` in the composer and press <kbd>Enter</kbd>. A fresh chat opens with your messages named **Player**, and the model replies as the **Narrator**. Type a message and press <kbd>Enter</kbd> to send it. The reply streams in under your message, and while it does the status bar shows a sweeping scanner and how long it has been generating.
+Press <kbd>Alt+N</kbd> in the empty picker, or close it with <kbd>Esc</kbd>, type `/new` in the composer and press <kbd>Enter</kbd>. A fresh chat opens with your messages named **Player**, and the model replies as the **Narrator**. Type a message and press <kbd>Enter</kbd> to send it. The reply streams in under your message, and while it does the status bar shows a sweeping scanner and how long it has been generating.
 
 A few things to try straight away:
 

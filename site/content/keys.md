@@ -164,6 +164,7 @@ Explained in [The chat picker](@/chats.md#picker).
 | <kbd>↑</kbd> / <kbd>↓</kbd> | Move the cursor, skipping the rule between open and saved chats. |
 | <kbd>Enter</kbd> | Open the highlighted chat. |
 | <kbd>Tab</kbd> | Actions for a saved chat: Details, Rename, Export…, Delete. |
+| <kbd>Alt+N</kbd> | Start a new chat and close the picker. |
 | <kbd>Alt+I</kbd> | Import a transcript. |
 | <kbd>Alt+S</kbd> | Cycle the sort key (Name, Created, Modified, Turns, Duration, Size). |
 | <kbd>Alt+&lt;</kbd> / <kbd>Alt+></kbd> | Sort ascending or descending. |
