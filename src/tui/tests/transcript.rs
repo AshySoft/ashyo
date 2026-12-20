@@ -43,7 +43,7 @@ fn tall_composer() -> App {
 fn the_composer_grows_to_12_rows_or_a_quarter_of_the_window_whichever_is_fewer() {
     let app = tall_composer();
     assert_eq!((app.layout.transcript, app.layout.body), (13, 6));
-    let tall = Layout::new(80, None, false, 30, 0);
+    let tall = Layout::new(80, false, false, 30, 0);
     assert_eq!((tall.transcript, tall.body), (63, 12));
 }
 
@@ -60,16 +60,14 @@ fn a_box_leaves_the_composer_at_its_drafts_height_and_scrolled_where_it_stood() 
 
 #[test]
 fn the_layout_shares_its_rows_between_the_prompt_the_dock_and_the_transcript() {
-    for (layout, prompt, prompt_content, dock, transcript) in [
-        (Layout::new(24, Some((2, 1)), false, 1, 0), 3, 1, 0, 15),
-        (Layout::new(20, Some((2, 30)), false, 1, 0), 8, 6, 0, 6),
-        (Layout::new(12, Some((2, 30)), false, 30, 0), 2, 0, 0, 4),
-        (Layout::new(14, None, false, 30, 0), 0, 0, 0, 6),
-        (Layout::new(24, None, false, 1, 4), 0, 0, 4, 18),
-        (Layout::new(12, None, false, 1, 10), 0, 0, 7, 6),
+    for (layout, prompt, dock, transcript) in [
+        (Layout::new(24, true, false, 1, 0), 1, 0, 17),
+        (Layout::new(12, true, false, 30, 0), 1, 0, 5),
+        (Layout::new(14, false, false, 30, 0), 0, 0, 6),
+        (Layout::new(24, false, false, 1, 4), 0, 4, 18),
+        (Layout::new(12, false, false, 1, 10), 0, 7, 6),
     ] {
-        let shared = (layout.prompt, layout.prompt_content, layout.dock, layout.transcript);
-        assert_eq!(shared, (prompt, prompt_content, dock, transcript));
+        assert_eq!((layout.prompt, layout.dock, layout.transcript), (prompt, dock, transcript));
     }
 }
 

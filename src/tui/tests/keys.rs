@@ -528,7 +528,7 @@ fn a_click_moves_the_focus_between_the_composer_and_the_quit_question() {
     command(&mut app, "/quit");
     assert_eq!(app.focus, Focus::Prompt);
     draw(&mut app, 80, 24);
-    let (composer_y, prompt_y) = (app.layout.text_top(), app.layout.prompt_top() + 1);
+    let (composer_y, prompt_y) = (app.layout.text_top(), app.layout.prompt_top());
     click(&mut app, 10, composer_y);
     assert_eq!(app.focus, Focus::Composer);
     click(&mut app, 10, prompt_y);
@@ -698,8 +698,8 @@ fn a_message_number_list_names_the_first_number_typed_that_is_missing() {
 fn the_quit_command_asks_with_nothing_running_and_y_quits() {
     let (mut app, _events) = start();
     command(&mut app, "/quit");
-    let asked = row(&draw(&mut app, 80, 24), app.layout.prompt_top() + 1);
-    assert_eq!((asked.as_str(), app.quit), (IDLE_QUIT_QUESTION, false));
+    let asked = row(&draw(&mut app, 80, 24), app.layout.prompt_top());
+    assert_eq!((asked, app.quit), (format!("   {IDLE_QUIT_QUESTION}"), false));
     press(&mut app, &[KeyCode::Char('y')]);
     assert!(app.quit);
 }
@@ -713,18 +713,17 @@ fn asked_to_quit() -> App {
 }
 
 #[test]
-fn the_quit_command_asks_on_the_prompt_rows_while_streaming() {
+fn the_quit_question_is_one_warning_row_in_the_pages_text_column_with_no_rule_or_keys() {
     let mut app = asked_to_quit();
     assert!(!app.quit && app.focus == Focus::Prompt);
-    for (width, left, columns) in [(80, 0, 80), (160, 5, 150)] {
-        let buffer = draw(&mut app, width, 24);
-        let asked = [0, 1, 2].map(|row_at| row(&buffer, app.layout.prompt_top() + row_at));
-        let (pad, rule) = (" ".repeat(left), "─".repeat(columns));
-        let keys = format!("{pad}  y: quit   n / esc: keep working");
-        assert_eq!(asked, [format!("{pad}{rule}"), format!("{pad}{QUIT_QUESTION}"), keys], "{width} columns");
+    for (width, left) in [(80, 3), (160, 5)] {
+        let (buffer, top) = (draw(&mut app, width, 24), app.layout.prompt_top());
+        let asked = (row(&buffer, top), row(&buffer, top + 1), fg_at(&buffer, left, top));
+        let question = format!("{}{QUIT_QUESTION}", " ".repeat(left.into()));
+        assert_eq!(asked, (question, String::new(), P.warning), "{width} columns");
     }
-    draw(&mut app, 45, 24);
-    assert_eq!(app.prompt_lines(), ["A generation is running. Quit anyway?", "[y/N]"], "at the page's text edge");
+    let cut = row(&draw(&mut app, 45, 24), app.layout.prompt_top());
+    assert_eq!(cut, format!("   {}…", &QUIT_QUESTION[..38]), "at the page's text edge");
 }
 
 #[test]
@@ -756,7 +755,7 @@ fn an_open_message_edit_asks_before_a_quit_and_y_quits() {
     mark(&mut app, 0);
     press(&mut app, &[KeyCode::Char('e')]);
     command(&mut app, "/quit");
-    let question = |app: &mut App| row(&draw(app, 80, 24), app.layout.prompt_top() + 1);
+    let question = |app: &mut App| row(&draw(app, 80, 24), app.layout.prompt_top()).trim_start().to_owned();
     assert_eq!(question(&mut app), EDIT_QUIT_QUESTION);
     set_live(&mut app, Generate::Send(String::new()));
     assert_eq!(question(&mut app), BOTH_QUIT_QUESTION);

@@ -11,7 +11,7 @@ use super::app::{App, Focus, Report, Selection};
 use super::commands::{COMMANDS, argument_hint};
 use super::completion::LIMIT;
 use super::format::{cut, truncate, width, wrap_words};
-use super::scroll::{LIST_CHROME, PAD, cover, draw_list, draw_rows, follow_row};
+use super::scroll::{LIST_CHROME, PAD, cover, draw_list, follow_row};
 use super::status;
 use super::theme::{self, P, bold, fg, highlight};
 
@@ -19,7 +19,6 @@ pub const MIN_WIDTH: u16 = 24;
 pub const MIN_HEIGHT: u16 = 12;
 
 const MIN_TRANSCRIPT_ROWS: i32 = 6;
-const PROMPT_CAP: f64 = 0.40;
 const MAX_BODY_ROWS: i32 = 12;
 const FIXED_ROWS: i32 = 5;
 const TRANSCRIPT_GUTTER: u16 = 3;
@@ -31,38 +30,26 @@ pub const QUIT_QUESTION: &str = "A generation is running. Quit anyway? [y/N]";
 pub const EDIT_QUIT_QUESTION: &str = "A message edit is open. Quit anyway? [y/N]";
 pub const BOTH_QUIT_QUESTION: &str = "A generation is running and a message edit is open. Quit anyway? [y/N]";
 pub const IDLE_QUIT_QUESTION: &str = "Quit? [y/N]";
-const QUIT_KEYS: &str = "  y: quit   n / esc: keep working";
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Layout {
     pub transcript: u16,
     pub prompt: u16,
-    pub prompt_content: u16,
     pub refusal: u16,
     pub body: u16,
     pub dock: u16,
 }
 
 impl Layout {
-    pub fn new(height: u16, prompt: Option<(u16, usize)>, refused: bool, text: usize, rows: usize) -> Layout {
+    pub fn new(height: u16, asked: bool, refused: bool, text: usize, rows: usize) -> Layout {
         let height = i32::from(height);
-        let refusal = i32::from(refused);
-        let mut avail = height - refusal - FIXED_ROWS;
-        let mut layout = Layout { refusal: refusal as u16, ..Layout::default() };
-        if let Some((chrome, content)) = prompt {
-            let chrome = i32::from(chrome);
-            let cap = ((f64::from(height) * PROMPT_CAP) as i32).min(avail - MIN_TRANSCRIPT_ROWS - 1);
-            let rows = (chrome + content as i32).clamp(chrome, chrome.max(cap));
-            layout.prompt = rows as u16;
-            layout.prompt_content = (rows - chrome) as u16;
-        }
-        avail -= i32::from(layout.prompt);
+        let (prompt, refusal) = (u16::from(asked), u16::from(refused));
+        let avail = height - i32::from(prompt + refusal) - FIXED_ROWS;
         let cap = (height / 4).min(MAX_BODY_ROWS).min(avail - MIN_TRANSCRIPT_ROWS);
         let body = (text as i32).clamp(1, cap.max(1));
-        layout.body = body as u16;
-        layout.transcript = (avail - body).max(0) as u16;
-        layout.dock = rows.min(LIMIT).min(usize::from(layout.transcript + layout.refusal + 1)) as u16;
-        layout
+        let transcript = (avail - body).max(0) as u16;
+        let dock = rows.min(LIMIT).min(usize::from(transcript + refusal + 1)) as u16;
+        Layout { transcript, prompt, refusal, body: body as u16, dock }
     }
 
     pub fn visible(&self) -> u16 {
@@ -167,28 +154,13 @@ impl App {
         Rect::new(x, 0, self.transcript_width() as u16 + 2 * TRANSCRIPT_GUTTER, self.size.1)
     }
 
-    fn strip(&self) -> (u16, u16) {
-        self.reading().map_or((0, self.size.0), |x| (x, PAGE as u16))
-    }
-
-    pub fn prompt_lines(&self) -> Vec<String> {
-        if !self.quit_prompt {
-            return Vec::new();
-        }
-        let question = match (self.streaming(), self.editing()) {
+    fn quit_question(&self) -> &'static str {
+        match (self.streaming(), self.editing()) {
             (true, true) => BOTH_QUIT_QUESTION,
             (false, true) => EDIT_QUIT_QUESTION,
             (true, false) => QUIT_QUESTION,
             (false, false) => IDLE_QUIT_QUESTION,
-        };
-        wrap_words(question, usize::from(self.center().right() - TRANSCRIPT_GUTTER - self.strip().0))
-    }
-
-    fn prompt_footer(&self) -> Vec<Line<'static>> {
-        if !self.quit_prompt {
-            return Vec::new();
         }
-        vec![Line::raw(QUIT_KEYS)]
     }
 
     fn reported(&self) -> Option<(String, Color)> {
@@ -221,12 +193,8 @@ impl App {
     }
 
     fn layout_with(&self, dock: usize) -> Layout {
-        let prompt = self.quit_prompt.then(|| {
-            let chrome = 1 + self.prompt_footer().len() as u16;
-            (chrome, self.prompt_lines().len())
-        });
         let (refused, composer) = (self.aside().is_some(), self.composer.editor.rows(self.transcript_width()));
-        Layout::new(self.size.1, prompt, refused, composer, dock)
+        Layout::new(self.size.1, self.quit_prompt, refused, composer, dock)
     }
 
     pub fn lay_out(&mut self) {
@@ -394,19 +362,10 @@ impl App {
         }
     }
 
-    fn render_prompt(&mut self, buffer: &mut Buffer) {
-        if !self.quit_prompt {
-            return;
-        }
-        let ((left, columns), top) = (self.strip(), self.layout.prompt_top());
-        let window = Rect::new(left, top + 1, columns, self.layout.prompt_content);
-        buffer.set_line(left, top, &Line::styled("─".repeat(columns.into()), fg(P.border)), columns);
-        let prompt = self.prompt_lines();
-        let lines: Vec<Line> = prompt.iter().map(|line| Line::raw(line.as_str())).collect();
-        self.prompt_offset = draw_rows(buffer, window, lines.len(), self.prompt_offset, |row| lines[row].clone());
-        let footer = top + 1 + self.layout.prompt_content;
-        for (i, line) in self.prompt_footer().iter().enumerate() {
-            buffer.set_line(left, footer + i as u16, line, columns);
+    fn render_prompt(&self, buffer: &mut Buffer) {
+        if self.quit_prompt {
+            let line = Line::styled(truncate(self.quit_question(), self.transcript_width()), fg(P.warning));
+            buffer.set_line(self.transcript_left(), self.layout.prompt_top(), &line, self.transcript_width() as u16);
         }
     }
 

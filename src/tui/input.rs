@@ -20,7 +20,7 @@ use super::editor::{EditKind, Editing, copying, line_breaks};
 use super::field::Target;
 use super::format::{self, clusters};
 use super::markdown::Fenced;
-use super::scroll::{WHEEL_STEP, moved};
+use super::scroll::WHEEL_STEP;
 use super::session::Session;
 use super::surface::Surface;
 
@@ -529,12 +529,6 @@ impl App {
         }
     }
 
-    pub fn scroll_prompt(&mut self, rows: isize) {
-        let visible = usize::from(self.layout.prompt_content);
-        let total = self.prompt_lines().len();
-        self.prompt_offset = moved(self.prompt_offset, rows, visible, total);
-    }
-
     fn composer_key(&mut self, key: KeyEvent) {
         if plain(&key, KeyCode::Enter) {
             return self.submit();
@@ -619,7 +613,6 @@ impl App {
 
     fn quit(&mut self) {
         self.quit_prompt = true;
-        self.prompt_offset = 0;
         self.set_focus(Focus::Prompt);
     }
 
@@ -697,9 +690,6 @@ impl App {
             && (layout.dock_top()..=layout.composer_top()).contains(&y)
         {
             return dock.scroll(rows, usize::from(layout.dock));
-        }
-        if self.quit_prompt && (layout.prompt_top()..layout.refusal_top()).contains(&y) {
-            return self.scroll_prompt(rows);
         }
         if (layout.text_top() - 1..layout.status_top()).contains(&y) {
             let (width, visible) = (self.transcript_width(), usize::from(layout.body));
