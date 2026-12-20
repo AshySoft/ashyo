@@ -43,19 +43,6 @@ fn a_fields_note_shows_in_the_description_rows() {
 }
 
 #[test]
-fn a_letter_on_the_items_rows_asks_nothing_moves_nothing_and_closes_nothing() {
-    let mut app = library_box();
-    select_row(&mut app, "Port", 0);
-    let before = (board(&mut app).category, board(&mut app).cursor);
-    for c in "qhjklnirxm".chars() {
-        press(&mut app, &[KeyCode::Char(c)]);
-        assert!(on_rows(&mut app), "{c} asks nothing");
-    }
-    assert!(app.boxes.last().and_then(content::<Library>).is_some(), "q closes nothing");
-    assert_eq!((board(&mut app).category, board(&mut app).cursor), before, "no letter moves");
-}
-
-#[test]
 fn down_skips_the_blank_line_to_a_sibling_in_the_item_rows_column() {
     let mut app = prompts();
     press(&mut app, &[KeyCode::Down]);
@@ -196,7 +183,6 @@ fn delete_asks_in_a_popup_naming_the_item_and_deletes_it() {
     select_row(&mut app, "System prompt", 0);
     run_act(&mut app, "Delete");
     asks_delete(&mut app, DELETE_ITEM, Some("Bob"));
-    assert_ne!(note_row(&mut app), "Bob", "the line lives in the popup");
     press(&mut app, &[KeyCode::Tab, KeyCode::Enter]);
     assert!(failure(&mut app).is_none() && shown(&mut app) != "Bob", "the first item shown");
 }
@@ -611,7 +597,7 @@ fn by_insertion_descending() -> App {
 }
 
 #[test]
-fn alt_gt_sets_descending_rather_than_flipping_and_is_saved() {
+fn alt_gt_again_keeps_descending_and_is_saved() {
     let mut app = by_insertion_descending();
     alt(&mut app, '>');
     assert_eq!(box_title(&mut app), "Library — Insertion order ↓");

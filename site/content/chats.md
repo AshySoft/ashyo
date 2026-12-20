@@ -13,7 +13,7 @@ The picker is the list of your chats. It opens on its own when Ashyo starts, sin
 
 Chats that are already open come first, then a rule, then every other chat on your disk. The cursor skips the rule. Opening the picker rescans the chats folder, so a file you copied in while Ashyo was running shows up.
 
-- **Every chat is listed.** The picker has no search, so typing letters changes nothing. With no chats at all, the list reads "(no chats)".
+- **Every chat is listed.** With no chats at all, the list reads "(no chats)".
 - <kbd>Enter</kbd> **opens** the highlighted chat.
 - <kbd>Esc</kbd> **closes** the picker.
 - <kbd>Alt+N</kbd> **starts a new chat**, as `/new` does, and closes the picker.

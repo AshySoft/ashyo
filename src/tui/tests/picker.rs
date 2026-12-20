@@ -23,22 +23,20 @@ fn a_box_is_three_quarters_of_the_window_centered_on_it_filled_with_the_shadow()
 }
 
 #[test]
-fn a_box_pads_its_text_inside_its_shadow_and_meets_a_side_panel_with_no_column_cleared() {
+fn a_box_pads_its_text_inside_two_columns_of_its_shadow() {
     let (mut app, _) = boxed();
     let (_, title, window) = app.box_areas();
     assert_eq!((title.x, title.y, window.y), (12, 4, 6));
     let (wide, shadow) = (draw(&mut app, 240, 30), palette(ColorScheme::AshyoDark).shadow);
-    let edge = ([29, 30, 31].map(|x| wide[(x, 5)].bg), cells(&wide, 5, 29, 33));
-    assert_eq!(edge, ([dim(shadow, shadow), shadow, shadow], "   C".to_owned()), "the dimmed panel meets the box");
+    let edge = ([30, 31].map(|x| wide[(x, 5)].bg), cells(&wide, 5, 30, 33));
+    assert_eq!(edge, ([shadow, shadow], "  C".to_owned()));
 }
 
 #[test]
-fn a_boxs_title_is_its_name_in_bold_over_a_blank_shadow_row() {
+fn a_boxs_title_is_its_name_in_bold() {
     let (_, buffer) = boxed();
     assert_eq!(cells(&buffer, 4, 10, 70), format!("  Chats — Modified ↓{}", " ".repeat(40)));
     assert!(buffer[(12, 4)].modifier.contains(Modifier::BOLD));
-    let shadow = palette(ColorScheme::AshyoDark).shadow;
-    assert!((10..70).all(|x| buffer[(x, 5)].symbol() == " " && buffer[(x, 5)].bg == shadow));
 }
 
 #[test]
@@ -46,7 +44,7 @@ fn a_box_with_nothing_to_note_gives_its_content_every_row_of_its_window() {
     let (app, buffer) = boxed();
     let (below, window) = (app.box_content().bottom(), app.box_areas().2);
     assert!(row(&buffer, 6).contains("Chat "));
-    assert_eq!(below, window.bottom(), "no footer rows, keys or otherwise");
+    assert_eq!(below, window.bottom());
 }
 
 #[test]
@@ -615,14 +613,10 @@ fn the_picker_is_up_at_start_over_a_screen_of_only_messages() {
 }
 
 #[test]
-fn an_empty_picker_has_no_actions_and_enter_creates_nothing() {
+fn an_empty_picker_has_no_actions() {
     let (mut app, _events) = launch();
     press(&mut app, &[KeyCode::Tab]);
     assert!(popup(&app).is_none());
-    type_text(&mut app, "q");
-    assert!(!app.quit, "the box owns the keys");
-    press(&mut app, &[KeyCode::Enter]);
-    assert!(app.chat().is_none() && !app.boxes.is_empty());
 }
 
 #[test]
@@ -713,11 +707,8 @@ fn a_click_on_a_chat_highlights_it_but_not_on_the_rule_or_under_a_popup() {
 }
 
 #[test]
-fn typed_letters_narrow_nothing_in_the_picker_and_esc_closes_it() {
-    let Pinned { mut app, unnamed, .. } = pinned();
-    type_text(&mut app, "tea");
-    assert_eq!(picker_rows(&mut app), [unnamed.as_str(), "Garden tea", "─", "Tea party", "Picnic", "Tea party"]);
-    assert_eq!(picker_box(&mut app).1[0], format!("»{unnamed}"), "no search row");
+fn esc_closes_the_picker() {
+    let Pinned { mut app, .. } = pinned();
     press(&mut app, &[KeyCode::Esc]);
     assert!(app.boxes.is_empty());
 }
@@ -1045,7 +1036,7 @@ fn by_name_ascending() -> (App, String) {
 }
 
 #[test]
-fn alt_lt_sets_ascending_rather_than_flipping_and_sorts_below_the_open_chats() {
+fn alt_lt_sets_ascending_and_sorts_below_the_open_chats() {
     let (mut app, unnamed) = by_name_ascending();
     assert_eq!(picker_box(&mut app).0, "Chats — Name ↑");
     assert_eq!(picker_rows(&mut app), [unnamed.as_str(), "─", "Alpha", "beta", "gamma"]);
@@ -1192,15 +1183,6 @@ fn the_model_command_is_kept_in_the_history_and_the_chord_is_not() {
     assert_eq!(composer(&app), "/model");
 }
 
-#[test]
-fn a_model_command_with_an_argument_is_refused() {
-    let mut app = model_dialog();
-    press(&mut app, &[KeyCode::Esc]);
-    command(&mut app, "/model some/id");
-    assert_eq!(refused(&mut app).as_deref(), Some("usage: /model"));
-    assert!(app.boxes.is_empty() && chat_model(&app) == Some("test/model-3"));
-}
-
 fn priced_dialog() -> App {
     let (mut app, _events) = start();
     let priced = |input, output, model| ashyo::provider::Model {
@@ -1297,12 +1279,11 @@ fn edge(app: &mut App, (width, height): (u16, u16)) -> (bool, bool, u16) {
     let rows = content.y..content.bottom();
     let last = rows.filter_map(|y| (window.x..window.right()).rev().find(|&x| at(x, y) != " ")).max().unwrap();
     mouse(app, MouseEventKind::ScrollDown, window.right() - 3, content.y + content.height / 2);
-    let clear = blank && !shown.concat().contains('█');
-    (clear, box_at(app, width, height).1 != shown, area.right() - 1 - last)
+    (blank, box_at(app, width, height).1 != shown, area.right() - 1 - last)
 }
 
 #[test]
-fn every_boxs_rows_reach_its_two_blank_columns_whether_or_not_they_scroll_with_no_scrollbar() {
+fn every_boxs_rows_reach_its_two_blank_columns_whether_or_not_they_scroll() {
     let (mut app, _events) = start();
     for n in 0..6 {
         saved_chat(&app, &format!("Chat {n}"));

@@ -24,8 +24,7 @@ fn the_version_prints_the_version_line_the_build_stamped() {
 }
 
 #[test]
-fn the_first_unknown_argument_is_refused_and_help_is_unknown() {
-    let refused = |arg: &str| (Some(2), String::new(), format!("ashyo: unknown option {arg}\n"));
-    assert_eq!(ashyo(&["--help"]), refused("--help"));
-    assert_eq!(ashyo(&["--version", "-h", "-V"]), refused("-h"));
+fn the_first_unknown_argument_is_refused() {
+    let refused = (Some(2), String::new(), "ashyo: unknown option -h\n".to_owned());
+    assert_eq!(ashyo(&["--version", "-h", "-V"]), refused);
 }

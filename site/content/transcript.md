@@ -13,7 +13,7 @@ The transcript stays pinned to the bottom while new text arrives, so a streaming
 
 - The **mouse wheel** scrolls three rows per notch with the pointer over the transcript.
 - <kbd>PageUp</kbd> and <kbd>PageDown</kbd> scroll by a screen, from the transcript, the composer or a message you are editing. With a range selected they extend it by a screen instead.
-- <kbd>Ctrl+Home</kbd> and <kbd>Ctrl+End</kbd>, with the composer focused, jump to the top and the bottom. With the transcript focused they do nothing.
+- <kbd>Ctrl+Home</kbd> and <kbd>Ctrl+End</kbd>, with the composer focused, jump to the top and the bottom.
 - <kbd>Home</kbd> and <kbd>End</kbd>, with the transcript focused, scroll to either end as well.
 
 The view follows what you are working on: a mark moved off screen is placed a quarter of the way down, a message taller than the screen shows from its top, and an edit cursor, a moved message or the message a delete question is open for are kept in view.

@@ -537,7 +537,7 @@ fn the_groups_a_member_won_read_back_from_its_record() {
 }
 
 #[test]
-fn a_member_one_group_dropped_no_longer_competes_for_its_others() {
+fn a_member_one_group_dropped_stays_out_of_its_others() {
     let (config, chat) = tavern();
     let inn = rolled(&chat, &config, None, picked(&[("Tavern", 1, 0)]));
     assert_eq!(lore(&inn)[..2], [activated("Inn.", WON), activated("Bard.", "Matched “tavern”")]);
@@ -876,7 +876,7 @@ fn a_period_ends_at_its_count_unless_the_chat_has_not_reached_its_start_or_its_e
     let snapshot = rolled(&chat, &config, None, running(sticky, cooldown.clone()));
     assert!(lore(&snapshot).is_empty(), "{:?}", lore(&snapshot));
     let kept = TimedEffects { sticky: vec![elsewhere(0, 4)], cooldown };
-    let why = "a period set at this count or later goes unless protected, one whose entry is no longer sticky goes, \
+    let why = "a period set at this count or later goes unless protected, one whose entry is not sticky goes, \
                and one whose entry is not scanned lasts until its end";
     assert_eq!(snapshot.lore.timed, kept, "{why}");
 }

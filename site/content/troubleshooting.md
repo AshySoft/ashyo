@@ -14,7 +14,7 @@ A problem before the screen opens prints one line to the terminal starting with 
 | Message | Meaning | What to do |
 |---|---|---|
 | "Another copy of Ashyo is already running." | Only one Ashyo may use the config and data folders at a time. | Switch to the copy that is open, or quit it. A copy that crashed releases the lock as soon as its process is gone. |
-| "ashyo: unknown option …" | The only option is `--version`; anything else is refused, `--help` included. Exits with status 2. | Start Ashyo with no arguments. |
+| "ashyo: unknown option …" | The only option is `--version`; anything else is refused. Exits with status 2. | Start Ashyo with no arguments. |
 | "neither XDG_CONFIG_HOME nor HOME is set" or "neither XDG_DATA_HOME nor HOME is set" | Ashyo cannot work out where your files live. | Make sure `HOME` is set in the environment you launch from. A relative XDG path is ignored. |
 | "config file …: …", "config file is not valid JSON: …", "invalid value for config field at …", "missing required config key at …", "duplicate config name … at …", "duplicate lore entry uid … at …", "unknown config key at …" | The settings file could not be read. Each message names the JSON path of the problem. | Fix the file by hand at the path named, or move it aside to start from defaults. Ashyo never repairs or rewrites a file it cannot read. See [the config file](@/files.md#config-file). |
 | "…/auth.json: the credentials file must be a regular file, not a symlink" or "…: permissions NNNN expose credentials; require 0600" | Ashyo refuses credentials other people on the machine could read. | Run `chmod 600` on the file, or replace a symlink with the real file. See [auth.json](@/files.md#auth). |

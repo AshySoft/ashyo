@@ -24,7 +24,7 @@ You never tell the Library what kind of item you are importing; the file says so
 
 **Import** reads these files back on any Library tab. The item lands on its own tab, which is shown with the new item selected. An import needs a non-blank name and refuses an unknown kind or version. A connection preset needs its name, provider and protocol, may hold only its provider's fields, and never carries an account; you pick one after importing. A lore book's entries keep their ids, and an entry without one gets the next id past the book's highest.
 
-There is one file kind per Library tab: connection preset, Chat Completions sampler preset, Text Completions sampler preset, system prompt, context template, instruct template and lore book. A persona or character file exported by an older Ashyo is refused as an unknown kind.
+There is one file kind per Library tab: connection preset, Chat Completions sampler preset, Text Completions sampler preset, system prompt, context template, instruct template and lore book.
 
 ## Exporting a chat {#export-transcripts}
 

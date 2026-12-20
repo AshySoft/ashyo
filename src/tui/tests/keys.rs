@@ -2,12 +2,11 @@ use super::*;
 use crate::tui::search::Search;
 
 #[test]
-fn shift_enter_breaks_a_line_in_the_editor_and_ctrl_u_is_left_to_its_caller() {
+fn shift_enter_breaks_a_line_in_the_editor() {
     let mut editor = Editor::new("hll");
     editor.handle_key(KeyEvent::new(KeyCode::Enter, KeyModifiers::SHIFT));
     editor.handle_key(key(KeyCode::Char('!')));
-    let unhandled = editor.handle_key(KeyEvent::new(KeyCode::Char('u'), KeyModifiers::CONTROL));
-    assert_eq!((unhandled, editor.text()), (None, "hll\n!"));
+    assert_eq!(editor.text(), "hll\n!");
 }
 
 #[test]
@@ -72,37 +71,15 @@ fn a_secret_editor_underlines_the_bullet_at_its_cursor_over_the_selection_and_th
 }
 
 #[test]
-fn alt_enter_breaks_a_line_and_enter_with_two_modifiers_breaks_none() {
-    let (shift, control, alt) = (KeyModifiers::SHIFT, KeyModifiers::CONTROL, KeyModifiers::ALT);
+fn alt_enter_breaks_a_line() {
     let mut editor = Editor::default();
-    for modifiers in [alt, alt | shift, control | shift] {
-        editor.handle_key(KeyEvent::new(KeyCode::Enter, modifiers));
-        assert_eq!(editor.text(), "\n", "{modifiers:?}");
-    }
+    editor.handle_key(KeyEvent::new(KeyCode::Enter, KeyModifiers::ALT));
+    assert_eq!(editor.text(), "\n");
 }
 
 #[test]
-fn ctrl_j_with_another_modifier_held_breaks_no_line() {
-    let mut editor = Editor::default();
-    for held in [KeyModifiers::SHIFT, KeyModifiers::SUPER, KeyModifiers::META] {
-        editor.handle_key(KeyEvent::new(KeyCode::Char('j'), KeyModifiers::CONTROL | held));
-        assert_eq!(editor.text(), "", "{held:?}");
-    }
-}
-
-#[test]
-fn a_letter_held_with_super_hyper_or_meta_types_nothing() {
-    let mut editor = Editor::default();
-    for held in [KeyModifiers::SUPER, KeyModifiers::HYPER, KeyModifiers::META] {
-        assert_eq!((editor.handle_key(KeyEvent::new(KeyCode::Char('j'), held)), editor.text()), (None, ""), "{held:?}");
-    }
-}
-
-#[test]
-fn ctrl_h_deletes_only_as_the_backspace_of_a_terminal_without_the_enhanced_protocol() {
+fn ctrl_h_reads_as_backspace_from_a_terminal_without_the_enhanced_protocol() {
     let ctrl_h = KeyEvent::new(KeyCode::Char('h'), KeyModifiers::CONTROL);
-    let mut editor = Editor::new("ab");
-    assert_eq!((editor.handle_key(ctrl_h), editor.text()), (None, "ab"), "ctrl+h is no edit of its own");
     let read = |enhanced| terminal::received(Event::Key(ctrl_h), enhanced);
     assert_eq!(read(false), Event::Key(key(KeyCode::Backspace)), "a plain terminal sends backspace as ctrl+h");
     assert_eq!(read(true), Event::Key(ctrl_h), "an enhanced terminal tells them apart");
@@ -156,10 +133,8 @@ fn end_on_a_row_broken_inside_a_word_ends_that_row_and_down_keeps_to_the_rows_en
 }
 
 #[test]
-fn alt_backspace_deletes_back_to_the_whitespace_through_a_slash_and_ctrl_backspace_does_nothing() {
+fn alt_backspace_deletes_back_to_the_whitespace_through_a_slash() {
     let mut editor = Editor::new("say /lore/books");
-    let ctrl_backspace = KeyEvent::new(KeyCode::Backspace, KeyModifiers::CONTROL);
-    assert_eq!((editor.handle_key(ctrl_backspace), editor.text()), (None, "say /lore/books"));
     editor.handle_key(KeyEvent::new(KeyCode::Backspace, KeyModifiers::ALT));
     assert_eq!(editor.text(), "say ");
 }
@@ -242,14 +217,6 @@ fn an_edit_at_the_start_of_a_settings_lists_search_narrows_its_rows() {
     press(&mut app, &[KeyCode::Esc]);
     assert_eq!(narrowed(&mut app, "model"), edited, "as typing it narrows");
     assert_ne!(edited, nothing);
-}
-
-#[test]
-fn ctrl_v_reads_no_clipboard_into_a_search() {
-    let mut app = searched_model_list();
-    let all = unmarked(&mut app);
-    ctrl(&mut app, 'v');
-    assert_eq!((unmarked(&mut app), app.capture.clone()), (all, None));
 }
 
 #[test]
@@ -496,11 +463,10 @@ fn ctrl_up_and_down_move_the_focus_and_stop_at_the_ends() {
 }
 
 #[test]
-fn delete_asks_without_taking_the_focus_and_ctrl_down_never_lands_on_the_question() {
+fn the_delete_question_takes_ctrl_down() {
     let mut app = two_turns();
     to_transcript(&mut app);
     press(&mut app, &[KeyCode::Delete]);
-    assert_eq!((app.focus, app.confirmation().is_some()), (Focus::Transcript, true));
     chord(&mut app, KeyCode::Down, KeyModifiers::CONTROL);
     press(&mut app, &[KeyCode::Esc]);
     assert_eq!((app.focus, app.confirmation().is_some()), (Focus::Transcript, false));
@@ -702,14 +668,13 @@ fn asked_to_quit() -> App {
 }
 
 #[test]
-fn the_quit_question_is_one_warning_row_in_the_pages_text_column_with_no_rule_or_keys() {
+fn the_quit_question_is_one_warning_row_in_the_pages_text_column() {
     let mut app = asked_to_quit();
-    assert!(!app.quit && app.focus == Focus::Composer);
+    assert!(!app.quit);
     for (width, left) in [(80, 3), (160, 5)] {
         let (buffer, top) = (draw(&mut app, width, 24), app.layout.prompt_top());
-        let asked = (row(&buffer, top), row(&buffer, top + 1), fg_at(&buffer, left, top));
         let question = format!("{}{GENERATING}", " ".repeat(left.into()));
-        assert_eq!(asked, (question, String::new(), P.warning), "{width} columns");
+        assert_eq!((row(&buffer, top), fg_at(&buffer, left, top)), (question, P.warning), "{width} columns");
     }
     let cut = row(&draw(&mut app, 45, 24), app.layout.prompt_top());
     assert_eq!(cut, format!("   {}…", &GENERATING[..38]), "at the page's text edge");

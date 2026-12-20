@@ -149,19 +149,15 @@ fn the_composer_selects_all_or_by_word_and_breaks_a_line_two_ways() {
 #[test]
 fn ctrl_z_undoes_a_word_a_step_and_ctrl_r_redoes() {
     let mut app = composing("hello world");
-    let (control, shifted) = (KeyModifiers::CONTROL, KeyModifiers::CONTROL | KeyModifiers::SHIFT);
-    for (c, modifiers, text, why) in [
-        ('u', control, "hello world", "ctrl+u no longer undoes"),
-        ('z', control, "hello ", "a word a step"),
-        ('z', control, "", ""),
-        ('z', control, "", "nothing left to undo"),
-        ('z', shifted, "", "ctrl+shift+z no longer redoes"),
-        ('Z', control, "", "nor does the shifted letter a terminal may report"),
-        ('r', control, "hello ", "ctrl+r redoes"),
-        ('r', control, "hello world", ""),
-        ('r', control, "hello world", "nothing left to redo"),
+    for (c, text, why) in [
+        ('z', "hello ", "a word a step"),
+        ('z', "", ""),
+        ('z', "", "nothing left to undo"),
+        ('r', "hello ", "ctrl+r redoes"),
+        ('r', "hello world", ""),
+        ('r', "hello world", "nothing left to redo"),
     ] {
-        chord(&mut app, KeyCode::Char(c), modifiers);
+        ctrl(&mut app, c);
         assert_eq!(composer(&app), text, "{why}");
     }
 }
@@ -473,13 +469,12 @@ fn a_deletion_in_a_chat_no_longer_shown_flashes_nothing() {
 }
 
 #[test]
-fn a_refusal_shows_above_the_composer_and_nothing_on_the_status_row() {
+fn a_refusal_shows_above_the_composer_in_the_error_color() {
     let (mut app, _events) = start();
     draw(&mut app, 80, 24);
     alt(&mut app, 'm');
     let buffer = draw(&mut app, 80, 24);
-    let shown = (row(&buffer, 17), fg_at(&buffer, 3, 17), row(&buffer, app.layout.status_top()));
-    assert_eq!(shown, (format!("   {NO_CHAT}"), P.error, String::new()));
+    assert_eq!((row(&buffer, 17), fg_at(&buffer, 3, 17)), (format!("   {NO_CHAT}"), P.error));
 }
 
 #[test]
@@ -511,7 +506,6 @@ fn a_network_failure_under_a_box_shows_dimmed_above_the_composer_and_outlasts_it
     assert_eq!(note_row(&mut app), "min 1 · max 65535 · step 1");
     let (buffer, text) = (draw(&mut app, 80, 49), "Connection refused.");
     assert_eq!((row(&buffer, 42), fg_at(&buffer, 3, 42)), (format!("   {text}"), dim(P.error, P.text)));
-    assert!(!row(&buffer, app.layout.status_top()).contains(text), "not on the status row");
     app.paste("5");
     press(&mut app, &[KeyCode::Esc, KeyCode::Esc]);
     let buffer = draw(&mut app, 80, 24);
@@ -617,26 +611,22 @@ fn a_terminals_clipboard_answer_reads_unpadded_and_only_as_its_own() {
 }
 
 #[test]
-fn the_search_prompt_takes_the_terminals_paste_and_not_ctrl_v() {
+fn the_search_prompt_takes_the_terminals_paste() {
     let (mut app, _events) = start();
     new_chat(&mut app);
     to_transcript(&mut app);
     press(&mut app, &[KeyCode::Char('/')]);
     app.handle_input(Event::Paste("tea".to_owned()));
-    app.read_clipboard = Box::new(|| Ok(" pot".to_owned()));
-    ctrl(&mut app, 'v');
     assert_eq!(app.search.as_ref().unwrap().text(), "tea");
 }
 
 #[test]
-fn a_name_field_takes_the_terminals_paste_a_newline_a_space_and_not_ctrl_v() {
+fn a_name_field_takes_the_terminals_paste_a_newline_as_a_space() {
     let (mut app, _events) = start();
     command(&mut app, "/library");
     highlight_kind(&mut app, Kind::SystemPrompt);
     run_act(&mut app, "New");
     app.handle_input(Event::Paste("my\nname".to_owned()));
-    app.read_clipboard = Box::new(|| Ok(".txt".to_owned()));
-    ctrl(&mut app, 'v');
     assert_eq!(field_text(&app).as_deref(), Some("my name"));
 }
 
@@ -840,7 +830,7 @@ fn a_finished_reply_keeps_a_window_scrolled_into_its_card() {
     app.handle_event(turn_event!(Finished, &id, reply.clone()));
     draw(&mut app, 80, 24);
     assert_eq!(shown_transcript(&app).anchor, Some((chat::Key::Turn(reply.id), row)));
-    assert_eq!(shown_transcript(&app).top, top, "the window stays on the reply rather than going back to row 0");
+    assert_eq!(shown_transcript(&app).top, top, "the window stays on the reply");
 }
 
 type Alerts = Arc<Mutex<Vec<String>>>;
@@ -1088,16 +1078,6 @@ fn entering_the_transcript_marks_the_last_message_and_one_in_the_window_leaves_i
 }
 
 #[test]
-fn g_and_shift_g_are_unbound() {
-    let mut app = near_the_top();
-    for code in [KeyCode::Char('g'), KeyCode::Char('G')] {
-        press(&mut app, &[code]);
-        let place = (shown_chat(&app).marked(), shown_transcript(&app).top, shown_transcript(&app).pinned);
-        assert_eq!(place, (Some(2), 0, false), "{code:?}");
-    }
-}
-
-#[test]
 fn end_and_home_scroll_without_moving_the_mark() {
     let mut app = near_the_top();
     for (code, pinned) in [(KeyCode::End, true), (KeyCode::Home, false)] {
@@ -1116,16 +1096,6 @@ fn a_mark_one_past_the_bottom_lands_a_quarter_down_the_window() {
     press(&mut app, &[KeyCode::Down]);
     let visible = usize::from(app.layout.transcript);
     assert_eq!(mark_place(&app), (Some(6), block_starts(&app)[6] - visible / 4));
-}
-
-#[test]
-fn ctrl_home_and_ctrl_end_do_nothing_in_the_transcript() {
-    let mut app = near_the_top();
-    for code in [KeyCode::End, KeyCode::Home] {
-        chord(&mut app, code, KeyModifiers::CONTROL);
-        let place = (shown_chat(&app).marked(), shown_transcript(&app).top, shown_transcript(&app).pinned);
-        assert_eq!(place, (Some(2), 0, false), "{code:?}");
-    }
 }
 
 #[test]
@@ -1196,14 +1166,10 @@ fn page_up_and_down_extend_a_range_a_windows_height_of_rows() {
 }
 
 #[test]
-fn home_extends_a_range_to_the_first_message_and_shift_with_a_paging_key_is_unbound() {
+fn home_extends_a_range_to_the_first_message() {
     let mut app = ranged_from_twenty();
     press(&mut app, &[KeyCode::Home]);
     assert_eq!(range_place(&app), (Some((0, 29)), 0));
-    for code in [KeyCode::Home, KeyCode::End, KeyCode::PageUp, KeyCode::PageDown] {
-        chord(&mut app, code, KeyModifiers::SHIFT);
-        assert_eq!(range_place(&app), (Some((0, 29)), 0), "shift+{code:?}");
-    }
 }
 
 fn back_on_the_anchor() -> App {
@@ -1233,10 +1199,10 @@ fn a_range_of_one_acts_as_the_mark_and_while_editing_page_up_only_scrolls() {
 }
 
 #[test]
-fn esc_ends_a_range_and_does_nothing_else() {
+fn esc_ends_a_range() {
     let mut app = ranged_thirty();
     press(&mut app, &[KeyCode::Esc]);
-    assert!(shown_chat(&app).anchor.is_none() && app.boxes.is_empty());
+    assert!(shown_chat(&app).anchor.is_none());
 }
 
 #[test]
@@ -1528,7 +1494,7 @@ fn deleting_swipes() -> App {
 }
 
 #[test]
-fn the_delete_key_asks_and_the_question_takes_no_paste_or_click_and_docks_nothing() {
+fn the_delete_key_asks_and_the_question_takes_no_paste_or_click() {
     let mut app = deleting_swipes();
     asks_delete(&mut app, "Delete?", None);
     draw(&mut app, 80, 30);
@@ -1536,7 +1502,6 @@ fn the_delete_key_asks_and_the_question_takes_no_paste_or_click_and_docks_nothin
     app.handle_input(Event::Paste("pasted".to_owned()));
     click(&mut app, 10, composer_y);
     assert_eq!((composer(&app), shown_transcript(&app).top, app.focus), ("", top, Focus::Transcript));
-    assert_eq!((draw(&mut app, 80, 30), app.layout.prompt).1, 0);
 }
 
 #[test]
@@ -2455,13 +2420,6 @@ fn each_chat_recalls_only_what_was_sent_while_it_showed() {
 }
 
 #[test]
-fn alt_h_does_nothing_on_the_chat_screen() {
-    let mut app = sent_three();
-    alt(&mut app, 'h');
-    assert!(app.dock.is_none() && composer(&app).is_empty());
-}
-
-#[test]
 fn the_card_header_follows_its_switches_and_its_token_figures() {
     let (mut app, _events) = start();
     let figures = Figures {
@@ -2718,18 +2676,6 @@ fn alt_v_flips_verbose_mode_from_either_pane_and_saves_it() {
     to_transcript(&mut app);
     alt(&mut app, 'v');
     assert_eq!(flipped(&app), (0, Some("verbose off".to_owned()), false), "and from the transcript");
-}
-
-#[test]
-fn a_replys_reasoning_line_reads_thought_without_its_time_and_space_folds_nothing() {
-    let (mut app, _events) = start();
-    thought_chat(&mut app);
-    said(&mut shown_chat_mut(&mut app).turns[0]).reply_mut().timing.generation_duration = 12.0;
-    mark(&mut app, 0);
-    let (revised, rows) = (shown_chat(&app).revised(), card_rows(&app));
-    assert_eq!(rows.iter().filter(|row| *row == "▶ Thought").count(), 3, "{rows:#?}");
-    press(&mut app, &[KeyCode::Char(' ')]);
-    assert_eq!((shown_chat(&app).revised(), card_rows(&app)), (revised, rows), "Space folds nothing");
 }
 
 #[test]

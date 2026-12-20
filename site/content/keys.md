@@ -22,7 +22,7 @@ These work whether the composer or the transcript has focus, as long as no box i
 | <kbd>Alt+M</kbd> | Open the model dialog, from the composer only. |
 | <kbd>Alt+N</kbd> | Start a new chat, from the composer only. |
 | <kbd>PageUp</kbd> / <kbd>PageDown</kbd> | Scroll the transcript by a screen, or extend a transcript range by a screen. They never scroll the composer. |
-| <kbd>Ctrl+Home</kbd> / <kbd>Ctrl+End</kbd> | From the composer, jump the transcript to its top or bottom. Elsewhere they do nothing. |
+| <kbd>Ctrl+Home</kbd> / <kbd>Ctrl+End</kbd> | From the composer, jump the transcript to its top or bottom. |
 | <kbd>Ctrl+V</kbd> | Paste from the system clipboard into the composer. |
 | <kbd>y</kbd>, <kbd>n</kbd>, <kbd>Esc</kbd> | Answer the quit question: quit, or keep working. |
 
@@ -41,7 +41,7 @@ Explained in [Composer and commands](@/composer.md).
 | <kbd>Shift</kbd> + movement | Extend the selection. |
 | <kbd>Ctrl+A</kbd> | Select all. |
 | <kbd>Backspace</kbd> | Delete the previous character. |
-| <kbd>Alt+Backspace</kbd> | Delete the previous word, back to the space before it. <kbd>Ctrl+Backspace</kbd> does nothing. |
+| <kbd>Alt+Backspace</kbd> | Delete the previous word, back to the space before it. |
 | <kbd>Delete</kbd> | Delete the next character. |
 | <kbd>Ctrl+Delete</kbd>, <kbd>Alt+Delete</kbd> | Delete the next word. |
 | <kbd>Ctrl+C</kbd> | Copy the selection. |
@@ -114,7 +114,7 @@ With the transcript focused. Explained in [Marking messages](@/transcript.md#mar
 | <kbd>Enter</kbd> | Save the edit. |
 | <kbd>Esc</kbd> | Cancel the edit. |
 | <kbd>PageUp</kbd> / <kbd>PageDown</kbd> | Scroll the transcript around the edit. |
-| everything else | As in the composer, undo and the clipboard included: <kbd>Ctrl+C</kbd> and <kbd>Ctrl+X</kbd> copy and cut the selection, and a paste goes into the edit. <kbd>Tab</kbd>, <kbd>Ctrl+Home</kbd> and <kbd>Ctrl+End</kbd> do nothing. |
+| everything else | As in the composer, undo and the clipboard included: <kbd>Ctrl+C</kbd> and <kbd>Ctrl+X</kbd> copy and cut the selection, and a paste goes into the edit. |
 
 ## Search and filter fields {#search}
 
@@ -127,7 +127,7 @@ The transcript search and the filter line that appears over a list when you type
 | <kbd>Esc</kbd> | Cancel the search, or clear the filter. |
 | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>PageUp</kbd> <kbd>PageDown</kbd> | Always go to the list behind a filter, not the field. |
 
-Filter fields have no undo, so <kbd>Ctrl+Z</kbd> and <kbd>Ctrl+R</kbd> do nothing in them. <kbd>Ctrl+V</kbd> does nothing in them either; your terminal's own paste works in all of them.
+Filter fields have no undo, so <kbd>Ctrl+Z</kbd> and <kbd>Ctrl+R</kbd> do nothing in them. Your terminal's own paste works in all of them.
 
 ## Boxes in general {#boxes}
 
@@ -137,7 +137,7 @@ Explained in [Boxes](@/screen.md#boxes). Each box adds its own keys below.
 |---|---|
 | <kbd>Esc</kbd> | Step back: close an open entry, clear a filter or search, then close the box. |
 | <kbd>Tab</kbd> / <kbd>Shift+Tab</kbd> | Next or previous tab in a box with a tab strip (itemization, log viewer), wrapping and skipping unavailable tabs. |
-| <kbd>↑</kbd> <kbd>↓</kbd> <kbd>PageUp</kbd> <kbd>PageDown</kbd> <kbd>Home</kbd> <kbd>End</kbd> | Scroll a read-only pane or move in a list. Held with <kbd>Ctrl</kbd>, they do nothing. |
+| <kbd>↑</kbd> <kbd>↓</kbd> <kbd>PageUp</kbd> <kbd>PageDown</kbd> <kbd>Home</kbd> <kbd>End</kbd> | Scroll a read-only pane or move in a list. |
 | <kbd>Ctrl+A</kbd> | Select all in a read-only text pane. |
 | <kbd>Ctrl+C</kbd>, <kbd>Ctrl+Shift+C</kbd> | Copy the selection in a text pane and clear it. |
 | mouse wheel | Over the box, scrolls it. Outside it, does nothing. |

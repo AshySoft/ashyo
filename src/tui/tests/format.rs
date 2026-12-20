@@ -316,7 +316,7 @@ fn ashyo_dark_draws_headings_and_roleplay_in_doom_one_s_hues() {
     assert_eq!(
         style_of(&app, "waving"),
         Style::new().fg(palette(ColorScheme::AshyoDark).dim).add_modifier(Modifier::ITALIC),
-        "an action italic in dim, without the dim attribute"
+        "an action italic in the dim color"
     );
 }
 

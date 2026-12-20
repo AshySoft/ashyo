@@ -238,7 +238,10 @@ mod tests {
             ("{{random::{{player}}}}", "Ada"),
             ("{{random:a::a}} {{random:\\,,\\,}} {{random::b,b}}", "a , b"),
             ("{{{player}}}", "{Ada}"),
-            ("{{user::{{player}}}} {{player::x}} {{newline::many}}", "{{user::Ada}} {{player::x}} {{newline::many}}"),
+            (
+                "{{unknown::{{player}}}} {{player::x}} {{newline::many}}",
+                "{{unknown::Ada}} {{player::x}} {{newline::many}}",
+            ),
             ("{{random::{{player}}", "{{random::Ada"),
             ("}} {{ }}", "}} {{ }}"),
         ] {

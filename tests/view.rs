@@ -175,7 +175,7 @@ fn mill_book() -> (Runtime, Vec<LibraryField<ItemValue>>) {
 fn a_lore_book_lists_its_entries_by_comment_or_keys_and_the_books_one_can_go_to() {
     use EntryAction::{CopyToBook, Delete, Duplicate, Edit, MoveDown, MoveToBook, MoveUp};
     let (_, book) = mill_book();
-    assert_eq!(keys(&book), ["entries"], "the depth is the chat's");
+    assert_eq!(keys(&book), ["entries"]);
     let list = find(&book, "entries");
     assert_eq!((list.label.as_str(), list.value.display.as_str()), ("Entries", "1 of 2 enabled"));
     let rows: Vec<(Option<usize>, &str, &str, &[EntryAction])> = (list.value.entries.iter())

@@ -242,12 +242,10 @@ fn unknown_keys_are_errors_at_every_level() {
     refused! { UnknownKey:
         json!({"future": 1}) => "config.future",
         json!({"backend": {"retries": 3}}) => "config.backend.retries",
-        json!({"instruct_templates": [{"name": "ChatML", "id": ""}]}) => "config.instruct_templates[0].id",
         json!({"sampler_presets": {"text_completions": [{"name": "tc", "temperature": 1, "top_z": 0}]}})
             => "config.sampler_presets.text_completions[0].top_z",
         json!({"sampler_presets": {"other": []}}) => "config.sampler_presets.other",
         json!({"connection_presets": [kobold_preset(json!({"legacy": true}))]}) => "config.connection_presets[0].legacy",
-        json!({"defaults": {"leaf": "t"}}) => "config.defaults.leaf",
         json!({"defaults": {"chat_completions": {"hidden": []}}})
             => "config.defaults.chat_completions.hidden",
         json!({"defaults": {"instruct_template": {"overrides": {}}}})

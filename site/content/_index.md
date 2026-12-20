@@ -44,7 +44,7 @@ $ ashyo --version
 ashyo 0.1.0 (c90343a8)
 ```
 
-That is the only command line option. Anything else, `--help` included, is refused with "ashyo: unknown option". Everything happens inside the app.
+That is the only command line option. Anything else is refused with "ashyo: unknown option". Everything happens inside the app.
 
 ## First run: connect a model {#first-run}
 

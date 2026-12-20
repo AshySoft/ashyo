@@ -226,7 +226,7 @@ Long texts such as system prompts and lore content open a full-screen editor tit
 : Quit Ashyo. With unsaved changes, the [quit question](@/screen.md#notice-line) says so, and quitting drops them.
 
 <kbd>Home</kbd> / <kbd>End</kbd>
-: Start and end of the row the cursor is on, as it wraps on screen. <kbd>Ctrl+Home</kbd> and <kbd>Ctrl+End</kbd> do nothing.
+: Start and end of the row the cursor is on, as it wraps on screen.
 
 <kbd>Shift</kbd> with movement, <kbd>PageUp</kbd> / <kbd>PageDown</kbd>
 : Select, and page (with <kbd>Shift</kbd>, select by pages).

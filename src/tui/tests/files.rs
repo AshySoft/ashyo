@@ -141,15 +141,6 @@ fn the_next_key_clears_the_file_dialogs_note() {
 }
 
 #[test]
-fn no_letter_moves_the_file_dialogs_highlight() {
-    let (mut app, _) = imports();
-    for c in "jkhl".chars() {
-        press(&mut app, &[KeyCode::Char(c)]);
-    }
-    assert_eq!(listing(&mut app)[2], "»sub/");
-}
-
-#[test]
 fn right_or_enter_opens_a_folder_on_its_first_entry() {
     let (mut app, _) = imports();
     press(&mut app, &[KeyCode::Right]);

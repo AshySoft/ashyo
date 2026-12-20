@@ -97,7 +97,7 @@
 <li><strong>Status bar.</strong> The row above the window's last row, which always stays blank. It reaches exactly as far as the composer's band on each side. See <a href="https://ashysoft.github.io/ashyo/screen/#status-bar">below</a>.</li>
 </ul>
 <p>On a wide window, every row under the transcript, from the quit question down to the status bar, narrows to the centered <a href="https://ashysoft.github.io/ashyo/screen/#reading-format">reading page</a>, with side panels filling the window on either side.</p>
-<p>Nothing on the screen draws a scrollbar. The transcript, the composer, the completion dock and the lists in boxes scroll with their keys and the mouse wheel when they hold more rows than they can show. A list in a box or a popup keeps its full width whether it scrolls or not.</p>
+<p>The transcript, the composer, the completion dock and the lists in boxes scroll with their keys and the mouse wheel when they hold more rows than they can show. A list in a box or a popup keeps its full width whether it scrolls or not.</p>
 <p>Focus is either on the transcript or on the composer. Press <kbd>Ctrl+↑</kbd> or <kbd>Ctrl+↓</kbd> to move it, or click the part you want. The composer shows its cursor while it has focus, and an accent bar runs down the transcript's gutter beside the marked message while the transcript has it.</p>
 <p>Ashyo sets the window title to <code>ashyo</code>. It needs a window of at least 24 columns by 12 rows; below that it shows a centered red "Terminal too small" notice saying what it needs, and holds every key until you resize. While a chat is being saved on the way out, or opened, the empty transcript area reads "Saving <em>name</em>…" or "Opening <em>name</em>…".</p>
 <div class="callout">
@@ -137,7 +137,6 @@
 <li>Closing a box refreshes the screen behind it. Opening a box over the Settings or Library board clears whatever filter you had typed there.</li>
 <li>The boxes that belong to the shown chat close when that chat closes on its own, as a chat that fails to load does: its Settings, the model dialog, the prompt inspector and an itemization. The Library, the log viewer, the file dialog and the Settings for new chats stay open.</li>
 <li>Pasting while a box is open goes into the box's current field.</li>
-<li>Held with <kbd>Ctrl</kbd>, <kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>PageUp</kbd>, <kbd>PageDown</kbd>, <kbd>Home</kbd> and <kbd>End</kbd> do nothing in a box, so <kbd>Ctrl+Home</kbd> leaves the log viewer where it is and <kbd>Ctrl+PageDown</kbd> leaves the chat picker's list in place. Without <kbd>Ctrl</kbd> they move and scroll as usual.</li>
 </ul>
 <p>A failure or notice that comes from what you do in a box shows in the box's footer, under its notes, in red for a failure and the muted color for a notice. It wraps to at most two rows and stays until your next key, as on the <a href="https://ashysoft.github.io/ashyo/screen/#notice-line">notice line</a>. The first-run hint "Set up a connection to start chatting." shows there too, for as long as that Settings box is open.</p>
 <p>In a short window the report, or the first-run hint, gets its footer rows before the notes do, and a box too short for it gives up rows of its own content, so it shows in the footer and never on the notice line.</p>

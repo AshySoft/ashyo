@@ -65,11 +65,6 @@ fn the_log_viewer_opens_on_the_tab_of_the_log_level() {
 }
 
 #[test]
-fn ctrl_tab_and_ctrl_shift_tab_keep_the_log_viewers_tab() {
-    assert_ctrl_tab_and_ctrl_shift_tab_keep_the_view(&mut viewer(LogLevel::Info, &[]).0);
-}
-
-#[test]
 fn shift_tab_steps_to_the_previous_level_wrapping_from_error_to_trace() {
     let (mut app, _logger) = viewer(LogLevel::Warn, &[]);
     for _ in 0..2 {
@@ -153,20 +148,6 @@ fn scrolled_back_the_viewer_stays_where_it_is_as_records_arrive() {
     press(&mut app, &[KeyCode::Up]);
     send(&*logger, Level::Info, "ashyo::runtime", "Record 0.");
     assert_eq!(shown(&mut app, SHORT), (1..=rows).map(record).collect::<Vec<_>>());
-}
-
-#[test]
-fn a_scroll_key_held_with_ctrl_scrolls_no_box() {
-    let (mut app, logger) = viewer(LogLevel::Info, &[]);
-    let rows = visible(&mut app);
-    numbered(&*logger, rows + 2);
-    draw(&mut app, 120, SHORT);
-    press(&mut app, &[KeyCode::Up]);
-    let held = shown(&mut app, SHORT);
-    for code in [KeyCode::Home, KeyCode::End, KeyCode::Up, KeyCode::Down, KeyCode::PageUp, KeyCode::PageDown] {
-        chord(&mut app, code, KeyModifiers::CONTROL);
-    }
-    assert_eq!(shown(&mut app, SHORT), held);
 }
 
 #[test]

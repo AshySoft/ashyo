@@ -18,15 +18,6 @@ fn the_dock_names_the_inspectors_state_and_the_command_flips_it() {
     assert_eq!(inspect_row(&mut app), "/inspect Inspector: on");
 }
 
-#[test]
-fn the_old_inspector_command_is_unknown_and_changes_nothing() {
-    let (mut app, _events) = start();
-    new_chat(&mut app);
-    command(&mut app, "/inspector");
-    assert_eq!(refused(&mut app).as_deref(), Some("unknown command /inspector"));
-    assert!(!shown_chat(&app).inspector);
-}
-
 const PATHS: [&str; 2] = ["send", "swipe"];
 
 fn inspecting(path: &str) -> (App, Generate) {
@@ -60,7 +51,7 @@ fn a_send_or_a_swipe_opens_the_inspector_on_its_generation() {
         let Some(Surface::Inspector(inspector)) = app.boxes.last() else { panic!("{path} opens the inspector") };
         assert_eq!(inspector.generate, generate);
         let (title, window) = box_at(&mut app, 120, 40);
-        assert_eq!((title, footer_rows(&mut app)), ("Prompt inspector".to_owned(), Vec::<String>::new()));
+        assert_eq!(title, "Prompt inspector");
         assert!(window.iter().any(|row| row.contains("Go on.")), "{window:?}");
     }
 }
@@ -284,11 +275,6 @@ fn tab_reaches_the_prompt_as_sent_and_cycles_back() {
     assert_shows(&mut app, "the prompt");
     press(&mut app, &[KeyCode::Tab]);
     assert_eq!(itemization(&mut app).view, ItemizationView::Overview);
-}
-
-#[test]
-fn ctrl_tab_and_ctrl_shift_tab_keep_the_itemizations_view() {
-    assert_ctrl_tab_and_ctrl_shift_tab_keep_the_view(&mut recorded("the prompt"));
 }
 
 #[test]

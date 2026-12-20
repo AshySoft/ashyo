@@ -1157,7 +1157,7 @@ fn a_book_rename_and_delete_reach_every_chat_list_naming_it() {
     expected.lore.books = vec!["Realm".to_owned()];
     sites.assert_every_site(Kind::LoreBook, &expected);
     let normalized = runtime.open_chat(&closed).unwrap().state;
-    assert!(normalized.lore.books.is_empty(), "a chat on disk drops the books no longer in the library as it opens");
+    assert!(normalized.lore.books.is_empty(), "a chat on disk drops the books the library lacks as it opens");
 }
 
 #[test]

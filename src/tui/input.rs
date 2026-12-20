@@ -156,7 +156,6 @@ impl App {
             KeyCode::Home | KeyCode::End if chord && self.focus == Focus::Composer => {
                 return self.scroll_end(key.code == KeyCode::Home);
             }
-            KeyCode::Home | KeyCode::End if chord => return,
             _ => {}
         }
         if self.focus == Focus::Transcript && self.edit_key(&key) {
@@ -353,10 +352,6 @@ impl App {
     }
 
     fn box_key(&mut self, key: KeyEvent) {
-        let scrolling = [KeyCode::Up, KeyCode::Down, KeyCode::PageUp, KeyCode::PageDown, KeyCode::Home, KeyCode::End];
-        if key.modifiers.contains(KeyModifiers::CONTROL) && scrolling.contains(&key.code) {
-            return;
-        }
         let window = self.box_content();
         let command = self.boxes.last_mut().map_or(Command::None, |surface| surface.handle_key(key, window));
         self.run(command);

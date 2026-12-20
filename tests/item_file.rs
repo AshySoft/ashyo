@@ -89,7 +89,7 @@ fn an_item_file_is_refused_for_anything_its_export_would_not_write() {
         json!({"kind": "connection_preset", "name": "Local", "provider": "koboldcpp", "protocol": "text_completions"});
     let mut cases = vec![
         (json!({}), "Not a valid item file.".to_owned()),
-        (json!({"kind": "character", "name": "Nyx"}), "Unknown item kind \"character\".".to_owned()),
+        (json!({"kind": "playlist", "name": "Nyx"}), "Unknown item kind \"playlist\".".to_owned()),
         (
             json!({"kind": "system_prompt", "name": "Ada", "color.hue": "red"}),
             "Unknown key \"color.hue\" in this system prompt.".to_owned(),

@@ -122,8 +122,8 @@ fn a_chat_converted_to_another_format_version_is_refused_by_an_open_an_export_an
     let id = runtime.create_chat();
     runtime.close_chat(&id).unwrap();
     let name = scratch::saved(&runtime, &id);
-    memory.connection(&name).pragma_update(None, "user_version", 14).unwrap();
-    let refused = format!("chat {name} has format version 14, not the 15 this app reads");
+    memory.connection(&name).pragma_update(None, "user_version", 16).unwrap();
+    let refused = format!("chat {name} has format version 16, not the 15 this app reads");
     let opened = runtime.open_chat(&id).map(|chat| chat.id);
     assert!(matches!(&opened, Err(error) if error.to_string() == refused), "{opened:?}");
     let exported = runtime.export_transcript(&id, "Tea", Format::Markdown);

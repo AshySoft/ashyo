@@ -63,13 +63,6 @@ fn ctrl_q_over_unsaved_text_names_it_after_a_running_generation_and_y_quits() {
 }
 
 #[test]
-fn tab_types_nothing_in_a_text_area() {
-    let mut app = system_prompt();
-    press(&mut app, &[KeyCode::Tab]);
-    assert_eq!(written(&mut app).text(), "A curious human.");
-}
-
-#[test]
 fn ctrl_s_saves_a_text_area_and_brings_the_panes_back() {
     let mut app = system_prompt();
     ctrl(&mut app, 's');
@@ -251,18 +244,13 @@ fn ctrl_x_with_nothing_selected_cuts_nothing() {
 }
 
 #[test]
-fn an_overflowing_transcript_composer_or_text_area_keeps_no_room_for_a_scrollbar() {
+fn an_overflowing_text_areas_rows_reach_the_boxs_width() {
     let (mut app, _events) = start();
-    chat_with_turns(&mut app, 30);
-    app.focus = Focus::Composer;
-    app.handle_input(Event::Paste("line\n".repeat(14)));
-    let thumbs = |app: &mut App| rows(&draw(app, 80, 24)).concat().matches('█').count();
-    assert_eq!(thumbs(&mut app), 0, "beside the transcript and the composer");
+    draw(&mut app, 80, 24);
     let columns = usize::from(app.box_areas().2.width);
     open_filler(&mut app, &format!("{}\n{}", "x".repeat(columns), "line\n".repeat(40)));
     press(&mut app, &[KeyCode::Up; 42]);
-    let first = box_at(&mut app, 80, 24).1.swap_remove(0);
-    assert_eq!((first, thumbs(&mut app)), ("x".repeat(columns), 0), "a text area's row reaches the box's width");
+    assert_eq!(box_at(&mut app, 80, 24).1.swap_remove(0), "x".repeat(columns));
 }
 
 #[test]

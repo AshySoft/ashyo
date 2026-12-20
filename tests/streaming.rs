@@ -617,7 +617,7 @@ fn a_swipe_replies_as_the_narrator_from_a_prompt_without_the_swiped_turn() {
 }
 
 #[test]
-fn a_swipe_no_longer_at_the_tail_finishes_unsent() {
+fn a_swipe_whose_turn_stopped_being_the_last_finishes_unsent() {
     let (runtime, routes) = routed();
     let id = brief_koboldcpp_chat(&runtime);
     add_player_turn(&runtime, &id, "Hello there.");

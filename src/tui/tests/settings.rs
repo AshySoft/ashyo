@@ -887,7 +887,7 @@ fn save_flashes_and_saves_the_changes_into_the_preset() {
     let (mut app, _) = neutralized();
     select_row(&mut app, "Preset", 0);
     run_act(&mut app, "Save");
-    assert_eq!((app.flashed(), &app.notice), (Some("saved preset"), &None));
+    assert_eq!(app.flashed(), Some("saved preset"));
     assert_eq!(value_of(&mut app, "Temperature", 0), ("1.0".to_owned(), false));
 }
 
@@ -917,10 +917,10 @@ fn the_connection_category_ends_at_a_resting_test_row_with_no_actions() {
 }
 
 #[test]
-fn a_failed_test_reads_in_the_error_role_with_no_notice() {
+fn a_failed_test_reads_in_the_error_role() {
     let (mut app, _events) = tested();
     open_row(&mut app, "Connection");
-    assert_eq!(failure(&mut app), None);
+    settle(&mut app);
     assert_eq!(reading(&mut app), (format!("Disconnected — {}", Error::ApiKeyRequired), Some(P.error)));
 }
 

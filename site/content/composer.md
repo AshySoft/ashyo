@@ -17,7 +17,7 @@ Typing inserts at the cursor, and replaces the selection if there is one. While 
 |---|---|
 | <kbd>Shift+Enter</kbd>, <kbd>Alt+Enter</kbd> or <kbd>Ctrl+J</kbd> | Insert a newline. Plain <kbd>Enter</kbd> sends. <kbd>Alt+Enter</kbd> is what a terminal set up by Claude Code sends for <kbd>Shift+Enter</kbd>, an Escape before the Return, and it passes through tmux. <kbd>Ctrl+J</kbd> is for a terminal that cannot report <kbd>Shift+Enter</kbd> at all. <kbd>Enter</kbd> with any other modifier held does nothing. |
 | <kbd>Backspace</kbd> | Delete the character before the cursor. |
-| <kbd>Alt+Backspace</kbd> | Delete the word before the cursor, back to the space before it, so a path such as `/lore/books` goes whole. <kbd>Ctrl+Backspace</kbd> does nothing. |
+| <kbd>Alt+Backspace</kbd> | Delete the word before the cursor, back to the space before it, so a path such as `/lore/books` goes whole. |
 | <kbd>Delete</kbd> | Delete the character after the cursor. |
 | <kbd>Ctrl+Delete</kbd> or <kbd>Alt+Delete</kbd> | Delete the word after the cursor. |
 | <kbd>←</kbd> / <kbd>→</kbd> | Move by one character. |
@@ -113,7 +113,7 @@ A command is a line starting with `/`. Commands that act on a chat need one open
 
 | Command | What it does |
 |---|---|
-| `/model` | Opens the [model dialog](#model-dock), the same as <kbd>Alt+M</kbd> in the composer. Anything typed after it is refused with "usage: /model". |
+| `/model` | Opens the [model dialog](#model-dock), the same as <kbd>Alt+M</kbd> in the composer. |
 | `/rename <title>` | Renames the chat. See [Naming chats](@/chats.md#naming). |
 | `/new` | Starts a new chat with your default settings and shows it, leaving the current one open in the background, the same as <kbd>Alt+N</kbd> in the composer. See [Open chats](@/chats.md#open-chats). |
 | `/fork [<n>]` | Copies this chat into a new one and shows it, or with a number copies it only through that message. An argument other than the number of one of the chat's messages is refused with "usage: /fork \[&lt;n>\]". See [Forking a chat](@/chats.md#forking). Waits while busy. |
@@ -168,6 +168,6 @@ Keys always go to the part of the screen that has focus: the composer or the tra
 : Scroll the transcript by a screen, or extend a range selected in it by a screen. They never scroll the composer, which scrolls only to keep the cursor's row in view.
 
 <kbd>Ctrl+Home</kbd> / <kbd>Ctrl+End</kbd>
-: From the composer, jump the transcript to its top or bottom. In the transcript and in a message you are editing they do nothing.
+: From the composer, jump the transcript to its top or bottom.
 
 While any chat is being saved, or the window is too small, every key is ignored. Keybindings cannot be changed, and there is no key help inside the app, so the [Keyboard reference](@/keys.md) lists them all.

@@ -35,7 +35,7 @@ From top to bottom, the window holds these rows. Only the transcript, the compos
 
 On a wide window, every row under the transcript, from the quit question down to the status bar, narrows to the centered [reading page](#reading-format), with side panels filling the window on either side.
 
-Nothing on the screen draws a scrollbar. The transcript, the composer, the completion dock and the lists in boxes scroll with their keys and the mouse wheel when they hold more rows than they can show. A list in a box or a popup keeps its full width whether it scrolls or not.
+The transcript, the composer, the completion dock and the lists in boxes scroll with their keys and the mouse wheel when they hold more rows than they can show. A list in a box or a popup keeps its full width whether it scrolls or not.
 
 Focus is either on the transcript or on the composer. Press <kbd>Ctrl+↑</kbd> or <kbd>Ctrl+↓</kbd> to move it, or click the part you want. The composer shows its cursor while it has focus, and an accent bar runs down the transcript's gutter beside the marked message while the transcript has it.
 
@@ -104,7 +104,6 @@ A box is centered on the window, three quarters of its width and three quarters 
 - Closing a box refreshes the screen behind it. Opening a box over the Settings or Library board clears whatever filter you had typed there.
 - The boxes that belong to the shown chat close when that chat closes on its own, as a chat that fails to load does: its Settings, the model dialog, the prompt inspector and an itemization. The Library, the log viewer, the file dialog and the Settings for new chats stay open.
 - Pasting while a box is open goes into the box's current field.
-- Held with <kbd>Ctrl</kbd>, <kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>PageUp</kbd>, <kbd>PageDown</kbd>, <kbd>Home</kbd> and <kbd>End</kbd> do nothing in a box, so <kbd>Ctrl+Home</kbd> leaves the log viewer where it is and <kbd>Ctrl+PageDown</kbd> leaves the chat picker's list in place. Without <kbd>Ctrl</kbd> they move and scroll as usual.
 
 A failure or notice that comes from what you do in a box shows in the box's footer, under its notes, in red for a failure and the muted color for a notice. It wraps to at most two rows and stays until your next key, as on the [notice line](#notice-line). The first-run hint "Set up a connection to start chatting." shows there too, for as long as that Settings box is open.
 
