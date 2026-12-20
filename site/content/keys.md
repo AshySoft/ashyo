@@ -143,7 +143,7 @@ Explained in [Boxes](@/screen.md#boxes). Each box adds its own keys below.
 | <kbd>Ctrl+A</kbd> | Select all in a read-only text pane. |
 | <kbd>Ctrl+C</kbd>, <kbd>Ctrl+Shift+C</kbd> | Copy the selection in a text pane and clear it. |
 | mouse wheel | Over the box, scrolls it. Outside it, does nothing. |
-| mouse click | On a list's row, highlight it without acting on it. On a heading, or while an inline field or a popup is open, does nothing. |
+| mouse click | On a list's row, highlight it without acting on it. On a heading, or while an inline field or a popup is open, does nothing. Outside the box, closes it, unless the box cannot close or holds unsaved text or a file being written; see [Boxes](@/screen.md#boxes). |
 | mouse drag | Select text in a read-only pane. |
 
 ## Lists and choice lists {#lists}

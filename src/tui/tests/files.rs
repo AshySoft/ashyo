@@ -513,6 +513,14 @@ fn the_dialog_waits_out_an_imports_writing_and_then_lands_on_it() {
 }
 
 #[test]
+fn a_click_outside_the_dialog_leaves_it_up_while_an_import_writes() {
+    let mut app = transcripts();
+    press(&mut app, &[KeyCode::End, KeyCode::Enter]);
+    click(&mut app, 1, 1);
+    assert!(matches!(app.boxes.last(), Some(Surface::Files(_))));
+}
+
+#[test]
 fn an_import_or_an_export_is_refused_while_a_reply_streams() {
     let (mut app, _) = at_home("transcripts");
     saved_chat(&app, "Tea party");

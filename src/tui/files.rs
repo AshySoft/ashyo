@@ -395,6 +395,10 @@ impl Pane for Files {
         Cow::Borrowed(self.pick.title())
     }
 
+    fn closable(&self) -> bool {
+        !self.writing
+    }
+
     fn footer(&self) -> Footer {
         let note = self.note.as_ref().map(|note| Line::styled(note.clone(), fg(P.error)));
         Footer { note, ..Footer::default() }

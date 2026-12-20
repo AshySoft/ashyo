@@ -684,10 +684,12 @@ impl App {
         let heard =
             if self.boxes.is_empty() { self.center() } else { self.box_areas().0 }.contains(Position::new(x, y));
         let covered = self.dock.is_some() && (self.layout.dock_top()..=self.layout.composer_top()).contains(&y);
+        let closes = !heard && self.boxes.last().is_some_and(|surface| surface.closable());
         match mouse.kind {
             MouseEventKind::Up(MouseButton::Left) => self.release(),
             _ if self.confirmation().is_some() => {}
             MouseEventKind::Drag(MouseButton::Left) => self.drag_to(x, y),
+            MouseEventKind::Down(MouseButton::Left) if closes => self.run(Command::Back),
             _ if !heard => {}
             MouseEventKind::ScrollUp => self.wheel(x, y, -WHEEL_STEP),
             MouseEventKind::ScrollDown => self.wheel(x, y, WHEEL_STEP),

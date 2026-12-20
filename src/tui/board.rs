@@ -1361,6 +1361,10 @@ impl Pane for Board {
         }
     }
 
+    fn closable(&self) -> bool {
+        !self.unsaved_text()
+    }
+
     fn takes_input(&self) -> bool {
         match &self.mode {
             Mode::Edit(_) | Mode::Name { .. } | Mode::Text(_) => true,

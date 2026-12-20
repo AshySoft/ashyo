@@ -55,6 +55,10 @@ pub trait Pane {
         false
     }
 
+    fn closable(&self) -> bool {
+        true
+    }
+
     fn paste(&mut self, _text: &str) {}
 
     fn text(&self) -> Option<&str> {

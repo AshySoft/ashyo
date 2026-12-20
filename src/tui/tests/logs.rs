@@ -209,20 +209,23 @@ fn the_log_level_row_applies_at_once() {
 }
 
 #[test]
-fn a_click_or_a_wheel_turn_outside_an_open_box_does_nothing() {
+fn a_wheel_turn_outside_an_open_box_does_nothing_and_a_click_on_the_box_over_a_side_panel_reaches_it() {
     let (mut app, logger) = viewer(LogLevel::Info, &[]);
     draw(&mut app, 240, 30);
     let window = app.box_content();
     numbered(&*logger, usize::from(window.height));
-    let selected = drag_select(&mut app, (window.x, window.y + 2), (window.x + 6, window.y + 2));
-    click(&mut app, 1, window.y + 2);
-    assert_eq!(app.selected_text(), Some(selected.as_str()), "a click on a side panel beside the box does nothing");
-    let status = app.layout.status_top();
-    click(&mut app, 120, status);
-    assert_eq!(app.selected_text(), Some(selected.as_str()), "nor does one in the center below the box");
     let shown = box_at(&mut app, 240, 30).1;
     mouse(&mut app, MouseEventKind::ScrollUp, window.x - 3, window.y + 2);
-    assert_eq!(box_at(&mut app, 240, 30).1, shown, "nor does a wheel turn on the panel in the column beside it");
+    assert_eq!(box_at(&mut app, 240, 30).1, shown, "a wheel turn on the panel in the column beside it");
     click(&mut app, window.x + 2, window.y);
     assert_eq!(tab_bar(&mut app, 240, 30).1, " Error ", "a click on the box over the panel reaches it");
+}
+
+#[test]
+fn a_click_on_a_side_panel_beside_a_box_over_the_picker_closes_it_back_to_the_picker() {
+    let (mut app, _logger) = viewer(LogLevel::Info, &[]);
+    draw(&mut app, 240, 30);
+    let window = app.box_content();
+    click(&mut app, 1, window.y + 2);
+    assert!(matches!(app.boxes[..], [Surface::Picker(_)]));
 }

@@ -63,6 +63,14 @@ fn ctrl_q_over_unsaved_text_names_it_after_a_running_generation_and_y_quits() {
 }
 
 #[test]
+fn a_click_outside_leaves_the_box_up_while_its_text_editor_holds_unsaved_changes() {
+    let mut app = system_prompt();
+    type_text(&mut app, "x");
+    click(&mut app, 1, 1);
+    assert!(board(&mut app).unsaved_text());
+}
+
+#[test]
 fn ctrl_s_saves_a_text_area_and_brings_the_panes_back() {
     let mut app = system_prompt();
     ctrl(&mut app, 's');

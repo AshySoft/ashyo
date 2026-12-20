@@ -40,13 +40,30 @@ fn a_boxs_title_is_its_name_in_bold() {
 }
 
 #[test]
-fn a_click_outside_a_box_does_nothing_and_the_box_owns_every_key() {
+fn a_box_owns_every_key_and_a_click_outside_it_closes_it() {
     let (mut app, _events) = start();
     new_chat(&mut app);
     alt(&mut app, 'c');
-    click(&mut app, 1, 1);
     type_text(&mut app, "q");
-    assert!(!app.boxes.is_empty() && composer(&app).is_empty());
+    let owned = !app.boxes.is_empty() && composer(&app).is_empty();
+    click(&mut app, 1, 1);
+    assert!(owned && app.boxes.is_empty());
+}
+
+#[test]
+fn a_click_outside_a_box_closes_it_from_a_popup_inside_it() {
+    let Pinned { mut app, .. } = pinned();
+    on_tea_party(&mut app);
+    press(&mut app, &[KeyCode::Tab]);
+    click(&mut app, 1, 1);
+    assert!(app.boxes.is_empty());
+}
+
+#[test]
+fn a_click_outside_the_picker_with_no_chat_shown_leaves_it_up() {
+    let (mut app, _events) = launch();
+    click(&mut app, 1, 1);
+    assert!(matches!(app.boxes[..], [Surface::Picker(_)]));
 }
 
 #[test]

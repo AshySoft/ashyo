@@ -15,7 +15,7 @@ Chats that are already open come first, then a rule, then every other chat on yo
 
 - **Every chat is listed**, except a new chat you have not sent anything in yet. With no chats at all, the list reads "(no chats)".
 - <kbd>Enter</kbd> **opens** the highlighted chat. The picker stays up until the chat is ready, then closes.
-- <kbd>Esc</kbd> **closes** the picker while a chat is shown. With no chat shown the picker stays up, and a box you open over it, such as Settings, closes back to it.
+- <kbd>Esc</kbd>, or a click outside the picker, **closes** it while a chat is shown. With no chat shown the picker stays up, and a box you open over it, such as Settings, closes back to it.
 - <kbd>Alt+N</kbd> **starts a new chat**, as `/new` does, and closes the picker.
 - <kbd>Ctrl+S</kbd> **opens Settings**, <kbd>Alt+L</kbd> **opens the Library** and <kbd>Ctrl+L</kbd> **opens the log viewer** over the picker, and <kbd>Esc</kbd> there brings you back to it.
 - <kbd>Alt+I</kbd> **imports** a transcript file from another app. See [Importing transcripts](@/import-export.md#import-transcripts).
