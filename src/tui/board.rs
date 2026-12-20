@@ -14,7 +14,7 @@ use strum::IntoStaticStr;
 
 use super::app::{Action, Command, Failure, logged};
 use super::completion::{Choice, LOADING_MODELS, no_models};
-use super::editor::{Editing, Editor, inserted, line_breaks};
+use super::editor::{Editing, Editor, Grid, inserted, line_breaks};
 use super::field::{self, Field, Row, Section, Target};
 use super::format::{self, width};
 use super::frame::Footer;
@@ -448,6 +448,7 @@ pub struct Board {
     pub notice: Option<&'static str>,
     landing: Option<usize>,
     panes: [Rect; 2],
+    grid: Grid,
 }
 
 fn lay_out(sections: Vec<Section>) -> (Vec<Row>, Vec<bool>) {
@@ -544,6 +545,7 @@ impl Board {
             notice: None,
             landing: None,
             panes: [Rect::default(); 2],
+            grid: Grid::default(),
         };
         this.rebuild();
         this.cursor = this.first();
@@ -1227,10 +1229,10 @@ impl Board {
         note.map(Line::raw)
     }
 
-    fn row_lines(&mut self, columns: usize) -> (Vec<Line<'static>>, usize, usize) {
+    fn row_lines(&mut self, columns: usize) -> (Vec<Line<'static>>, usize, usize, Option<FieldAt>) {
         let status = self.content.status(self.category);
         let mut lines: Vec<Line<'static>> = status.into_iter().flat_map(|line| [line, Line::default()]).collect();
-        let (mut marked, mut followed) = (0, 0);
+        let (mut marked, mut followed, mut field) = (0, 0, None);
         for (i, (row, &nested)) in self.rows.iter().zip(&self.nested).enumerate() {
             if i != self.cursor {
                 lines.push(row_line(row, nested, columns));
@@ -1251,16 +1253,20 @@ impl Board {
                 lines.push(Line::raw(name.clone()));
             }
             followed = lines.len() + editor.cursor_row(field_width);
-            for (r, range) in editor.layout(field_width).into_iter().enumerate() {
+            let laid = editor.layout(field_width);
+            field = Some((lines.len()..lines.len() + laid.len(), x, field_width));
+            for (r, range) in laid.into_iter().enumerate() {
                 let lead = if r == 0 && !below { format!("{name}  ") } else { " ".repeat(x) };
                 let mut line = editor.row(range, true);
                 line.spans.insert(0, Span::raw(lead));
                 lines.push(line);
             }
         }
-        (lines, marked, followed)
+        (lines, marked, followed, field)
     }
 }
+
+type FieldAt = (std::ops::Range<usize>, usize, usize);
 
 impl Pane for Board {
     fn name(&self) -> Cow<'_, str> {
@@ -1306,12 +1312,12 @@ impl Pane for Board {
         self.panes = [categories, right];
         let visible = usize::from(right.height);
         let columns = usize::from(list_columns(right));
-        let (lines, marked, followed, lit) = if let Mode::List(list) = &self.mode {
+        let (lines, marked, followed, lit, field) = if let Mode::List(list) = &self.mode {
             let (lines, cursor) = list.lines(columns);
-            (lines, cursor, cursor, true)
+            (lines, cursor, cursor, true, None)
         } else {
-            let (lines, marked, followed) = self.row_lines(columns);
-            (lines, Some(marked), Some(followed), !matches!(self.mode, Mode::Edit(_)))
+            let (lines, marked, followed, field) = self.row_lines(columns);
+            (lines, Some(marked), Some(followed), !matches!(self.mode, Mode::Edit(_)), field)
         };
         let on_rows = self.on_rows;
         let total = lines.len();
@@ -1324,6 +1330,11 @@ impl Pane for Board {
         }
         *offset = (*offset).min(total.saturating_sub(visible));
         draw_list(buffer, right, &lines, *offset, marked.filter(|_| lit).map(|row| chosen(row, on_rows)));
+        self.grid = field.map_or_else(Grid::default, |(rows, x, columns)| {
+            let (first, top, shown) = (rows.start, rows.start.max(*offset), rows.end.min(*offset + visible));
+            let area = Rect::new(right.x + PAD + x as u16, right.y + (top - *offset) as u16, columns as u16, 0);
+            Grid { area: Rect { height: shown.saturating_sub(top) as u16, ..area }, row: top - first, columns }
+        });
         let anchor = marked.and_then(|marked| marked.checked_sub(*offset)).filter(|&row| row < visible);
         if let (Some(row), Some(popup)) = (anchor, self.popup_mut()) {
             popup.draw(buffer, window, (right.x + PAD, right.y + row as u16), P.raised);
@@ -1424,8 +1435,19 @@ impl Pane for Board {
     }
 
     fn click(&mut self, x: u16, y: u16, _window: Rect) -> (bool, Command) {
-        if let Some(text) = self.text_editor() {
-            return (text.click(x, y), Command::None);
+        let grid = self.grid;
+        let pressed = match &mut self.mode {
+            Mode::Text(text) => Some(text.click(x, y)),
+            Mode::Edit(editor) => Some(editor.press(grid, x, y)),
+            Mode::Name { popup, .. } => Some(popup.click(x, y)),
+            Mode::List(list) => list.search.click(x, y).then_some(true),
+            Mode::Rows if self.content.opened().is_none() => {
+                self.content.filter_mut().is_some_and(|filter| filter.click(x, y)).then_some(true)
+            }
+            _ => None,
+        };
+        if let Some(pressed) = pressed {
+            return (pressed, Command::None);
         }
         let [categories, rows] = self.panes;
         let (offset, lead) = match &self.mode {
@@ -1450,8 +1472,13 @@ impl Pane for Board {
     }
 
     fn drag_to(&mut self, x: u16, y: u16, _window: Rect) {
-        if let Some(text) = self.text_editor() {
-            text.drag(x, y);
+        let grid = self.grid;
+        match &mut self.mode {
+            Mode::Text(text) => text.drag(x, y),
+            Mode::Edit(editor) => editor.drag(grid, x, y),
+            Mode::Name { popup, .. } => popup.drag(x, y),
+            Mode::List(list) => list.search.drag(x),
+            _ => _ = self.content.filter_mut().map(|filter| filter.drag(x)),
         }
     }
 

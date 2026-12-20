@@ -334,6 +334,15 @@ fn filter_text(app: &mut App) -> String {
     library(app).filter().map(|filter| filter.text().to_owned()).unwrap_or_default()
 }
 
+#[test]
+fn a_click_in_the_filter_places_its_cursor() {
+    let mut app = three_books();
+    type_text(&mut app, "needle");
+    click_in(&mut app, "needle", 3);
+    type_text(&mut app, "X");
+    assert_eq!(filter_text(&mut app), "neeXdle");
+}
+
 fn three_books() -> App {
     let (mut app, _events) = start();
     save_books(
@@ -484,6 +493,21 @@ fn an_entrys_board_goes_back_to_the_filtered_list() {
     press(&mut app, &[KeyCode::Esc]);
     let back = (listed_entries(&mut app), entry_text(&mut app));
     assert_eq!(back, (vec!["road".into(), NEW_ENTRY.into()], Some("road".into())));
+}
+
+#[test]
+fn an_opened_entrys_row_takes_a_click_where_the_lists_filter_line_stood() {
+    let mut app = filtered("mill");
+    press(&mut app, &[KeyCode::Down]);
+    run_act(&mut app, "Edit");
+    let buffer = draw(&mut app, 80, 24);
+    let y = row_of(&buffer, "Entry 1");
+    let x = column_of(&row(&buffer, y), "Entry 1");
+    mouse(&mut app, MouseEventKind::ScrollDown, x, y + 2);
+    press(&mut app, &[KeyCode::Down, KeyCode::Down]);
+    let below = board(&mut app).cursor;
+    click(&mut app, x + 4, y);
+    assert!(board(&mut app).cursor < below);
 }
 
 #[test]

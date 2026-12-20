@@ -5,7 +5,7 @@ use ratatui::style::Color;
 use ratatui::text::Line;
 
 use super::composer::Composer;
-use super::editor::{EditKind, Editing, Editor, inserted};
+use super::editor::{EditKind, Editing, Editor, Grid, inserted};
 use super::format::{cut, truncate, width, wrap_words};
 use super::scroll::{PAD, cover, draw_list, follow_row, list_columns};
 use super::theme::{P, bold, fg, highlight};
@@ -24,7 +24,7 @@ pub enum Outcome {
     Back,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Popup {
     pub title: Option<String>,
     pub detail: Option<String>,
@@ -33,11 +33,12 @@ pub struct Popup {
     pub offset: usize,
     pub field: Option<Composer>,
     pub error: Option<String>,
+    pub grid: Grid,
 }
 
 impl Popup {
     pub fn menu(items: Vec<String>) -> Popup {
-        Popup { title: None, detail: None, items, cursor: 0, offset: 0, field: None, error: None }
+        Popup { items, ..Popup::default() }
     }
 
     pub fn choice(title: impl Into<String>, detail: Option<String>, items: Vec<String>) -> Popup {
@@ -51,6 +52,18 @@ impl Popup {
 
     pub fn field(title: impl Into<String>, text: impl Into<String>) -> Popup {
         Popup { field: Some(Composer::new(text)), ..Popup::choice(title, None, Vec::new()) }
+    }
+
+    pub fn click(&mut self, x: u16, y: u16) -> bool {
+        let grid = self.grid;
+        self.field.as_mut().is_some_and(|field| field.press(grid, x, y))
+    }
+
+    pub fn drag(&mut self, x: u16, y: u16) {
+        let grid = self.grid;
+        if let Some(field) = &mut self.field {
+            field.drag(grid, x, y);
+        }
     }
 
     pub fn paste(&mut self, text: &str) {
@@ -136,7 +149,8 @@ impl Popup {
         let list = Rect::new(left, top + detail as u16, inner as u16, shown as u16);
         lines(error, errors, list.bottom(), P.error);
         if let Some(field) = &mut self.field {
-            self.offset = draw_field(buffer, list, field, self.offset).0;
+            let (row, columns) = draw_field(buffer, list, field, self.offset);
+            (self.offset, self.grid) = (row, Grid { area: list, row, columns });
             return;
         }
         let text = usize::from(list_columns(list));

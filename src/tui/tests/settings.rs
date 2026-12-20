@@ -463,6 +463,14 @@ fn saving_as() -> App {
 }
 
 #[test]
+fn a_click_in_the_save_as_field_places_its_cursor() {
+    let mut app = saving_as();
+    click_in(&mut app, "Untitled", 3);
+    type_text(&mut app, "X");
+    assert_eq!(field_text(&app).as_deref(), Some("UntXitled"));
+}
+
+#[test]
 fn save_as_opens_a_name_field_holding_untitled() {
     let mut app = saving_as();
     let field = (asked(&app), field_text(&app), box_title(&mut app));
@@ -675,6 +683,27 @@ fn an_unsigned_number_field_takes_no_letter_fraction_sign_or_paste() {
     type_text(&mut app, "-");
     paste_seven(&mut app);
     assert_eq!(edited(&mut app), port);
+}
+
+#[test]
+fn a_click_in_an_open_field_places_its_cursor_and_a_drag_selects() {
+    let mut app = local();
+    open_row(&mut app, "Address");
+    click_in(&mut app, "127.0.0.1", 3);
+    type_text(&mut app, "9");
+    drag_over(&mut app, "1279.0.0.1", (0, 3));
+    type_text(&mut app, "8");
+    assert_eq!(edited(&mut app), "89.0.0.1");
+}
+
+#[test]
+fn a_click_on_a_row_below_an_open_field_leaves_its_cursor() {
+    let mut app = local();
+    open_row(&mut app, "Address");
+    press(&mut app, &[KeyCode::Home]);
+    click_in(&mut app, "5001", 0);
+    type_text(&mut app, "9");
+    assert_eq!(edited(&mut app), "9127.0.0.1");
 }
 
 #[test]

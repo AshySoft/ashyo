@@ -26,6 +26,7 @@ use super::board::{Board, Choosing, Mode};
 use super::chat::{Batch, Blocks, Chat, Key, Look, Matches, Stamp};
 use super::completion::Dock;
 use super::composer::Composer;
+use super::editor::Grid;
 use super::field::{Field, Target};
 use super::files::{self, Files, Pick};
 use super::format;
@@ -223,6 +224,8 @@ pub enum Drag {
     Transcript,
     Composer,
     Box,
+    Edit,
+    Search,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -273,6 +276,7 @@ pub struct App {
     pub pointer: Option<Position>,
     pub model_name: Option<Range<usize>>,
     pub thoughts: Vec<(Rect, Uuid)>,
+    pub editing: Grid,
     pub quit_prompt: bool,
     pub search: Option<Search>,
     pub notice: Option<Report>,
@@ -392,6 +396,7 @@ impl App {
             pointer: None,
             model_name: None,
             thoughts: Vec::new(),
+            editing: Grid::default(),
             quit_prompt: false,
             search: None,
             notice: None,

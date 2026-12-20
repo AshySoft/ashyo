@@ -297,6 +297,15 @@ fn an_export_lists_folders_and_json_files_under_its_title() {
 }
 
 #[test]
+fn a_click_in_the_file_name_field_places_its_cursor() {
+    let (mut app, _) = exports();
+    ctrl(&mut app, 's');
+    click_in(&mut app, "Ada.json", 3);
+    type_text(&mut app, "X");
+    assert_eq!(field_text(&app).as_deref(), Some("AdaX.json"));
+}
+
+#[test]
 fn ctrl_s_asks_for_a_file_name_suggesting_the_items() {
     let (mut app, _) = exports();
     ctrl(&mut app, 's');

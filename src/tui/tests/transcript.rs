@@ -1381,14 +1381,25 @@ fn slash_opens_the_search_line_over_the_transcripts_top_row() {
 }
 
 #[test]
-fn a_click_on_the_search_line_does_nothing_and_a_drag_onto_it_stops_below_it() {
+fn a_click_on_the_search_line_leaves_the_mark_and_a_drag_onto_it_stops_below_it() {
     let (mut app, hidden) = slashed();
     let marked = shown_chat(&app).marked();
     mouse(&mut app, MouseEventKind::Down(MouseButton::Left), 10, 0);
-    assert_eq!((shown_chat(&app).marked(), app.drag.is_none()), (marked, true));
+    assert_eq!(shown_chat(&app).marked(), marked);
     mouse(&mut app, MouseEventKind::Up(MouseButton::Left), 10, 0);
     let copied = drag_copy(&mut app, (10, 3), (4, 0));
     assert!(!copied.contains(hidden.trim()), "{copied:?}, {hidden:?}");
+}
+
+#[test]
+fn a_click_in_the_search_line_places_its_cursor_and_a_drag_selects() {
+    let (mut app, _) = slashed();
+    type_text(&mut app, "needle");
+    click_in(&mut app, "needle", 3);
+    type_text(&mut app, "X");
+    drag_over(&mut app, "neeXdle", (0, 3));
+    type_text(&mut app, "Y");
+    assert_eq!(app.search.as_ref().map(crate::tui::search::Search::text), Some("YXdle"));
 }
 
 fn searched_message_1() -> (App, Vec<usize>) {
@@ -1800,6 +1811,16 @@ fn editing_first() -> App {
 
 fn edit_text(app: &App) -> &str {
     shown_chat(app).edit.as_ref().expect("an edit is open").field.text()
+}
+
+#[test]
+fn a_click_in_a_message_edit_places_its_cursor_and_a_drag_selects() {
+    let mut app = editing_first();
+    click_in(&mut app, "first edited", 5);
+    type_text(&mut app, "X");
+    drag_over(&mut app, "firstX edited", (0, 5));
+    type_text(&mut app, "Y");
+    assert_eq!(edit_text(&app), "YX edited");
 }
 
 #[test]

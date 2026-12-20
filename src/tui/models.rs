@@ -96,7 +96,14 @@ impl Pane for Models {
         (self.offset, self.cursor) = scrolled(self.offset, self.cursor, rows, visible, self.rows.len());
     }
 
+    fn drag_to(&mut self, x: u16, _y: u16, _window: Rect) {
+        self.search.drag(x);
+    }
+
     fn click(&mut self, x: u16, y: u16, window: Rect) -> (bool, Command) {
+        if self.search.click(x, y) {
+            return (true, Command::None);
+        }
         let at = row_at(self.search.list(window), self.offset, x, y);
         self.cursor = at.filter(|&at| at < self.rows.len()).unwrap_or(self.cursor);
         (false, Command::None)

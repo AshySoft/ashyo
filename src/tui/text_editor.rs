@@ -1,9 +1,9 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::buffer::Buffer;
-use ratatui::layout::{Position, Rect};
+use ratatui::layout::Rect;
 
 use super::composer::Composer;
-use super::editor::{EditKind, Editing, line_breaks};
+use super::editor::{EditKind, Editing, Grid, line_breaks};
 use super::popup::{Outcome, Popup, draw_field};
 use super::scroll::moved;
 use super::settings::UNSAVED_CHANGES;
@@ -116,25 +116,17 @@ impl TextEditor {
         self.composer.edit(EditKind::Other, |editor| editor.go(to, select));
     }
 
-    fn byte_at(&self, x: u16, y: u16) -> (usize, bool) {
-        let row = self.offset + usize::from(y.saturating_sub(self.area.y));
-        let column = usize::from(x.saturating_sub(self.area.x));
-        self.composer.editor.position(self.columns, row, column)
+    fn grid(&self) -> Grid {
+        Grid { area: self.area, row: self.offset, columns: self.columns }
     }
 
     pub fn click(&mut self, x: u16, y: u16) -> bool {
-        if self.asking.is_some() || !self.area.contains(Position::new(x, y)) {
-            return false;
-        }
-        let at = self.byte_at(x, y);
-        self.composer.edit(EditKind::Other, |editor| editor.begin_selection(at));
-        true
+        self.asking.is_none() && self.composer.press(self.grid(), x, y)
     }
 
     pub fn drag(&mut self, x: u16, y: u16) {
         if self.asking.is_none() {
-            let at = self.byte_at(x, y);
-            self.composer.edit(EditKind::Other, |editor| editor.go(at, true));
+            self.composer.drag(self.grid(), x, y);
         }
     }
 

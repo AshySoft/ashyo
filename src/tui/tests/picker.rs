@@ -1075,6 +1075,27 @@ fn renaming() -> Renaming {
 }
 
 #[test]
+fn a_click_in_the_rename_field_places_its_cursor_and_a_drag_selects() {
+    let Renaming { mut app, .. } = renaming();
+    erase(&mut app);
+    type_text(&mut app, "Zebra crossing");
+    click_in(&mut app, "Zebra crossing", 5);
+    type_text(&mut app, "X");
+    drag_over(&mut app, "ZebraX crossing", (0, 5));
+    type_text(&mut app, "Y");
+    assert_eq!(field_text(&app).as_deref(), Some("YX crossing"));
+}
+
+#[test]
+fn a_click_in_the_model_dialogs_search_places_its_cursor() {
+    let mut app = model_dialog();
+    type_text(&mut app, "needle");
+    click_in(&mut app, "needle", 3);
+    type_text(&mut app, "X");
+    assert_eq!(search_row(&mut app, 120), "🔍 neeX|dle");
+}
+
+#[test]
 fn rename_opens_a_field_holding_the_name_and_esc_backs_to_the_menu() {
     let Renaming { mut app, .. } = renaming();
     let field = (asked(&app), field_text(&app));
@@ -1220,6 +1241,14 @@ fn the_model_dialog_narrows_by_name_or_id_in_any_case_and_says_when_nothing_matc
     }
     type_text(&mut app, "model-x");
     assert_eq!(dialog_rows(&mut app), ["🔍 model-x", " No matches for \"model-x\"."]);
+}
+
+#[test]
+fn with_a_search_typed_a_click_on_a_model_below_it_highlights_that_model() {
+    let mut app = model_dialog();
+    type_text(&mut app, "model");
+    click_in(&mut app, "Model Three", 2);
+    assert!(dialog_rows(&mut app).iter().any(|row| row.starts_with("»Model Three")));
 }
 
 #[test]

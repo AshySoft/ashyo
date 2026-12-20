@@ -72,7 +72,7 @@ pub struct Row {
     pub source: Option<Source>,
     pub marked: bool,
     pub content: Option<Content>,
-    pub field: bool,
+    pub field: Option<usize>,
     pub thought: Option<Uuid>,
 }
 
@@ -189,7 +189,7 @@ impl Rows {
             if row == at {
                 self.cursor = Some(self.drawn.len() + self.skipped);
             }
-            self.put(Row { line: editor.row(range, cursor), field: true, ..Row::default() });
+            self.put(Row { line: editor.row(range, cursor), field: Some(row), ..Row::default() });
         }
         self.push(Line::styled(EDIT_HINT, fg(P.muted)));
     }

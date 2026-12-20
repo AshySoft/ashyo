@@ -1,8 +1,9 @@
 use std::ops::Range;
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use ratatui::layout::Position;
 
-use super::editor::{EditKind, Editing, Editor};
+use super::editor::{EditKind, Editing, Editor, Grid};
 use super::scroll::moved;
 
 type State = (String, usize);
@@ -82,6 +83,18 @@ impl Composer {
         let before = self.state();
         edit(&mut self.editor);
         self.record(before, kind);
+    }
+
+    pub fn press(&mut self, grid: Grid, x: u16, y: u16) -> bool {
+        let pressed = grid.area.contains(Position::new(x, y));
+        if pressed {
+            self.edit(EditKind::Other, |editor| _ = editor.press(grid, x, y));
+        }
+        pressed
+    }
+
+    pub fn drag(&mut self, grid: Grid, x: u16, y: u16) {
+        self.edit(EditKind::Other, |editor| editor.drag(grid, x, y));
     }
 
     pub fn scroll(&mut self, offset: usize, rows: isize, visible: usize, width: usize) -> usize {

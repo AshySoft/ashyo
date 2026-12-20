@@ -11,6 +11,7 @@ use super::app::{App, Focus, Report, Selection};
 use super::board::Board;
 use super::commands::{COMMANDS, argument_hint};
 use super::completion::LIMIT;
+use super::editor::Grid;
 use super::format::{cut, truncate, width, wrap_words};
 use super::scroll::{LIST_CHROME, PAD, cover, draw_list, follow_row};
 use super::session::Session;
@@ -308,6 +309,7 @@ impl App {
     fn render_transcript(&mut self, buffer: &mut Buffer) {
         let scheme = self.scheme();
         self.thoughts.clear();
+        self.editing = Grid::default();
         let pointer = self.pointer.filter(|_| self.boxes.is_empty() && self.confirmation().is_none());
         let Some((session, look, visible)) = self.session() else {
             let waiting = match (self.saving.first(), self.opening.last()) {
@@ -338,13 +340,19 @@ impl App {
         let bounds = session.selection_bounds().filter(|_| session.selection.on);
         let focused = self.focus == Focus::Transcript;
         let (left, text) = (self.transcript_left(), self.transcript_width() as u16);
-        let mut thoughts = Vec::new();
+        let (mut thoughts, mut editing) = (Vec::new(), Grid { columns: usize::from(text), ..Grid::default() });
         for (i, (spot, row, lit)) in shown.iter().enumerate() {
             let y = i as u16;
             if focused && row.marked {
                 buffer[(left - TRANSCRIPT_GUTTER, y)].set_symbol("┃").set_style(fg(P.accent));
             }
-            buffer.set_line(left, y, &row.line, text + u16::from(row.field));
+            buffer.set_line(left, y, &row.line, text + u16::from(row.field.is_some()));
+            if let Some(field_row) = row.field {
+                if editing.area.height == 0 {
+                    (editing.area, editing.row) = (Rect::new(left, y, text + 1, 0), field_row);
+                }
+                editing.area.height += 1;
+            }
             if let Some(message) = row.thought {
                 let area = Rect::new(left, y, (row.line.width() as u16).min(text), 1);
                 if pointer.is_some_and(|at| area.contains(at)) {
@@ -375,7 +383,7 @@ impl App {
                 }
             }
         }
-        self.thoughts = thoughts;
+        (self.thoughts, self.editing) = (thoughts, editing);
         let anchor = shown.iter().position(|(_, row, _)| row.marked);
         let asked = self.shown.as_mut().and_then(|session| session.confirmation.as_mut());
         if let (Some(asked), Some(y)) = (asked, anchor) {

@@ -1,6 +1,6 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::buffer::Buffer;
-use ratatui::layout::Rect;
+use ratatui::layout::{Position, Rect};
 use ratatui::text::{Line, Span};
 
 use super::editor::Editor;
@@ -20,6 +20,7 @@ pub fn no_matches(term: &str) -> String {
 pub struct Search {
     field: Editor,
     start: usize,
+    area: Rect,
 }
 
 impl Search {
@@ -87,15 +88,39 @@ impl Search {
 
     pub fn draw(&mut self, buffer: &mut Buffer, area: Rect) -> Rect {
         let list = self.list(area);
+        self.area = Rect::default();
         if list != area {
-            self.line(buffer, area);
+            self.line(buffer, Rect { height: area.height - list.height, ..area });
         }
         list
     }
 
+    fn byte_at(&self, x: u16) -> usize {
+        let lead = width(GLASS) + if self.start > 0 { width(CUT) } else { 0 };
+        let column = usize::from(x.saturating_sub(self.area.x)).saturating_sub(lead);
+        let mut taken = 0;
+        let fit = clusters(&self.text()[self.start..]).find(|&(_, cells)| {
+            taken += cells;
+            taken > column
+        });
+        fit.map_or(self.text().len(), |(cluster, _)| self.start + cluster.start)
+    }
+
+    pub fn click(&mut self, x: u16, y: u16) -> bool {
+        let pressed = self.area.contains(Position::new(x, y));
+        if pressed {
+            self.field.begin_selection((self.byte_at(x), false));
+        }
+        pressed
+    }
+
+    pub fn drag(&mut self, x: u16) {
+        self.field.go((self.byte_at(x), false), true);
+    }
+
     pub fn line(&mut self, buffer: &mut Buffer, area: Rect) {
         let (start, end) = self.window(usize::from(area.width).saturating_sub(width(GLASS)));
-        self.start = start;
+        (self.start, self.area) = (start, area);
         let text = fg(P.text);
         let shown = self.field.row(start..end, true).spans.into_iter();
         let spans = std::iter::once(Span::raw(GLASS))

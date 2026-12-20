@@ -354,6 +354,24 @@ fn click(app: &mut App, x: u16, y: u16) {
     mouse(app, MouseEventKind::Up(MouseButton::Left), x, y);
 }
 
+fn text_at(app: &mut App, shown: &str) -> (u16, u16) {
+    let buffer = draw(app, 120, 30);
+    let y = row_of(&buffer, shown);
+    let line = row(&buffer, y);
+    (width(&line[..line.find(shown).unwrap()]) as u16, y)
+}
+
+fn click_in(app: &mut App, shown: &str, after: u16) {
+    let (x, y) = text_at(app, shown);
+    click(app, x + after, y);
+}
+
+fn drag_over(app: &mut App, shown: &str, (from, to): (u16, u16)) {
+    let (x, y) = text_at(app, shown);
+    hold(app, (x + from, y), (x + to, y));
+    mouse(app, MouseEventKind::Up(MouseButton::Left), x + to, y);
+}
+
 fn hold(app: &mut App, from: (u16, u16), to: (u16, u16)) {
     mouse(app, MouseEventKind::Down(MouseButton::Left), from.0, from.1);
     mouse(app, MouseEventKind::Drag(MouseButton::Left), to.0, to.1);

@@ -3,6 +3,7 @@ use std::ops::Range;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use ratatui::layout::{Position, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 
@@ -18,6 +19,20 @@ pub enum EditKind {
 }
 
 static CHANGES: AtomicU64 = AtomicU64::new(0);
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Grid {
+    pub area: Rect,
+    pub row: usize,
+    pub columns: usize,
+}
+
+impl Grid {
+    fn at(&self, editor: &Editor, x: u16, y: u16) -> (usize, bool) {
+        let row = self.row + usize::from(y.saturating_sub(self.area.y));
+        editor.position(self.columns, row, usize::from(x.saturating_sub(self.area.x)))
+    }
+}
 
 fn change() -> u64 {
     CHANGES.fetch_add(1, Ordering::Relaxed) + 1
@@ -150,6 +165,18 @@ impl Editor {
     pub fn begin_selection(&mut self, at: (usize, bool)) {
         self.go(at, false);
         self.anchor = Some(self.cursor);
+    }
+
+    pub fn press(&mut self, grid: Grid, x: u16, y: u16) -> bool {
+        let pressed = grid.area.contains(Position::new(x, y));
+        if pressed {
+            self.begin_selection(grid.at(self, x, y));
+        }
+        pressed
+    }
+
+    pub fn drag(&mut self, grid: Grid, x: u16, y: u16) {
+        self.go(grid.at(self, x, y), true);
     }
 
     fn previous_boundary(&self, at: usize) -> usize {

@@ -237,6 +237,6 @@ A click places the cursor, a drag selects and the wheel scrolls.
 
 Some lists filter as you type: lore entries in the Library, the model list, the lore book list. Any printable character starts the filter, which shows above the list as "🔍 *query*" only while it has text and scrolls sideways when long. Arrow keys and paging always go to the list, not the filter. <kbd>Esc</kbd> clears the filter. A filter has no undo, so <kbd>Ctrl+Z</kbd> does nothing there. Switching tabs or opening another box clears it too.
 
-The mouse works everywhere on the board. The wheel scrolls the pane under the pointer, and while a popup is open it does nothing. A drag selects text in the full-screen editor.
+The mouse works everywhere on the board. The wheel scrolls the pane under the pointer, and while a popup is open it does nothing. A click in a field you are editing, a name popup or a filter places its cursor, and a drag selects there and in the full-screen editor.
 
 A click on a category or a row highlights it and moves the keys to its pane, as <kbd>←</kbd> and <kbd>→</kbd> would. It never changes the row, so changing it still takes <kbd>Enter</kbd>. A click on a heading, or on a category that is unavailable such as **Samplers** without a protocol, does nothing. While a choice list is open, a click on one of its rows moves the list's highlight there, and while a value is being edited in place or a popup is open, a click does nothing.

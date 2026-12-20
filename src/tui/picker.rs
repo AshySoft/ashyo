@@ -382,7 +382,16 @@ impl Pane for Picker {
         self.cursor = nearest_row(dragged, rows, listed.len(), |i| matches!(listed[i], Row::Chat(_)));
     }
 
+    fn drag_to(&mut self, x: u16, y: u16, _window: Rect) {
+        if let Mode::Popup(popup, _) = &mut self.mode {
+            popup.drag(x, y);
+        }
+    }
+
     fn click(&mut self, x: u16, y: u16, window: Rect) -> (bool, Command) {
+        if let Mode::Popup(popup, _) = &mut self.mode {
+            return (popup.click(x, y), Command::None);
+        }
         let at = row_at(window, self.offset, x, y).filter(|_| self.mode == Mode::Rows);
         self.cursor = at.filter(|&at| matches!(self.rows().get(at), Some(Row::Chat(_)))).unwrap_or(self.cursor);
         (false, Command::None)

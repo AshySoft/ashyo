@@ -71,6 +71,18 @@ fn a_click_outside_leaves_the_box_up_while_its_text_editor_holds_unsaved_changes
 }
 
 #[test]
+fn a_click_outside_the_text_area_leaves_the_typing_around_it_one_undo_step() {
+    let mut app = system_prompt();
+    type_text(&mut app, "abc");
+    draw(&mut app, 80, 24);
+    let title = app.box_areas().1;
+    click(&mut app, title.x + 1, title.y);
+    type_text(&mut app, "def");
+    ctrl(&mut app, 'z');
+    assert_eq!(written(&mut app).composer.text(), "A curious human.");
+}
+
+#[test]
 fn ctrl_s_saves_a_text_area_and_brings_the_panes_back() {
     let mut app = system_prompt();
     ctrl(&mut app, 's');

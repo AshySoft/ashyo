@@ -473,9 +473,18 @@ impl Pane for Files {
         self.select(at);
     }
 
+    fn drag_to(&mut self, x: u16, y: u16, _window: Rect) {
+        if let Some(asking) = &mut self.asking {
+            asking.popup_mut().drag(x, y);
+        }
+    }
+
     fn click(&mut self, x: u16, y: u16, window: Rect) -> (bool, Command) {
+        if let Some(asking) = &mut self.asking {
+            return (asking.popup_mut().click(x, y), Command::None);
+        }
         let at = row_at(tabs::split(window).1, self.offset, x, y);
-        if let Some(at) = at.filter(|_| self.asking.is_none() && self.loading.is_none()) {
+        if let Some(at) = at.filter(|_| self.loading.is_none()) {
             self.select(at);
         }
         (false, Command::None)

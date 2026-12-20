@@ -16,7 +16,7 @@ use super::commands::{
 };
 use super::completion::Dock;
 use super::composer::Composer;
-use super::editor::{EditKind, Editing, copying, line_breaks};
+use super::editor::{EditKind, Editing, Grid, copying, line_breaks};
 use super::field::Target;
 use super::format::{self, clusters};
 use super::markdown::Fenced;
@@ -730,15 +730,17 @@ impl App {
         Some(End { key: blocks.list()[at].key, at, row, column })
     }
 
-    fn composer_byte(&self, x: u16, y: u16) -> Option<(usize, bool)> {
-        let session = self.shown.as_ref()?;
-        let row = session.composer_offset + usize::from(y.saturating_sub(self.layout.text_top()));
-        let column = usize::from(x.saturating_sub(self.transcript_left()));
-        Some(session.composer.editor.position(self.transcript_width(), row, column))
+    fn composer_grid(&self) -> Grid {
+        let (left, columns) = (self.transcript_left(), self.transcript_width());
+        let area = Rect::new(left, self.layout.text_top(), columns as u16 + 1, self.layout.body);
+        Grid { area, row: self.shown.as_ref().map_or(0, |session| session.composer_offset), columns }
     }
 
     fn click(&mut self, x: u16, y: u16) {
         if self.search.is_some() && self.search_line().is_some_and(|(taken, _)| taken.contains(Position::new(x, y))) {
+            if self.search.as_mut().is_some_and(|search| search.click(x, y)) {
+                self.drag = Some(Drag::Search);
+            }
             return;
         }
         let window = self.box_content();
@@ -754,6 +756,12 @@ impl App {
             Some(Pointed::Thought(message)) => return self.fold(message),
             None => {}
         }
+        let editing = self.editing;
+        if self.chat_mut().and_then(|chat| chat.edit.as_mut()).is_some_and(|edit| edit.field.press(editing, x, y)) {
+            self.set_focus(Focus::Transcript);
+            self.drag = Some(Drag::Edit);
+            return;
+        }
         let layout = self.layout;
         if y < layout.prompt_top() {
             let cell = (self.chat().is_some() && y < layout.visible()).then(|| self.transcript_cell(x, y));
@@ -767,12 +775,9 @@ impl App {
             }
         } else if (layout.composer_top()..layout.status_top()).contains(&y) {
             self.set_focus(Focus::Composer);
-            let top = layout.text_top();
-            if (top..top + layout.body).contains(&y)
-                && let Some(at) = self.composer_byte(x, y)
-                && let Some(composer) = self.composer_mut()
-            {
-                composer.edit(EditKind::Other, |editor| editor.begin_selection(at));
+            let grid = self.composer_grid();
+            let x = x.clamp(grid.area.x, grid.area.right() - 1);
+            if self.composer_mut().is_some_and(|composer| composer.press(grid, x, y)) {
                 self.drag = Some(Drag::Composer);
             }
         }
@@ -783,10 +788,9 @@ impl App {
         let y = y.max(top);
         match self.drag {
             Some(Drag::Composer) => {
-                if let Some(at) = self.composer_byte(x, y)
-                    && let Some(composer) = self.composer_mut()
-                {
-                    composer.edit(EditKind::Other, |editor| editor.go(at, true));
+                let grid = self.composer_grid();
+                if let Some(composer) = self.composer_mut() {
+                    composer.drag(grid, x, y);
                 }
             }
             Some(Drag::Transcript) => {
@@ -810,6 +814,17 @@ impl App {
                 let window = self.box_content();
                 if let Some(surface) = self.boxes.last_mut() {
                     surface.drag_to(x, y, window);
+                }
+            }
+            Some(Drag::Edit) => {
+                let editing = self.editing;
+                if let Some(edit) = self.chat_mut().and_then(|chat| chat.edit.as_mut()) {
+                    edit.field.drag(editing, x, y);
+                }
+            }
+            Some(Drag::Search) => {
+                if let Some(search) = &mut self.search {
+                    search.drag(x);
                 }
             }
             None => {}

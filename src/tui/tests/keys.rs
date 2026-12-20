@@ -188,6 +188,15 @@ fn narrowed(app: &mut App, word: &str) -> Vec<String> {
     rows
 }
 
+#[test]
+fn a_click_in_a_lists_search_places_its_cursor() {
+    let mut app = searched_model_list();
+    type_text(&mut app, "needle");
+    click_in(&mut app, "needle", 3);
+    type_text(&mut app, "X");
+    assert_eq!(search_row(&mut app, 120), "🔍 neeX|dle");
+}
+
 fn searched_model_list() -> App {
     let (mut app, _events) = start();
     let more = (0..40).map(|n| model(&format!("test/more-{n}"), &format!("Model More {n}"), None));
