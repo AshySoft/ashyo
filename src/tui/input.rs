@@ -171,6 +171,9 @@ impl App {
         if control(&key, 's') {
             return self.perform(Action::OpenSettings);
         }
+        if control(&key, 'l') {
+            return self.perform(Action::OpenLibrary);
+        }
         if key.modifiers == KeyModifiers::ALT && self.focus == Focus::Composer {
             match key.code {
                 KeyCode::Char('m') => return self.perform(Action::PickModel(Target::Connection("model"))),

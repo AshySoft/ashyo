@@ -9,7 +9,7 @@ group = "Participants and prompts"
 
 ## Tabs {#tabs}
 
-Type `/library` to open it. The pane on the left lists seven tabs, one per kind of item:
+Type `/library` or press <kbd>Ctrl+L</kbd> to open it, from the chat screen or the [chat picker](@/chats.md#picker). The pane on the left lists seven tabs, one per kind of item:
 
 - **Connection presets**, the route to a model. See [below](#connection-presets) and [Connections](@/connections.md#presets).
 - **Sampler presets (chat)** and **Sampler presets (text)**, one set per protocol. See [below](#sampler-presets) and [Samplers](@/samplers.md#presets).

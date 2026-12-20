@@ -624,7 +624,10 @@ fn the_picker_is_up_at_start_over_a_screen_of_only_messages() {
 fn an_empty_picker_has_no_actions_and_enter_creates_nothing() {
     let (mut app, _events) = launch();
     press(&mut app, &[KeyCode::Tab]);
-    assert!(popup(&app).is_none() && footer(&mut app) == "alt+n: new, alt+i: import, ctrl+s: settings, esc: close");
+    assert!(
+        popup(&app).is_none()
+            && footer(&mut app) == "alt+n: new, alt+i: import, ctrl+s: settings, ctrl+l: library, esc: close"
+    );
     type_text(&mut app, "q");
     assert!(!app.quit, "the box owns the keys");
     press(&mut app, &[KeyCode::Enter]);
@@ -660,7 +663,10 @@ fn the_picker_lists_the_chats_newest_modified_first() {
     let footer = footer(&mut app);
     assert_eq!(
         (title.as_str(), footer.as_str()),
-        ("Chats — Modified ↓", "enter: open, alt+n: new, alt+i: import, ctrl+s: settings, tab: actions, esc: close")
+        (
+            "Chats — Modified ↓",
+            "enter: open, alt+n: new, alt+i: import, ctrl+s: settings, ctrl+l: library, tab: actio…"
+        )
     );
     assert_eq!(rows[..3], ["»Tea party", " Garden tea", " Picnic"]);
 }
@@ -752,6 +758,27 @@ fn ctrl_s_opens_settings_from_either_pane() {
 }
 
 #[test]
+fn ctrl_l_opens_the_library_from_either_pane() {
+    let (mut app, _events) = start();
+    new_chat(&mut app);
+    ctrl(&mut app, 'l');
+    assert_eq!(box_title(&mut app), "Library", "from the composer");
+    press(&mut app, &[KeyCode::Esc]);
+    to_transcript(&mut app);
+    ctrl(&mut app, 'l');
+    assert_eq!(box_title(&mut app), "Library", "and from the transcript");
+}
+
+#[test]
+fn ctrl_l_in_the_picker_opens_the_library_over_it_and_esc_comes_back_to_it() {
+    let (mut app, _events) = launch();
+    ctrl(&mut app, 'l');
+    assert!(matches!(app.boxes[..], [Surface::Picker(_), Surface::Board(_)]));
+    press(&mut app, &[KeyCode::Esc]);
+    assert!(matches!(app.boxes[..], [Surface::Picker(_)]));
+}
+
+#[test]
 fn ctrl_s_in_the_picker_opens_settings_over_it_and_esc_comes_back_to_it() {
     let (mut app, _events) = launch();
     ctrl(&mut app, 's');
@@ -773,7 +800,8 @@ fn a_chat_never_saved_has_no_actions() {
     press(&mut app, &[KeyCode::Tab]);
     assert!(
         popup(&app).is_none()
-            && footer(&mut app) == "enter: open, alt+n: new, alt+i: import, ctrl+s: settings, esc: close"
+            && footer(&mut app)
+                == "enter: open, alt+n: new, alt+i: import, ctrl+s: settings, ctrl+l: library, esc: close"
     );
 }
 
