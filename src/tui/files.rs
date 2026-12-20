@@ -25,11 +25,6 @@ use super::tabs;
 use super::theme::{P, bold, fg, highlight};
 use crate::disk::{DialogState, Writer};
 
-pub const IMPORT_KEYS: &str = "enter: open or pick, backspace: parent, alt+h: hidden files, esc: back";
-
-pub const EXPORT_KEYS: &str =
-    "enter: open or name, ctrl+s: save here, backspace: parent, alt+h: hidden files, esc: back";
-
 pub const FILE_NAME: &str = "File name";
 
 pub const NO_SLASH: &str = "A file name cannot hold \"/\".";
@@ -109,12 +104,6 @@ pub enum Asking {
 }
 
 impl Asking {
-    pub fn popup(&self) -> &Popup {
-        match self {
-            Asking::Name(popup) | Asking::Replace(popup, _) => popup,
-        }
-    }
-
     fn popup_mut(&mut self) -> &mut Popup {
         match self {
             Asking::Name(popup) | Asking::Replace(popup, _) => popup,
@@ -408,12 +397,7 @@ impl Pane for Files {
 
     fn footer(&self) -> Footer {
         let note = self.note.as_ref().map(|note| Line::styled(note.clone(), fg(P.error)));
-        let keys = match &self.asking {
-            Some(asking) => asking.popup().keys(),
-            None if self.pick.exports() => EXPORT_KEYS,
-            None => IMPORT_KEYS,
-        };
-        Footer { note, keys: keys.into(), notice: None }
+        Footer { note, ..Footer::default() }
     }
 
     fn render(&mut self, buffer: &mut Buffer, window: Rect) {

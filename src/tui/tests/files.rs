@@ -4,7 +4,7 @@ use std::path::Path;
 use ashyo::transcript::Format;
 
 use super::super::board::LOADING;
-use super::super::files::{EXPORT_KEYS, FILE_NAME, Files, IMPORT_KEYS, NO_DOTS, NO_SLASH};
+use super::super::files::{FILE_NAME, Files, NO_DOTS, NO_SLASH};
 use super::super::picker::EXPORT_AS;
 use super::*;
 
@@ -102,12 +102,11 @@ fn the_file_dialog_waits_on_its_worker_for_the_listing() {
 }
 
 #[test]
-fn the_import_dialog_lists_folders_then_json_files_in_any_case_from_the_first_entry_under_its_keys() {
+fn the_import_dialog_lists_folders_then_json_files_in_any_case_from_the_first_entry_under_its_title() {
     let (mut app, _) = imports();
     let listed = [" ../", "»sub/", " Nova.JSON", " bad.json", " gone.json", " warm.json"];
     assert_eq!(listing(&mut app)[1..], listed);
-    assert_eq!(cwd(&mut app), dialog("imports"));
-    assert_eq!((box_title(&mut app), footer(&mut app)), ("Import".to_owned(), IMPORT_KEYS.to_owned()));
+    assert_eq!((cwd(&mut app), box_title(&mut app)), (dialog("imports"), "Import".to_owned()));
 }
 
 #[test]
@@ -300,10 +299,10 @@ fn exports() -> (App, Written) {
 }
 
 #[test]
-fn an_export_lists_folders_and_json_files_under_its_title_and_keys() {
+fn an_export_lists_folders_and_json_files_under_its_title() {
     let (mut app, _) = exports();
     assert_eq!(listing(&mut app)[1..], [" ../", "»old/", " data.json"]);
-    assert_eq!((box_title(&mut app), files(&mut app).footer().keys), ("Export".to_owned(), EXPORT_KEYS.into()));
+    assert_eq!(box_title(&mut app), "Export");
 }
 
 #[test]
@@ -311,7 +310,6 @@ fn ctrl_s_asks_for_a_file_name_suggesting_the_items() {
     let (mut app, _) = exports();
     ctrl(&mut app, 's');
     assert_eq!((asked(&app).0, field_text(&app)), (Some(FILE_NAME.to_owned()), Some("Ada.json".to_owned())));
-    assert_eq!(footer(&mut app), "enter: save, esc: back");
     assert!(draw(&mut app, 120, 30).content.iter().any(|cell| cell.bg == P.raised), "on the raised color");
 }
 
@@ -482,7 +480,7 @@ fn alt_i_lists_the_transcripts_under_import() {
     let mut app = transcripts();
     let listed = [" ../", "»bad.json", " one.json", " tea.jsonl", " two.json", " zed.json"];
     assert_eq!(listing(&mut app)[1..], listed);
-    assert_eq!((box_title(&mut app), footer(&mut app)), ("Import".to_owned(), IMPORT_KEYS.to_owned()));
+    assert_eq!(box_title(&mut app), "Import");
 }
 
 #[test]

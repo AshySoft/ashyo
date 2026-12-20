@@ -98,13 +98,7 @@ pub fn width_at(screen: u16) -> usize {
 pub struct Footer {
     pub note: Option<Line<'static>>,
     pub notice: Option<Line<'static>>,
-    pub keys: Line<'static>,
-}
-
-impl Footer {
-    pub fn keys(keys: impl Into<String>) -> Footer {
-        Footer { keys: keys.into().into(), ..Footer::default() }
-    }
+    pub question: Option<String>,
 }
 
 fn footer_lines(footer: &Footer, window: Rect) -> Vec<Line<'static>> {
@@ -115,10 +109,12 @@ fn footer_lines(footer: &Footer, window: Rect) -> Vec<Line<'static>> {
             rows.into_iter().map(|row| Line::styled(row, note.style)).collect()
         })
     };
+    let question: Vec<Line> =
+        footer.question.iter().map(|text| Line::styled(truncate(text, width), fg(P.warning))).collect();
     let notice = wrap(&footer.notice, NOTE_ROWS);
-    let note = wrap(&footer.note, rows.saturating_sub(1 + FOOTER_CHROME + notice.len()));
-    let keys = Line::styled(truncate(&footer.keys.to_string(), width), fg(P.muted).patch(footer.keys.style));
-    [vec![Line::default()], note, notice, vec![keys]].concat()
+    let note = wrap(&footer.note, rows.saturating_sub(FOOTER_CHROME + notice.len() + question.len()));
+    let lines = [note, notice, question].concat();
+    if lines.is_empty() { lines } else { [vec![Line::default()], lines].concat() }
 }
 
 fn draw_footer(buffer: &mut Buffer, footer: &Footer, window: Rect) {
@@ -433,12 +429,8 @@ impl App {
         let surface = self.boxes.last()?;
         let resting = surface.board().and_then(|board| board.notice).map(|notice| (notice.to_owned(), P.muted));
         let notice = self.reported().filter(|_| !self.chats_notice).or(resting);
-        let mut footer =
-            Footer { notice: notice.map(|(text, color)| Line::styled(text, fg(color))), ..surface.footer() };
-        if self.quit_prompt {
-            footer.keys = Line::styled(self.quit_question(), fg(P.warning));
-        }
-        Some(footer)
+        let notice = notice.map(|(text, color)| Line::styled(text, fg(color)));
+        Some(Footer { notice, question: self.quit_prompt.then(|| self.quit_question()), ..surface.footer() })
     }
 
     pub fn box_content(&self) -> Rect {

@@ -9,10 +9,6 @@ use super::scroll::moved;
 use super::settings::UNSAVED_CHANGES;
 use super::theme::P;
 
-pub const KEYS: &str = "ctrl+s: save, ctrl+z: undo, ctrl+r: redo, esc: close";
-
-pub const SELECTED_KEYS: &str = "ctrl+c: copy, ctrl+x: cut, esc: clear";
-
 pub const CLOSING: &str = "Closing will discard the current changes unless you save them first.";
 
 pub const ANSWERS: [&str; 3] = ["Discard and close", "Save then close", "Cancel"];
@@ -78,14 +74,6 @@ impl TextEditor {
     pub fn paste(&mut self, text: &str) {
         let text = line_breaks(text);
         self.composer.edit(EditKind::Other, |editor| editor.insert_str(&text));
-    }
-
-    pub fn keys(&self) -> &'static str {
-        match &self.asking {
-            Some(popup) => popup.keys(),
-            None if self.selected_text().is_some() => SELECTED_KEYS,
-            None => KEYS,
-        }
     }
 
     pub fn handle_key(&mut self, key: KeyEvent, visible: usize) -> Typed {

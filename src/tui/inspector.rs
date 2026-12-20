@@ -11,7 +11,6 @@ use ratatui::text::{Line, Span};
 use super::app::{Action, Command, Generate};
 use super::board::LOADING;
 use super::format::{self, grouped, wrap, wrap_ranges};
-use super::frame::Footer;
 use super::reader::{Built, Reader, Rows, scrolled};
 use super::scroll::{PAD, follow_row};
 use super::status::percent_of;
@@ -52,11 +51,6 @@ impl Inspector {
 impl Pane for Inspector {
     fn name(&self) -> Cow<'_, str> {
         Cow::Borrowed("Prompt inspector")
-    }
-
-    fn footer(&self) -> Footer {
-        let keys = if self.loading.is_some() { "esc: cancel" } else { "enter: send, esc: cancel" };
-        Footer::keys(keys)
     }
 
     fn render(&mut self, buffer: &mut Buffer, window: Rect) {
@@ -248,14 +242,6 @@ impl Itemization {
 impl Pane for Itemization {
     fn name(&self) -> Cow<'_, str> {
         Cow::Borrowed("Prompt itemization")
-    }
-
-    fn footer(&self) -> Footer {
-        let keys = match self.view {
-            View::Breakdown => "enter: open, esc: close",
-            _ => "esc: close",
-        };
-        Footer::keys(keys)
     }
 
     fn render(&mut self, buffer: &mut Buffer, window: Rect) {

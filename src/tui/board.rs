@@ -1271,44 +1271,7 @@ impl Pane for Board {
     }
 
     fn footer(&self) -> Footer {
-        let keys = match &self.mode {
-            Mode::Rows => {
-                let keys = if !self.on_rows {
-                    "← →: switch pane"
-                } else if !self.actions().is_empty() {
-                    "enter: change, tab: actions"
-                } else if (self.field()).is_some_and(|field| !lists(field.control) || self.entry().is_some())
-                    || self.current().is_some_and(|row| row.runs.is_some())
-                {
-                    "enter: change"
-                } else {
-                    "← →: switch pane"
-                };
-                let escape = if self.content.opened().is_some() {
-                    "back"
-                } else if self.filter_text().is_some() {
-                    "clear"
-                } else {
-                    "close"
-                };
-                return Footer { note: self.note(), keys: format!("{keys}, esc: {escape}").into(), notice: None };
-            }
-            Mode::Act(popup) | Mode::Name { popup, .. } | Mode::Delete { popup, .. } | Mode::Switch { popup, .. } => {
-                popup.keys()
-            }
-            Mode::List(list) => match list.choosing {
-                _ if list.previews() => "↑↓: preview, enter: choose, esc: cancel",
-                _ if list.loading.is_none() && !list.search.is_empty() && list.shown().is_empty() => "esc: clear",
-                Choosing::Models if !list.search.is_empty() => "enter: set, esc: clear",
-                Choosing::Models => "enter: set, esc: back",
-                Choosing::Additions => "enter: add, esc: back",
-                Choosing::Books { .. } if !list.search.is_empty() => "enter: choose, esc: clear",
-                Choosing::Options | Choosing::Accounts | Choosing::Books { .. } => "enter: choose, esc: back",
-            },
-            Mode::Edit(_) => "enter: save, esc: cancel",
-            Mode::Text(text) => text.keys(),
-        };
-        Footer { note: self.note(), keys: keys.into(), notice: None }
+        Footer { note: self.note(), ..Footer::default() }
     }
 
     fn render(&mut self, buffer: &mut Buffer, window: Rect) {

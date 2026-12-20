@@ -141,7 +141,7 @@ With **Show message indices** on (the default), every message header shows its n
 Keys always go to the part of the screen that has focus: the composer or the transcript. <kbd>Ctrl+↑</kbd> moves focus up into the transcript and <kbd>Ctrl+↓</kbd> back down to the composer; a click does the same. Leaving the transcript clears its mark, and entering it with <kbd>Ctrl+↑</kbd> marks the last message. Leaving the composer closes the completion dock. A few keys work the same from either place:
 
 <kbd>Ctrl+Q</kbd>
-: Stops the shown chat's reply while one is generating. When the shown chat has no reply generating, it quits as `/quit` does, so pressing it twice during a reply stops the reply and then asks whether to quit. It works anywhere in Ashyo: the composer, the transcript, its search and every box and popup. Only the quit question itself ignores it. With a box open, the question shows in the box's footer in place of its keys.
+: Stops the shown chat's reply while one is generating. When the shown chat has no reply generating, it quits as `/quit` does, so pressing it twice during a reply stops the reply and then asks whether to quit. It works anywhere in Ashyo: the composer, the transcript, its search and every box and popup. Only the quit question itself ignores it. With a box open, the question shows on the last row of the box's footer.
 
 <kbd>Alt+V</kbd>
 : Flips **Verbose mode**, which unfolds or folds every reply's [reasoning](@/transcript.md#reasoning), and saves it. It works from the composer, the transcript, its search and a delete question, and does nothing while a box or the quit question is open.

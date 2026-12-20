@@ -11,7 +11,6 @@ use serde_json::Value;
 use super::app::{Action, Command};
 use super::completion::{Choice, LOADING_MODELS, no_models};
 use super::field::Target;
-use super::frame::Footer;
 use super::scroll::{draw_empty, draw_window, follow_row, list_columns, row_at, scrolled};
 use super::search::Search;
 use super::surface::{Answered, Pane};
@@ -47,15 +46,6 @@ impl Models {
 impl Pane for Models {
     fn name(&self) -> Cow<'_, str> {
         Cow::Borrowed("Models")
-    }
-
-    fn footer(&self) -> Footer {
-        Footer::keys(match (self.rows.is_empty(), self.search.is_empty()) {
-            (true, true) => "esc: close",
-            (true, false) => "esc: clear",
-            (false, true) => "enter: set, esc: close",
-            (false, false) => "enter: set, esc: clear",
-        })
     }
 
     fn render(&mut self, buffer: &mut Buffer, window: Rect) {

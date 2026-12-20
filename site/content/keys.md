@@ -1,6 +1,6 @@
 +++
 title = "Keyboard reference"
-description = "Every key Ashyo understands, grouped by where you are when you press it. Keybindings are fixed and there is no key help inside the app, so this is the page to keep open while you learn. Each box's last line shows the hints that matter right now, such as \"enter: open, esc: close\", and the mouse wheel scrolls whatever is under the pointer, so while a box is open it scrolls the box only with the pointer over it."
+description = "Every key Ashyo understands, grouped by where you are when you press it. Keybindings are fixed and there is no key help inside the app, so this is the page to keep open while you learn. The mouse wheel scrolls whatever is under the pointer, so while a box is open it scrolls the box only with the pointer over it."
 weight = 7
 
 [extra]

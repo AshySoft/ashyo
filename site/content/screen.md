@@ -91,13 +91,13 @@ A report stays until you press a key or paste, a newer report replaces it, or an
 
 A failure in a parked chat never reaches the notice line: it is only written to the log, and the desktop [reply alert](#alerts) still fires when **Reply alert** is **Always**, or **When unfocused** while your terminal window does not have focus.
 
-The **quit question** appears whenever you quit. It asks "Quit? \[y/N\]", or names what quitting would cut short or lose: "A generation is running. Quit anyway? \[y/N\]", "A message edit is open. Quit anyway? \[y/N\]", "The text editor has unsaved changes. Quit anyway? \[y/N\]", or two or three of these joined, such as "A generation is running and a message edit is open. Quit anyway? \[y/N\]". It is a single row in the warning color with no hint under it, cut with "…" when the window is too narrow for it. While a box is open, it shows in the box's footer in place of the box's keys. <kbd>y</kbd> quits and <kbd>n</kbd> or <kbd>Esc</kbd> keeps working, with focus in the composer and any open box as it was. A paste while the question is open goes nowhere. A failure to refresh a chat is reported once and not repeated until the message changes.
+The **quit question** appears whenever you quit. It asks "Quit? \[y/N\]", or names what quitting would cut short or lose: "A generation is running. Quit anyway? \[y/N\]", "A message edit is open. Quit anyway? \[y/N\]", "The text editor has unsaved changes. Quit anyway? \[y/N\]", or two or three of these joined, such as "A generation is running and a message edit is open. Quit anyway? \[y/N\]". It is a single row in the warning color with no hint under it, cut with "…" when the window is too narrow for it. While a box is open, it shows on the last row of the box's footer instead. <kbd>y</kbd> quits and <kbd>n</kbd> or <kbd>Esc</kbd> keeps working, with focus in the composer and any open box as it was. A paste while the question is open goes nowhere. A failure to refresh a chat is reported once and not repeated until the message changes.
 
 ## Boxes {#boxes}
 
 Anything bigger than a line opens as a box over the transcript: the Settings and Library board, the chat picker, the model dialog, the prompt inspector and itemization, the log viewer and the file dialog. Boxes stack, so a file dialog can open over the Library.
 
-A box is centered on the window, three quarters of its width and three quarters of its height, so in a window of 80 columns by 24 rows it is 60 columns wide and 18 rows tall. It is filled with the scheme's [shadow color](#themes) and has no border: its text sits two columns in from each side and one row in from the top and bottom. The bold title is its first row, with a blank row under it, and at the bottom come a blank row, up to two rows of notes, up to two rows for a report, and a last line of key hints such as "enter: open, esc: close". The key hints change with what you are doing, so they are the quickest reminder of what a box can do right now; the full list is in the [Keyboard reference](@/keys.md).
+A box is centered on the window, three quarters of its width and three quarters of its height, so in a window of 80 columns by 24 rows it is 60 columns wide and 18 rows tall. It is filled with the scheme's [shadow color](#themes) and has no border: its text sits two columns in from each side and one row in from the top and bottom. The bold title is its first row, with a blank row under it, and when there is something to note, the bottom holds a blank row, up to two rows of notes and up to two rows for a report. A box shows no key hints; every key is listed in the [Keyboard reference](@/keys.md). With nothing to note, the box's content runs down to its bottom row.
 
 - The mouse wheel over a box scrolls it. While a box is open, a click or a wheel turn anywhere outside it does nothing.
 - A click on a row of a list moves the highlight to that row and does nothing more, so opening or choosing it still takes <kbd>Enter</kbd>. This works in the chat picker, the model dialog, the Settings and Library boards and the file dialog. A click on a heading does nothing, and so does any click while an inline field or a popup is open.
@@ -106,7 +106,7 @@ A box is centered on the window, three quarters of its width and three quarters 
 - Pasting while a box is open goes into the box's current field.
 - Held with <kbd>Ctrl</kbd>, <kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>PageUp</kbd>, <kbd>PageDown</kbd>, <kbd>Home</kbd> and <kbd>End</kbd> do nothing in a box, so <kbd>Ctrl+Home</kbd> leaves the log viewer where it is and <kbd>Ctrl+PageDown</kbd> leaves the chat picker's list in place. Without <kbd>Ctrl</kbd> they move and scroll as usual.
 
-A failure or notice that comes from what you do in a box shows in the box's footer, under its notes and right above its key hints, in red for a failure and the muted color for a notice. It wraps to at most two rows and stays until your next key, as on the [notice line](#notice-line). The first-run hint "Set up a connection to start chatting." shows there too, for as long as that Settings box is open.
+A failure or notice that comes from what you do in a box shows in the box's footer, under its notes, in red for a failure and the muted color for a notice. It wraps to at most two rows and stays until your next key, as on the [notice line](#notice-line). The first-run hint "Set up a connection to start chatting." shows there too, for as long as that Settings box is open.
 
 In a short window the report, or the first-run hint, gets its footer rows before the notes do, and a box too short for it gives up rows of its own content, so it shows in the footer and never on the notice line.
 
@@ -120,7 +120,7 @@ Some boxes have a **tab strip** under the title: the itemization and the log vie
 
 ## Colors {#themes}
 
-The **Theme colors** row on the **Appearance** tab of Settings offers ten color schemes. While you browse the list the whole screen previews each scheme live, with the hint "↑↓: preview, enter: choose, esc: cancel". The Settings box shows the scheme at full strength, and the screen behind it shows the scheme dimmed, as behind any box.
+The **Theme colors** row on the **Appearance** tab of Settings offers ten color schemes. While you browse the list the whole screen previews each scheme live. The Settings box shows the scheme at full strength, and the screen behind it shows the scheme dimmed, as behind any box.
 
 | Scheme | Background |
 |---|---|

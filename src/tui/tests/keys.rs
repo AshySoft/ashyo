@@ -848,18 +848,17 @@ fn ctrl_q_stops_the_shown_reply_from_a_box_or_the_search_but_not_under_the_quit_
 }
 
 #[test]
-fn ctrl_q_in_a_box_asks_on_its_keys_row_in_the_warning_color_and_n_gives_the_keys_back() {
+fn ctrl_q_in_a_box_asks_on_a_footer_row_in_the_warning_color_and_n_takes_it_away() {
     let (mut app, _events) = start();
     alt(&mut app, 'c');
-    let keys = footer(&mut app);
     ctrl(&mut app, 'q');
     let (buffer, window) = (draw(&mut app, 120, 30), app.box_areas().2);
     assert_eq!(
-        (footer(&mut app), fg_at(&buffer, window.x, window.bottom() - 1)),
-        (IDLE_QUIT_QUESTION.into(), P.warning)
+        (footer_rows(&mut app), fg_at(&buffer, window.x, window.bottom() - 1)),
+        (vec![String::new(), IDLE_QUIT_QUESTION.to_owned()], P.warning)
     );
     press(&mut app, &[KeyCode::Char('n')]);
-    assert_eq!((footer(&mut app), app.boxes.len()), (keys, 1));
+    assert_eq!((footer_rows(&mut app), app.boxes.len()), (Vec::new(), 1));
 }
 
 #[test]

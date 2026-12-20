@@ -42,12 +42,11 @@ fn system_prompt() -> App {
 }
 
 #[test]
-fn a_text_area_opens_in_the_whole_box_over_its_keys() {
+fn a_text_area_opens_in_the_whole_box() {
     let mut app = system_prompt();
     let (_, rows) = picker_box(&mut app);
     assert_eq!(rows[0], "A curious human.", "from the content's left edge:\n{}", rows.join("\n"));
     assert!(rows[1..].iter().all(String::is_empty), "nothing else in the box:\n{}", rows.join("\n"));
-    assert_eq!(footer(&mut app), KEYS);
 }
 
 #[test]
@@ -109,9 +108,8 @@ fn changed() -> App {
 fn esc_clears_a_selection_first() {
     let mut app = me();
     ctrl(&mut app, 'a');
-    assert_eq!(footer(&mut app), SELECTED_KEYS);
     press(&mut app, &[KeyCode::Esc]);
-    assert_eq!((selected(&mut app), footer(&mut app)), (None, KEYS.to_owned()));
+    assert_eq!((selected(&mut app), on_rows(&mut app)), (None, false));
 }
 
 #[test]
@@ -131,7 +129,6 @@ fn esc_over_changes_asks_in_a_popup_on_discard() {
     let answers = ANSWERS.map(str::to_owned).to_vec();
     assert_eq!(asked(&app), (Some("Unsaved changes".to_owned()), Some(CLOSING.to_owned()), answers));
     assert_eq!(highlighted(&app).as_deref(), Some("Discard and close"));
-    assert_eq!(footer(&mut app), "↑↓: move, enter: choose, esc: back");
     assert!(draw(&mut app, 120, 30).content.iter().any(|cell| cell.bg == P.raised), "on the raised color");
 }
 

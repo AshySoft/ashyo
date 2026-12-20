@@ -14,7 +14,7 @@ Type `/settings` or press <kbd>Ctrl+S</kbd> to open the screen, from the chat sc
 What you are editing depends on where you opened it from:
 
 - **With a chat open**, Settings edits that chat and nothing else. Two chats can use different models, system prompts and lore books at the same time.
-- **With no chat open**, Settings edits the defaults that every new chat starts from. This is what you see on first run, when Ashyo opens the Connection tab with the notice "Set up a connection to start chatting." above the keys in its footer.
+- **With no chat open**, Settings edits the defaults that every new chat starts from. This is what you see on first run, when Ashyo opens the Connection tab with the notice "Set up a connection to start chatting." in its footer.
 
 General and Appearance are different: they are about the app, not about a chat, so they are global and take effect the moment you change them.
 
@@ -69,7 +69,7 @@ Everything about how chats look and sort. Each change applies on the spot, to ev
 
 | Row | Default | What it does |
 |---|---|---|
-| **Theme colors** | Ashyo Dark | One of ten schemes: Ashyo Dark, Ashyo Light, Graphite, Mist, and Blue, Rose or Violet variants of Graphite (dark) and Mist (light). The list previews each scheme live as you move through it, with the hint "↑↓: preview, enter: choose, esc: cancel". See [Themes](@/screen.md#themes). |
+| **Theme colors** | Ashyo Dark | One of ten schemes: Ashyo Dark, Ashyo Light, Graphite, Mist, and Blue, Rose or Violet variants of Graphite (dark) and Mist (light). The list previews each scheme live as you move through it. See [Themes](@/screen.md#themes). |
 | **Chat sort criteria** | Modified | How the chat picker orders chats: Name, Created, Modified, Turns, Duration or Size. <kbd>Alt+S</kbd> in the picker changes this too and saves it here. See [Sorting](@/chats.md#sorting). |
 | **Sort chats ascending** | off | The picker's direction. Off puts the newest or largest first. |
 | **Lore entry sort criteria** | Book order | How a lore book's entries list in the Library: Book order, Comment or Insertion order. |
@@ -167,7 +167,7 @@ Settings and the Library share one layout and one set of keys. The screen is spl
 <kbd>Alt+S</kbd>, <kbd>Alt+&lt;</kbd>, <kbd>Alt+></kbd>
 : Sort a tab's entries and set the direction, keeping the cursor on the same entry. Used by lore book entries in the Library.
 
-Rows sit in sections with headings. Each row shows its label on the left and its value on the right, cut to fit one line, with **∗** marking an override. The footer shows the keys that apply right now, such as "← →: switch pane", "enter: change, tab: actions" and "esc: back", "esc: clear" or "esc: close", along with the row's help text. A refusal shows there in red instead. A failure or notice from something you did in Settings shows under the help text, right above the keys.
+Rows sit in sections with headings. Each row shows its label on the left and its value on the right, cut to fit one line, with **∗** marking an override. The footer shows the row's help text, or a refusal in red instead. A failure or notice from something you did in Settings shows under the help text.
 
 ### Editing in place {#inline-editing}
 
@@ -231,7 +231,7 @@ Long texts such as system prompts and lore content open a full-screen editor tit
 <kbd>Shift</kbd> with movement, <kbd>PageUp</kbd> / <kbd>PageDown</kbd>
 : Select, and page (with <kbd>Shift</kbd>, select by pages).
 
-A click places the cursor, a drag selects and the wheel scrolls. With text selected, the footer switches to "ctrl+c: copy, ctrl+x: cut, esc: clear".
+A click places the cursor, a drag selects and the wheel scrolls.
 
 ### Filters {#filters}
 

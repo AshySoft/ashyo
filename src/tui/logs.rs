@@ -11,7 +11,6 @@ use ratatui::text::Line;
 
 use super::app::Command;
 use super::format::{self, wrap_ranges, wrap_words};
-use super::frame::Footer;
 use super::reader::{Reader, Rows, scrolled};
 use super::surface::Pane;
 use super::tabs;
@@ -121,10 +120,6 @@ impl Logs {
 impl Pane for Logs {
     fn name(&self) -> Cow<'_, str> {
         Cow::Borrowed("Log viewer")
-    }
-
-    fn footer(&self) -> Footer {
-        Footer::keys("esc: close")
     }
 
     fn render(&mut self, buffer: &mut Buffer, window: Rect) {

@@ -17,7 +17,6 @@ use super::board::{Sorting, sort_chord};
 use super::field::Target;
 use super::files::{ChatExport, Pick};
 use super::format::{self, truncate, width, wrap_words};
-use super::frame::Footer;
 use super::popup::{self, Outcome, Popup};
 use super::scroll::{PAD, draw_empty, draw_list, draw_rows, follow_row, list_columns, nearest_row, row_at, scrolled};
 use super::surface::Pane;
@@ -300,20 +299,6 @@ impl Picker {
 impl Pane for Picker {
     fn name(&self) -> Cow<'_, str> {
         Cow::Borrowed(&self.name)
-    }
-
-    fn footer(&self) -> Footer {
-        Footer::keys(match &self.mode {
-            Mode::Rows if self.saved() => {
-                "enter: open, alt+n: new, alt+i: import, ctrl+s: settings, ctrl+l: library, tab: actions, esc: close"
-            }
-            Mode::Rows if self.chosen().is_none() => {
-                "alt+n: new, alt+i: import, ctrl+s: settings, ctrl+l: library, esc: close"
-            }
-            Mode::Rows => "enter: open, alt+n: new, alt+i: import, ctrl+s: settings, ctrl+l: library, esc: close",
-            Mode::Details(_) => "esc: back",
-            Mode::Popup(popup, _) => popup.keys(),
-        })
     }
 
     fn render(&mut self, buffer: &mut Buffer, window: Rect) {

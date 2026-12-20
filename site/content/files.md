@@ -88,7 +88,7 @@ Tabs across the top of the box name the levels: **Error**, **Warn**, **Info**, *
 
 The viewer, and each tab you switch to, opens scrolled to the newest record. While it stays there, new records scroll into view as they arrive. Scroll back with <kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>PageUp</kbd>, <kbd>PageDown</kbd>, <kbd>Home</kbd> or the mouse wheel and the viewer stays where you left it as records keep coming. <kbd>End</kbd> takes you back to the newest record, and the viewer follows new ones again.
 
-Drag with the mouse to select text, past the top or bottom edge to scroll as you go, or press <kbd>Ctrl+A</kbd> to select every record on the tab. <kbd>Ctrl+C</kbd> copies the selection. The viewer has no search. <kbd>Esc</kbd> clears a selection first, then closes the viewer, and the footer reads "esc: close".
+Drag with the mouse to select text, past the top or bottom edge to scroll as you go, or press <kbd>Ctrl+A</kbd> to select every record on the tab. <kbd>Ctrl+C</kbd> copies the selection. The viewer has no search. <kbd>Esc</kbd> clears a selection first, then closes the viewer.
 
 The viewer holds the newest 10,000 records of the run. An older record leaves the viewer and stays in `ashyo.log`. The **Log level** row decides what is recorded for the viewer and the file alike, so a record below the level shows in neither. With logging off, the viewer shows only "Logging is off; set Log level in Settings to turn it on."
 

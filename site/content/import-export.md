@@ -75,6 +75,4 @@ Every import and export goes through the same box, titled **Import** or **Export
 <kbd>Esc</kbd>
 : Back.
 
-The footer spells the keys out: "enter: open or pick, backspace: parent, alt+h: hidden files, esc: back" when importing, and "enter: open or name, ctrl+s: save here, backspace: parent, alt+h: hidden files, esc: back" when exporting.
-
 A file name must not be blank, must not contain `/`, and cannot be "." or "..". Saving over an existing file asks "Replace &lt;name>?" with **Keep** and **Replace**. If something goes wrong you see "Cannot write &lt;path>: …" or "Cannot open &lt;dir>: …" in red inside the dialog, and an import that is refused shows its reason in red inside the dialog too. Listing, reading and writing happen in the background with a loading placeholder, and keys are ignored while a file is being written.

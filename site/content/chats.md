@@ -22,7 +22,7 @@ Chats that are already open come first, then a rule, then every other chat on yo
 - <kbd>Tab</kbd> **opens the actions** for a saved chat: **Details**, **Rename**, **Export…** and **Delete**. A chat that has never been saved, or an empty list, has no actions.
 - The mouse wheel scrolls the list, and a click highlights the chat under the pointer. Opening it still takes <kbd>Enter</kbd>.
 
-The footer hint follows what you can do, for example "enter: open, alt+n: new, alt+i: import, ctrl+s: settings, ctrl+l: library, tab: actions, esc: close", cut short with "…" when the window is too narrow for all of it. While the picker is open, the composer underneath keeps its height and your draft.
+While the picker is open, the composer underneath keeps its height and your draft.
 
 ### Details {#details}
 

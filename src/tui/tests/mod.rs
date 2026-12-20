@@ -54,7 +54,7 @@ use super::session::Session;
 use super::settings::{CATEGORIES, Category, FIRST_RUN, NO_ACCOUNT, Settings};
 use super::surface::{Pane, Surface};
 use super::terminal;
-use super::text_editor::{ANSWERS, CLOSING, KEYS, SELECTED_KEYS, TextEditor};
+use super::text_editor::{ANSWERS, CLOSING, TextEditor};
 use super::theme::{P, dim, palette};
 use crate::support::http::{self, Gate, Routes};
 use crate::support::logs as logfile;
@@ -644,8 +644,7 @@ fn search_row(app: &mut App, columns: u16) -> String {
 }
 
 fn note_row(app: &mut App) -> String {
-    let rows = footer_rows(app);
-    rows.get(1..rows.len().saturating_sub(1)).and_then(|notes| notes.first()).cloned().unwrap_or_default()
+    footer_rows(app).get(1).cloned().unwrap_or_default()
 }
 
 fn field_text(app: &App) -> Option<String> {
@@ -803,7 +802,9 @@ fn popup(app: &App) -> Option<&Popup> {
     match app.boxes.last() {
         Some(Surface::Board(board)) => board.popup(),
         Some(Surface::Picker(picker)) => picker.popup(),
-        Some(Surface::Files(files)) => files.asking.as_ref().map(super::files::Asking::popup),
+        Some(Surface::Files(files)) => files.asking.as_ref().map(|asking| match asking {
+            super::files::Asking::Name(popup) | super::files::Asking::Replace(popup, _) => popup,
+        }),
         Some(_) => None,
         None => app.confirmation().map(|asked| &asked.popup),
     }

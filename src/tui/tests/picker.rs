@@ -42,16 +42,11 @@ fn a_boxs_title_is_its_name_in_bold_over_a_blank_shadow_row() {
 }
 
 #[test]
-fn a_boxs_footer_is_a_blank_shadow_row_over_its_keys_under_the_content() {
+fn a_box_with_nothing_to_note_gives_its_content_every_row_of_its_window() {
     let (app, buffer) = boxed();
     let (below, window) = (app.box_content().bottom(), app.box_areas().2);
     assert!(row(&buffer, 6).contains("Chat "));
-    assert_eq!(below, window.bottom() - 2, "the footer's two rows end the window");
-    assert_eq!(
-        [cells(&buffer, below, window.x, window.right()), cells(&buffer, below + 1, window.x, window.right())],
-        [" ".repeat(56), "enter: open, alt+n: new, alt+i: import, ctrl+s: setting…".to_owned()]
-    );
-    assert_eq!((buffer[(window.x, below)].bg, fg_at(&buffer, window.x, below + 1)), (P.shadow, P.muted));
+    assert_eq!(below, window.bottom(), "no footer rows, keys or otherwise");
 }
 
 #[test]
@@ -251,7 +246,7 @@ fn inspecting() -> (App, mpsc::Sender<StreamEvent>, String) {
 }
 
 #[test]
-fn a_loading_inspector_has_a_loading_row_and_a_cancel_footer_and_enter_sends_nothing() {
+fn a_loading_inspector_has_a_loading_row_and_enter_sends_nothing() {
     let (mut app, _events, _) = inspecting();
     let buffer = draw(&mut app, 120, 40);
     let (_, title, window) = app.box_areas();
@@ -260,7 +255,6 @@ fn a_loading_inspector_has_a_loading_row_and_a_cancel_footer_and_enter_sends_not
         cells(&buffer, window.y, window.x, window.right()).trim_end().to_owned(),
     );
     assert_eq!(drawn, ("Prompt inspector".to_owned(), "Loading…".to_owned()));
-    assert_eq!(footer(&mut app), "esc: cancel", "no protocol while it loads");
     press(&mut app, &[KeyCode::Enter]);
     assert!(app.live().is_none());
 }
@@ -624,10 +618,7 @@ fn the_picker_is_up_at_start_over_a_screen_of_only_messages() {
 fn an_empty_picker_has_no_actions_and_enter_creates_nothing() {
     let (mut app, _events) = launch();
     press(&mut app, &[KeyCode::Tab]);
-    assert!(
-        popup(&app).is_none()
-            && footer(&mut app) == "alt+n: new, alt+i: import, ctrl+s: settings, ctrl+l: library, esc: close"
-    );
+    assert!(popup(&app).is_none());
     type_text(&mut app, "q");
     assert!(!app.quit, "the box owns the keys");
     press(&mut app, &[KeyCode::Enter]);
@@ -660,15 +651,10 @@ fn the_picker_lists_the_chats_newest_modified_first() {
     let (mut app, _) = listed();
     assert_eq!(picker_rows(&mut app), ["Tea party", "Garden tea", "Picnic", "Tea party"]);
     let (title, rows) = picker_box(&mut app);
-    let footer = footer(&mut app);
     assert_eq!(
-        (title.as_str(), footer.as_str()),
-        (
-            "Chats — Modified ↓",
-            "enter: open, alt+n: new, alt+i: import, ctrl+s: settings, ctrl+l: library, tab: actio…"
-        )
+        (title.as_str(), &rows[..3]),
+        ("Chats — Modified ↓", &["»Tea party", " Garden tea", " Picnic"].map(str::to_owned)[..])
     );
-    assert_eq!(rows[..3], ["»Tea party", " Garden tea", " Picnic"]);
 }
 
 #[test]
@@ -798,11 +784,7 @@ fn alt_c_leaves_the_picker_open() {
 fn a_chat_never_saved_has_no_actions() {
     let Pinned { mut app, .. } = pinned();
     press(&mut app, &[KeyCode::Tab]);
-    assert!(
-        popup(&app).is_none()
-            && footer(&mut app)
-                == "enter: open, alt+n: new, alt+i: import, ctrl+s: settings, ctrl+l: library, esc: close"
-    );
+    assert!(popup(&app).is_none());
 }
 
 fn on_tea_party(app: &mut App) {
@@ -816,7 +798,7 @@ fn tab_opens_a_menu_of_the_chats_actions_that_owns_the_keys() {
     assert_eq!(picker(&mut app).chosen().unwrap().id, id, "past the rule");
     press(&mut app, &[KeyCode::Tab]);
     let acts = ["Details", "Rename", EXPORT, "Delete"].map(str::to_owned).to_vec();
-    assert_eq!((asked(&app), footer(&mut app)), ((None, None, acts), "↑↓: move, enter: choose, esc: back".to_owned()));
+    assert_eq!(asked(&app), (None, None, acts));
     draw(&mut app, 80, 12);
     let ((cursor, offset), window) = ((picker(&mut app).cursor, picker(&mut app).offset), app.box_content());
     press(&mut app, &[KeyCode::Down, KeyCode::Down, KeyCode::Down, KeyCode::Down]);
@@ -831,10 +813,7 @@ fn a_chats_details_show_its_name_then_its_excerpt_and_esc_returns_to_the_rows() 
     on_tea_party(&mut app);
     run_act(&mut app, "Details");
     let rows = box_at(&mut app, 240, 30).1;
-    assert_eq!(
-        (footer(&mut app).as_str(), &rows[..2]),
-        ("esc: back", &["Tea party".to_owned(), "Shall we have tea?".to_owned()][..])
-    );
+    assert_eq!(rows[..2], ["Tea party", "Shall we have tea?"]);
     press(&mut app, &[KeyCode::Esc]);
     assert!(picker(&mut app).mode == Mode::Rows && picker(&mut app).chosen().unwrap().id == id);
 }
@@ -1390,11 +1369,11 @@ fn every_boxs_rows_reach_its_two_blank_columns_whether_or_not_they_scroll_with_n
             "itemization" => &[KeyCode::Tab, KeyCode::Down],
             _ => &[],
         };
-        draw(&mut app, 80, 17);
+        draw(&mut app, 80, 14);
         for &code in keys {
             app.handle_input(Event::Key(key(code)));
         }
-        assert_eq!(edge(&mut app, (80, 17)), (true, true, 2), "{open}: scrolling");
+        assert_eq!(edge(&mut app, (80, 14)), (true, true, 2), "{open}: scrolling");
         assert_eq!(edge(&mut app, (200, 80)), (true, false, 2), "{open}: fitting");
         app.boxes.clear();
     }

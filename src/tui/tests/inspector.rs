@@ -60,10 +60,7 @@ fn a_send_or_a_swipe_opens_the_inspector_on_its_generation() {
         let Some(Surface::Inspector(inspector)) = app.boxes.last() else { panic!("{path} opens the inspector") };
         assert_eq!(inspector.generate, generate);
         let (title, window) = box_at(&mut app, 120, 40);
-        assert_eq!(
-            (title, footer_rows(&mut app)),
-            ("Prompt inspector".to_owned(), vec![String::new(), "enter: send, esc: cancel".to_owned()])
-        );
+        assert_eq!((title, footer_rows(&mut app)), ("Prompt inspector".to_owned(), Vec::<String>::new()));
         assert!(window.iter().any(|row| row.contains("Go on.")), "{window:?}");
     }
 }
@@ -101,7 +98,7 @@ fn an_unrecorded_itemization_shows_nothing_and_has_no_views() {
     reply_chat(&mut app, "Answer.");
     mark(&mut app, 0);
     press(&mut app, &[KeyCode::Char('i')]);
-    assert_eq!((box_title(&mut app), footer(&mut app)), ("Prompt itemization".to_owned(), "esc: close".to_owned()));
+    assert_eq!(box_title(&mut app), "Prompt itemization");
     assert_shows(&mut app, "Not recorded");
     assert_shows(&mut app, "Nothing to show for this message.");
     press(&mut app, &[KeyCode::Tab]);
@@ -120,7 +117,6 @@ fn recorded(artifact: &str) -> App {
 #[test]
 fn a_recorded_itemizations_overview_lists_its_counts_and_evictions() {
     let mut app = recorded("the prompt");
-    assert_eq!(footer(&mut app), "esc: close");
     for text in [
         "Recorded",
         "Request: Send",
@@ -200,8 +196,7 @@ fn breakdown() -> App {
 #[test]
 fn the_breakdown_lists_folded_rows_the_highlight_filled_that_open_on_enter_over_their_source() {
     let mut app = breakdown();
-    let shown = (itemization(&mut app).view, footer(&mut app));
-    assert_eq!(shown, (ItemizationView::Breakdown, "enter: open, esc: close".to_owned()));
+    assert_eq!(itemization(&mut app).view, ItemizationView::Breakdown);
     assert_shows(&mut app, "▶ System prompt");
     assert_shows(&mut app, "A long reply. A long r");
     let buffer = draw(&mut app, 160, 50);
@@ -247,14 +242,14 @@ fn a_wheel_turn_lands_on_the_breakdown_as_a_frame_after_the_inputs_before_it_lea
     mouse(&mut app, MouseEventKind::ScrollUp, window.x, window.y);
     draw(&mut app, 80, 12);
     let at = |app: &mut App| (itemization(app).cursor, itemization(app).reader.offset);
-    assert_eq!(at(&mut app), (3, 6 - WHEEL_STEP as usize), "the wheel scrolls up from the last row Down showed");
+    assert_eq!(at(&mut app), (3, 4 - WHEEL_STEP as usize), "the wheel scrolls up from the last row Down showed");
     press(&mut app, &[KeyCode::Up]);
     draw(&mut app, 80, 12);
-    assert_eq!(at(&mut app), (2, 5), "up moves it a row and scrolls it back into view");
+    assert_eq!(at(&mut app), (2, 3), "up moves it a row and scrolls it back into view");
     mouse(&mut app, MouseEventKind::ScrollDown, window.x, window.y);
     mouse(&mut app, MouseEventKind::ScrollUp, window.x, window.y);
     draw(&mut app, 80, 12);
-    assert_eq!(at(&mut app), (2, 6 - WHEEL_STEP as usize), "a turn up after one past the end starts from the end");
+    assert_eq!(at(&mut app), (2, 4 - WHEEL_STEP as usize), "a turn up after one past the end starts from the end");
 }
 
 fn lowered() -> App {
@@ -285,7 +280,7 @@ fn down_then_leaving_and_returning_to_the_breakdown_in_one_frame_leave_it_as_a_f
 fn tab_reaches_the_prompt_as_sent_and_cycles_back() {
     let mut app = breakdown();
     press(&mut app, &[KeyCode::Tab]);
-    assert_eq!((itemization(&mut app).view, footer(&mut app)), (ItemizationView::Prompt, "esc: close".to_owned()));
+    assert_eq!(itemization(&mut app).view, ItemizationView::Prompt);
     assert_shows(&mut app, "the prompt");
     press(&mut app, &[KeyCode::Tab]);
     assert_eq!(itemization(&mut app).view, ItemizationView::Overview);

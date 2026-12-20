@@ -39,7 +39,9 @@ pub enum Answered {
 pub trait Pane {
     fn name(&self) -> Cow<'_, str>;
 
-    fn footer(&self) -> Footer;
+    fn footer(&self) -> Footer {
+        Footer::default()
+    }
 
     fn render(&mut self, buffer: &mut Buffer, window: Rect);
 

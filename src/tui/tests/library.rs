@@ -20,11 +20,10 @@ fn the_library_shows_the_item_row_and_its_fields_display_text_beside_the_kinds()
 }
 
 #[test]
-fn the_item_pane_fills_its_highlight_over_its_keys() {
+fn the_item_pane_fills_its_highlight() {
     let mut app = library_box();
     press(&mut app, &[KeyCode::Right]);
     assert!(drawn_rows(&mut app)[0].starts_with("»Connection preset "));
-    assert_eq!(footer(&mut app), "enter: change, tab: actions, esc: close");
 }
 
 #[test]
@@ -86,7 +85,6 @@ fn two_connections() -> App {
 fn the_item_rows_list_opens_on_the_item_shown() {
     let mut app = two_connections();
     assert_eq!((list_labels(&mut app), box_list(&mut app).cursor), (vec!["Local".to_owned(), "Router".to_owned()], 0));
-    assert_eq!(footer(&mut app), "enter: choose, esc: back");
 }
 
 #[test]
@@ -165,7 +163,6 @@ fn new_opens_an_empty_field_named_for_the_kind() {
     let mut app = prompts();
     run_act(&mut app, "New");
     assert_eq!((asked(&app).0, field_text(&app)), (Some("New system prompt".to_owned()), Some(String::new())));
-    assert_eq!(footer(&mut app), "enter: save, esc: back");
 }
 
 #[test]
@@ -281,7 +278,6 @@ fn the_add_row_opens_a_new_entrys_board_on_its_first_field() {
     press(&mut app, &[KeyCode::Down, KeyCode::Down, KeyCode::Enter]);
     assert_eq!(board(&mut app).rows[0].label, "Entry 2");
     assert_eq!(board(&mut app).current().unwrap().label, "Comment");
-    assert_eq!(footer(&mut app), "enter: change, esc: back");
 }
 
 fn dragons() -> App {
@@ -313,7 +309,6 @@ fn esc_goes_back_from_an_entrys_board_to_its_row_in_the_book() {
     let mut app = dragons();
     press(&mut app, &[KeyCode::Esc]);
     assert_eq!(entry_text(&mut app).as_deref(), Some("Dragons"));
-    assert_eq!(footer(&mut app), "enter: change, tab: actions, esc: close");
 }
 
 #[test]
@@ -382,7 +377,6 @@ fn copy_to_book_lists_the_other_books() {
     let mut app = three_books();
     run_act(&mut app, "Copy to book");
     assert_eq!(list_labels(&mut app), ["Kingdoms", "Realm"]);
-    assert_eq!(footer(&mut app), "enter: choose, esc: back");
 }
 
 #[test]
@@ -390,8 +384,7 @@ fn typing_narrows_the_other_books_and_says_when_none_matches() {
     let mut app = three_books();
     run_act(&mut app, "Copy to book");
     type_text(&mut app, "rE");
-    let narrowed = (list_labels(&mut app), footer(&mut app));
-    assert_eq!(narrowed, (vec!["Realm".to_owned()], "enter: choose, esc: clear".into()));
+    assert_eq!(list_labels(&mut app), ["Realm"]);
     type_text(&mut app, "x");
     assert_shows(&mut app, "No matches for \"rEx\".");
 }
@@ -467,7 +460,6 @@ fn typing_on_a_books_entries_filters_them_by_comment_or_content_in_any_case_unde
     assert_eq!(listed_entries(&mut app), ["Mill", "Inn", NEW_ENTRY]);
     assert!(drawn_rows(&mut app)[0].contains("🔍 mill"));
     assert_eq!(value_of(&mut app, "Entries", 0).0, "3 of 3 enabled", "the whole book counted");
-    assert_eq!(footer(&mut app), "← →: switch pane, esc: clear");
 }
 
 #[test]

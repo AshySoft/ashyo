@@ -81,10 +81,10 @@ fn a_notice_takes_the_first_start_lines_place_in_the_footer_before_the_rows_note
     let mut app = first_start();
     let wrapped = ["Imported 1 message from", "garden-tea-party-with-the-mad-hatter.jsonl."];
     app.report(Report::Notice(wrapped.join(" ")));
-    assert_eq!(footer_rows(&mut app)[1..3], ["No saved presets.".to_owned(), wrapped.join(" ")], "above the keys");
+    assert_eq!(footer_rows(&mut app)[1..], ["No saved presets.".to_owned(), wrapped.join(" ")], "under the note");
     assert_eq!(app.aside(), None, "nothing on the notice line under the box");
     let smallest = draw(&mut app, 80, 12);
-    assert_eq!([6, 7].map(|y| row(&smallest, y).trim().to_owned()), wrapped, "the note's row and the one under it");
+    assert_eq!([7, 8].map(|y| row(&smallest, y).trim().to_owned()), wrapped, "the two rows under the note's one row");
     press(&mut app, &[KeyCode::F(5)]);
     assert_eq!(footer_rows(&mut app)[1..3], ["No saved presets.", FIRST_RUN]);
 }
@@ -123,13 +123,10 @@ fn a_narrow_settings_box_puts_its_divider_at_half_the_content() {
 }
 
 #[test]
-fn the_highlighted_rows_note_sits_between_the_rule_and_the_keys() {
+fn the_highlighted_rows_note_sits_under_a_blank_row_ending_the_box() {
     let (mut app, _) = settings_box();
-    let note = [
-        "Close a parked chat once it has been idle this many hours, freeing its memory. 0 keeps",
-        "every chat open.",
-        "← →: switch pane, esc: close",
-    ];
+    let note =
+        ["Close a parked chat once it has been idle this many hours, freeing its memory. 0 keeps", "every chat open."];
     assert_eq!(footer_rows(&mut app)[1..], note);
 }
 
@@ -168,8 +165,7 @@ fn right_moves_the_highlight_to_the_rows_and_the_lists_grow_into_a_missing_note(
     press(&mut app, &[KeyCode::Down, KeyCode::Down, KeyCode::Right]);
     let rows = picker_box(&mut app).1;
     assert!(rows[2].starts_with(" Connection    │") && rows[3].contains("│ »  Preset"), "{rows:?}");
-    assert_eq!(footer_rows(&mut app)[1..], ["enter: change, tab: actions, esc: close"]);
-    assert_eq!(app.box_content().height, lists + 2);
+    assert_eq!((footer_rows(&mut app), app.box_content().height), (Vec::new(), lists + 3));
 }
 
 #[test]
@@ -346,10 +342,10 @@ fn an_inline_fields_cursor_shows_after_a_full_rows_last_character() {
 }
 
 #[test]
-fn a_number_rows_editor_shows_its_bounds_and_keys() {
+fn a_number_rows_editor_shows_its_bounds() {
     let mut app = local();
     open_row(&mut app, "Port");
-    assert_eq!(footer_rows(&mut app)[1..], ["min 1 · max 65535 · step 1", "enter: save, esc: cancel"]);
+    assert_eq!(footer_rows(&mut app)[1..], ["min 1 · max 65535 · step 1"]);
 }
 
 #[test]
@@ -398,10 +394,7 @@ fn an_overridden_row_notes_what_it_inherits_and_offers_a_reset_keeping_the_note_
     assert_shows(&mut app, &format!("Inherits: {INHERITED_PORT}"));
     assert_eq!(acts(&mut app), ["Reset"]);
     press(&mut app, &[KeyCode::Tab]);
-    let kept = [
-        format!("Inherits: {INHERITED_PORT} · min 1 · max 65535 · step 1"),
-        "↑↓: move, enter: choose, esc: back".to_owned(),
-    ];
+    let kept = [format!("Inherits: {INHERITED_PORT} · min 1 · max 65535 · step 1")];
     assert_eq!(footer_rows(&mut app)[1..], kept);
 }
 
@@ -470,14 +463,13 @@ fn saving_as() -> App {
 }
 
 #[test]
-fn save_as_opens_a_name_field_with_its_keys_that_tab_types_nothing_into() {
+fn save_as_opens_a_name_field_that_tab_types_nothing_into() {
     let mut app = saving_as();
     let field = (asked(&app), field_text(&app), box_title(&mut app));
     assert_eq!(
         field,
         ((Some("Save as".to_owned()), None, Vec::new()), Some("Untitled".to_owned()), SETTINGS.to_owned())
     );
-    assert_eq!(footer(&mut app), "enter: save, esc: back");
     backs_to_menu(&mut app, "Save as");
     chord(&mut app, KeyCode::Tab, KeyModifiers::NONE);
     assert_eq!(field_text(&app).as_deref(), Some("Untitled"));
@@ -549,7 +541,6 @@ fn a_presets_delete_asks_and_keep_keeps_it() {
     select_row(&mut app, "Preset", 0);
     run_act(&mut app, "Delete");
     asks_delete(&mut app, "Delete preset?", None);
-    assert_eq!(footer(&mut app), "↑↓: move, enter: choose, esc: back");
     backs_to_menu(&mut app, "Delete");
     press(&mut app, &[KeyCode::Enter]);
     assert!(on_rows(&mut app) && value_of(&mut app, "Preset", 0).0 == "Warm");
@@ -577,7 +568,6 @@ fn a_boolean_row_flips_on_enter() {
 fn a_text_row_edits_in_its_row_and_esc_puts_the_value_back() {
     let mut app = local();
     open_row(&mut app, "Address");
-    assert_eq!(footer(&mut app), "enter: save, esc: cancel");
     replace(&mut app, "127.0.0.2");
     assert!(picker_box(&mut app).1.iter().any(|row| row.contains("│    Address  127.0.0.2")));
     press(&mut app, &[KeyCode::Esc]);
@@ -1035,17 +1025,13 @@ fn the_model_row_lists_the_models_in_place_on_the_chats() {
         "{}",
         rows.join("\n")
     );
-    assert_eq!(footer(&mut app), "enter: set, esc: back");
 }
 
 #[test]
 fn typing_narrows_the_model_list_under_a_search_atop_the_rows_pane() {
     let mut app = model_list();
     type_text(&mut app, "AUTO");
-    assert_eq!(
-        (list_labels(&mut app), footer(&mut app)),
-        (vec!["Auto Router".to_owned()], "enter: set, esc: clear".to_owned())
-    );
+    assert_eq!(list_labels(&mut app), ["Auto Router"]);
     assert_eq!(search_row(&mut app, 120), "🔍 AUTO|");
     let shown = picker_box(&mut app).1;
     assert!(
@@ -1061,7 +1047,6 @@ fn a_model_search_matching_nothing_says_so_and_enter_sets_nothing() {
     type_text(&mut app, "AUTOx");
     assert!(list_labels(&mut app).is_empty());
     assert_shows(&mut app, "No matches for \"AUTOx\".");
-    assert_eq!(footer(&mut app), "esc: clear");
 }
 
 #[test]
@@ -1115,7 +1100,6 @@ fn the_model_providers_row_lists_every_provider_to_add_with_no_actions() {
     assert!(acts(&mut app).is_empty());
     press(&mut app, &[KeyCode::Enter]);
     assert_eq!(list_labels(&mut app), ["AtlasCloud · atlas-cloud", "Chutes · chutes", "nameless"]);
-    assert_eq!(footer(&mut app), "enter: add, esc: back");
 }
 
 fn two_providers() -> App {
@@ -1334,7 +1318,7 @@ fn with_no_book_in_the_library_the_add_row_offers_nothing() {
     let mut app = lore_books();
     assert_eq!(entry_text(&mut app).as_deref(), Some(ADD_LORE_BOOK));
     press(&mut app, &[KeyCode::Enter]);
-    assert_eq!((footer(&mut app), list_labels(&mut app).is_empty()), ("enter: add, esc: back".to_owned(), true));
+    assert!(list_labels(&mut app).is_empty());
     assert_shows(&mut app, NOTHING_TO_ADD);
 }
 
@@ -1565,7 +1549,7 @@ fn the_scheme_list_previews_the_highlight_on_the_next_frame_under_the_rows_own_n
     let mut app = schemes();
     press(&mut app, &[KeyCode::Down]);
     assert_eq!(board(&mut app).previewed_scheme(), Some(ColorScheme::BlueMist));
-    assert_eq!(footer_rows(&mut app)[1..], ["Choose the color scheme.", "↑↓: preview, enter: choose, esc: cancel"]);
+    assert_eq!(footer_rows(&mut app)[1..], ["Choose the color scheme."]);
     let (buffer, mist) = (draw(&mut app, 120, 30), palette(ColorScheme::BlueMist));
     let area = app.box_areas().0;
     assert_eq!((base_of(&buffer), buffer[(area.x, area.y)].bg), (dim(mist.base, P.base), mist.shadow), "dimmed under");
