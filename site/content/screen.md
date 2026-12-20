@@ -57,7 +57,7 @@ The status bar tells you where you are and how full the model's context is. Read
 - "N selected" while a [range](@/transcript.md#mark) of messages is selected, and "3/17" or "no matches" while a [search](@/transcript.md#search) is active.
 - Short confirmations that stay for three seconds: "copied", "deleted N messages", "saved preset", and "verbose on" or "verbose off" when you flip [Verbose mode](@/transcript.md#reasoning). When no chat is shown, these appear alone.
 
-On the right, in the same dim gray as the chat name, is the chat's **model**, then " · " and the **context usage** as "used / size (pct%)", with counts shortened to forms like `12.3k` and `1.25m`. What counts as used, and what the size is, is explained in [Context and budget](@/context.md#budget).
+On the right, in the same dim gray as the chat name, is the chat's **model**, then " · " and the **context usage** as "used / size (pct%)", with counts shortened to forms like `12.3k` and `1.25m`. What counts as used, and what the size is, is explained in [Context and budget](@/context.md#budget). The model's name lights up when the mouse pointer is over it, and clicking it opens the [model dialog](@/composer.md#model-dock).
 
 The model goes by the name its provider gives it. An OpenRouter chat shows OpenRouter's display name, such as "Z.ai: GLM 4.6" for `z-ai/glm-4.6`, and an alias such as `~z-ai/glm-latest` shows the alias's own name. A KoboldCPP or llama.cpp chat shows the model its server reports loaded. An OpenAI-compatible chat, and a llama.cpp chat whose [Model](@/connections.md#model) setting names a model, show that setting at once, whether or not the server answers.
 
@@ -143,10 +143,10 @@ The rows under the transcript line up with the page: the quit question, the noti
 
 ## Mouse {#mouse}
 
-Ashyo listens for mouse presses and drags when your terminal reports them. You never need the mouse, but it is handy.
+Ashyo listens for mouse presses, drags and pointer movement when your terminal reports them. You never need the mouse, but it is handy.
 
 - **Wheel.** Scrolls three rows per notch. While a box is open, the wheel scrolls the box with the pointer over it and does nothing elsewhere. Otherwise it scrolls whatever is under the pointer: the completion dock, the composer or the transcript. In the composer, scrolling drags the cursor along with the view. Over the quit question, the notice line or the blank row above the composer while the completion dock does not cover them, the status bar, the blank row under it and the "🔍 query" line of a transcript search, it does nothing.
-- **Click.** Gives focus to the part you clicked and clears any selection. In the transcript a click marks the message under the pointer and starts a selection; in the composer it places the cursor. In a list inside a box, a click highlights the row under the pointer, as [Boxes](#boxes) explains. Clicking a tab in a tab strip switches to it. A click on the completion dock does nothing, and while a box is open, a click outside the box does nothing.
+- **Click.** Gives focus to the part you clicked and clears any selection. In the transcript a click marks the message under the pointer and starts a selection; in the composer it places the cursor. In a list inside a box, a click highlights the row under the pointer, as [Boxes](#boxes) explains. Clicking a tab in a tab strip switches to it. Clicking the model's name on the [status bar](#status-bar) opens the model dialog. A click on the completion dock does nothing, and while a box is open, a click outside the box does nothing.
 - **Drag.** Selects text. In the transcript the view scrolls on when you drag past the bottom, and releasing the button copies the selection; see [Copying from the transcript](@/transcript.md#copying). In the composer a drag selects for <kbd>Ctrl+C</kbd> or <kbd>Ctrl+X</kbd>.
 
 The mouse is ignored while a popup menu is open. Over the [side panels](#reading-format) of a wide window, a click or a wheel turn does nothing unless it lands on a box drawn there. Resizing the window drops any mouse selection.

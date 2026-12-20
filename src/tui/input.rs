@@ -95,6 +95,12 @@ impl App {
             self.terminal_focused = event == Event::FocusGained;
             return;
         }
+        if let Event::Mouse(mouse) = event {
+            self.pointer = Some(Position::new(mouse.column, mouse.row));
+            if mouse.kind == MouseEventKind::Moved {
+                return;
+            }
+        }
         if !self.saving.is_empty() {
             return;
         }
@@ -738,6 +744,9 @@ impl App {
             let (dragging, command) = surface.click(x, y, window);
             self.drag = dragging.then_some(Drag::Box);
             return self.run(command);
+        }
+        if self.over_model(Position::new(x, y)) {
+            return self.perform(Action::PickModel(Target::Connection("model")));
         }
         self.clear_selection();
         self.drag = None;

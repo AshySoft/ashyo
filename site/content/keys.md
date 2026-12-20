@@ -65,7 +65,7 @@ Explained in [Composer and commands](@/composer.md).
 
 ### Model dialog {#model-dialog}
 
-Opened with <kbd>Alt+M</kbd> or `/model`. Explained in [Model dialog](@/composer.md#model-dock).
+Opened with <kbd>Alt+M</kbd>, `/model` or a click on the model's name in the status bar. Explained in [Model dialog](@/composer.md#model-dock).
 
 | Key | Does |
 |---|---|

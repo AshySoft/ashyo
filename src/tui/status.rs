@@ -1,3 +1,4 @@
+use std::ops::Range;
 use std::time::{Duration, Instant};
 
 use ratatui::style::{Color, Style};
@@ -72,11 +73,17 @@ fn working(live: &Live, now: Instant) -> Vec<Span<'static>> {
     joined(&[lead, vec![Span::styled(time, fg(P.dim))]])
 }
 
-pub fn line(session: Option<&Session>, flash: Option<&str>, now: Instant, columns: usize) -> Line<'static> {
+pub fn line(
+    session: Option<&Session>,
+    flash: Option<&str>,
+    now: Instant,
+    (columns, pointer): (usize, Option<usize>),
+) -> (Line<'static>, Option<Range<usize>>) {
     let base = fg(P.dim);
     let plain = |text: String| vec![Span::styled(text, fg(P.text))];
     let mut left = Vec::new();
     let mut right = Vec::new();
+    let mut named = 0;
     if let Some(Session { chat, transcript, .. }) = session {
         let title = vec![Span::styled(chat.name.clone(), base)];
         left.push(chat.live.as_ref().map_or(title, |live| working(live, now)));
@@ -92,6 +99,7 @@ pub fn line(session: Option<&Session>, flash: Option<&str>, now: Instant, column
                 total => format!("{}/{total}", transcript.current + 1),
             }));
         }
+        named = chat.status.name.as_ref().map_or(0, String::len);
         right.extend(chat.status.name.clone());
         if let Some((used, size)) =
             chat.status.usage.and_then(|usage| usage.used.zip(usage.size)).filter(|&(_, size)| size > 0)
@@ -108,8 +116,17 @@ pub fn line(session: Option<&Session>, flash: Option<&str>, now: Instant, column
         left.remove(1);
         spans = joined(&left);
     }
+    let mut model = None;
     if let Some(pad) = pad {
-        spans.extend([Span::styled(" ".repeat(pad + RIGHT_GAP), base), Span::styled(right, base)]);
+        spans.push(Span::styled(" ".repeat(pad + RIGHT_GAP), base));
+        let ((name, rest), start) = (right.split_at(named), spans_width(&spans));
+        let at = start..start + width(name);
+        let lit = pointer.is_some_and(|column| at.contains(&column));
+        model = (named > 0).then_some(at);
+        spans.extend([
+            Span::styled(name.to_owned(), if lit { fg(P.text) } else { base }),
+            Span::styled(rest.to_owned(), base),
+        ]);
     }
-    Line::from(spans).style(Style::new())
+    (Line::from(spans).style(Style::new()), model)
 }

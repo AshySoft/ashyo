@@ -374,6 +374,53 @@ fn the_status_lines_title_and_its_right_the_model_then_the_context_measure_read_
     assert_eq!(row(&draw(&mut app, 80, 24), 22), edged("Picnic", "3.1k / 8.2k (37%)"), "a chat with no model");
 }
 
+fn model_name_at(app: &mut App) -> (u16, u16) {
+    gauged(app);
+    let line = row(&draw(app, 80, 24), 22);
+    (column_of(&line, "Z.ai"), column_of(&line, "3.1k"))
+}
+
+#[test]
+fn the_model_name_lights_in_the_text_color_under_the_pointer_and_dims_once_it_leaves() {
+    let mut app = picnic();
+    let (name, measure) = model_name_at(&mut app);
+    mouse(&mut app, MouseEventKind::Moved, name + 3, 22);
+    let lit = draw(&mut app, 80, 24);
+    mouse(&mut app, MouseEventKind::Moved, measure, 22);
+    let left = draw(&mut app, 80, 24);
+    assert_eq!((fg_at(&lit, name, 22), fg_at(&lit, measure, 22), fg_at(&left, name, 22)), (P.text, P.dim, P.dim));
+}
+
+#[test]
+fn a_click_on_the_model_name_opens_the_model_dialog_and_one_on_the_context_measure_does_not() {
+    let mut app = picnic();
+    let (name, measure) = model_name_at(&mut app);
+    click(&mut app, measure, 22);
+    let measured = app.boxes.is_empty();
+    click(&mut app, name, 22);
+    assert!(measured && matches!(app.boxes[..], [Surface::Models(_)]));
+}
+
+#[test]
+fn a_pointer_move_wakes_a_frame_only_when_it_lights_or_dims_the_model_name() {
+    let mut app = picnic();
+    let (name, _) = model_name_at(&mut app);
+    let mut stirred = Vec::new();
+    for (x, y) in [(5, 5), (6, 5), (name, 22), (name + 1, 22), (5, 5)] {
+        stirred.push(app.stirs(&StreamEvent::Terminal(Ok(turn(MouseEventKind::Moved, x, y)))));
+    }
+    assert_eq!(stirred, [false, false, true, false, true]);
+}
+
+#[test]
+fn under_a_box_the_model_name_does_not_light_beneath_the_pointer() {
+    let mut app = picnic();
+    let (name, _) = model_name_at(&mut app);
+    alt(&mut app, 'c');
+    draw(&mut app, 80, 24);
+    assert!(!app.over_model(ratatui::layout::Position::new(name, 22)));
+}
+
 #[test]
 fn a_narrow_status_line_drops_the_right_whole_then_the_lefts_pieces_after_the_title_or_the_working_indicator() {
     let mut app = picnic();

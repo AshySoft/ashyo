@@ -1,5 +1,6 @@
 use std::collections::{HashMap, VecDeque};
 use std::io::{self, Write};
+use std::ops::Range;
 use std::panic::{self, AssertUnwindSafe};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -14,7 +15,9 @@ pub use ashyo::runtime::Generate;
 use ashyo::runtime::{self, Answer, Direction, Preview, Runtime, StreamEvent, TurnChange};
 use ashyo::settings_patch;
 use ashyo::view::{ChatView, TurnView};
+use crossterm::event::{Event, MouseEventKind};
 use log::{error, info};
+use ratatui::layout::Position;
 use serde_json::{Map, Value};
 use uuid::Uuid;
 
@@ -261,6 +264,8 @@ pub struct App {
     refresh_failed: Option<String>,
     refresh_logged: Option<String>,
     pub drag: Option<Drag>,
+    pub pointer: Option<Position>,
+    pub model_name: Option<Range<usize>>,
     pub quit_prompt: bool,
     pub search: Option<Search>,
     pub notice: Option<Report>,
@@ -377,6 +382,8 @@ impl App {
             refresh_failed: None,
             refresh_logged: None,
             drag: None,
+            pointer: None,
+            model_name: None,
             quit_prompt: false,
             search: None,
             notice: None,
@@ -1404,13 +1411,37 @@ impl App {
         loop {
             if self.deferred.is_empty() {
                 let wait = until.map(|until| until.saturating_duration_since(self.now()));
-                self.deferred
-                    .extend(wait.map_or_else(|| self.events.recv().ok(), |wait| self.events.recv_timeout(wait).ok()));
+                let event = wait.map_or_else(|| self.events.recv().ok(), |wait| self.events.recv_timeout(wait).ok());
+                if event.as_ref().is_some_and(|event| !self.stirs(event)) {
+                    continue;
+                }
+                self.deferred.extend(event);
             }
             self.drain_events();
             let Some(mark) = self.held_until() else { return };
             until = Some(mark);
         }
+    }
+
+    pub fn stirs(&mut self, event: &StreamEvent) -> bool {
+        let StreamEvent::Terminal(Ok(Event::Mouse(mouse))) = event else {
+            return true;
+        };
+        let at = Position::new(mouse.column, mouse.row);
+        let lit = self.pointer.is_some_and(|before| self.over_model(before));
+        self.pointer = Some(at);
+        mouse.kind != MouseEventKind::Moved || self.over_model(at) != lit
+    }
+
+    pub fn over_model(&self, at: Position) -> bool {
+        let column = self.status_column(at);
+        column.zip(self.model_name.as_ref()).is_some_and(|(column, name)| name.contains(&column))
+    }
+
+    pub fn status_column(&self, at: Position) -> Option<usize> {
+        let uncovered = self.boxes.is_empty() && self.confirmation().is_none();
+        let column = at.x.checked_sub(self.transcript_left() - 1).map(usize::from);
+        column.filter(|_| uncovered && at.y == self.layout.status_top())
     }
 
     pub fn held_until(&self) -> Option<Instant> {

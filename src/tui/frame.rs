@@ -259,7 +259,9 @@ impl App {
         self.render_composer(buffer);
         self.render_dock(buffer);
         let (left, columns) = (self.transcript_left() - 1, self.transcript_width() as u16 + 2);
-        let status = status::line(self.shown.as_ref(), self.flashed(), self.now(), columns.into());
+        let pointer = self.pointer.and_then(|at| self.status_column(at));
+        let (status, model) = status::line(self.shown.as_ref(), self.flashed(), self.now(), (columns.into(), pointer));
+        self.model_name = model;
         buffer.set_line(left, self.layout.status_top(), &status, columns);
         self.render_box(buffer);
         self.render_search(buffer);

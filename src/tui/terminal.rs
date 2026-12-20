@@ -21,8 +21,8 @@ use ratatui::backend::CrosstermBackend;
 use signal_hook::consts::{SIGHUP, SIGTERM};
 use signal_hook::iterator::Signals;
 
-pub const MOUSE_ON: &str = "\x1b[?1002h\x1b[?1006h";
-pub const MOUSE_OFF: &str = "\x1b[?1006l\x1b[?1002l";
+pub const MOUSE_ON: &str = "\x1b[?1003h\x1b[?1006h";
+pub const MOUSE_OFF: &str = "\x1b[?1006l\x1b[?1003l";
 
 pub type Screen = ManuallyDrop<Terminal<CrosstermBackend<Stdout>>>;
 
