@@ -30,6 +30,7 @@ const FOOTER_CHROME: usize = 2;
 pub const QUIT_QUESTION: &str = "A generation is running. Quit anyway? [y/N]";
 pub const EDIT_QUIT_QUESTION: &str = "A message edit is open. Quit anyway? [y/N]";
 pub const BOTH_QUIT_QUESTION: &str = "A generation is running and a message edit is open. Quit anyway? [y/N]";
+pub const IDLE_QUIT_QUESTION: &str = "Quit? [y/N]";
 const QUIT_KEYS: &str = "  y: quit   n / esc: keep working";
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -177,7 +178,8 @@ impl App {
         let question = match (self.streaming(), self.editing()) {
             (true, true) => BOTH_QUIT_QUESTION,
             (false, true) => EDIT_QUIT_QUESTION,
-            _ => QUIT_QUESTION,
+            (true, false) => QUIT_QUESTION,
+            (false, false) => IDLE_QUIT_QUESTION,
         };
         wrap_words(question, usize::from(self.center().right() - TRANSCRIPT_GUTTER - self.strip().0))
     }

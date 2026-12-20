@@ -42,7 +42,7 @@ use super::composer::Composer;
 use super::editor::{Editing, Editor};
 use super::field::{Field, Target};
 use super::format::{self, width, wrap};
-use super::frame::{BOTH_QUIT_QUESTION, EDIT_QUIT_QUESTION, Layout, QUIT_QUESTION};
+use super::frame::{BOTH_QUIT_QUESTION, EDIT_QUIT_QUESTION, IDLE_QUIT_QUESTION, Layout, QUIT_QUESTION};
 use super::input::{NO_CHAT, OPENING, SAVING};
 use super::inspector::{Itemization, View as ItemizationView};
 use super::library::{DELETE_ITEM, EMPTY, Library, NEW_ITEM};
@@ -163,8 +163,13 @@ fn start() -> (App, mpsc::Sender<StreamEvent>) {
 }
 
 fn quit(app: &mut App) {
-    command(app, "/quit");
+    quit_now(app);
     wait_until(app, |app| app.quit);
+}
+
+fn quit_now(app: &mut App) {
+    command(app, "/quit");
+    press(app, &[KeyCode::Char('y')]);
 }
 
 fn new_chat(app: &mut App) -> String {

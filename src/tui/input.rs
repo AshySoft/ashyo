@@ -618,9 +618,6 @@ impl App {
     }
 
     fn quit(&mut self) {
-        if !self.streaming() && !self.editing() {
-            return self.leave();
-        }
         self.quit_prompt = true;
         self.prompt_offset = 0;
         self.set_focus(Focus::Prompt);

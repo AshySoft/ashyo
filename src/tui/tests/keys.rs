@@ -695,9 +695,12 @@ fn a_message_number_list_names_the_first_number_typed_that_is_missing() {
 }
 
 #[test]
-fn the_quit_command_leaves_at_once_with_nothing_running() {
+fn the_quit_command_asks_with_nothing_running_and_y_quits() {
     let (mut app, _events) = start();
     command(&mut app, "/quit");
+    let asked = row(&draw(&mut app, 80, 24), app.layout.prompt_top() + 1);
+    assert_eq!((asked.as_str(), app.quit), (IDLE_QUIT_QUESTION, false));
+    press(&mut app, &[KeyCode::Char('y')]);
     assert!(app.quit);
 }
 
@@ -851,6 +854,7 @@ fn ctrl_q_stops_a_generating_reply_first_and_quits_once_none_generates() {
     assert!(!app.quit && !app.quit_prompt, "the first press stops the reply");
     shown_chat_mut(&mut app).live = None;
     ctrl(&mut app, 'q');
+    press(&mut app, &[KeyCode::Char('y')]);
     wait_until(&mut app, |app| app.quit);
 }
 
@@ -987,7 +991,7 @@ fn a_quit_names_each_chat_until_it_is_saved_on_a_line_cut_at_the_pages_edge() {
     let saving = format!("Saving {}", "Tea".repeat(60));
     command(&mut app, &format!("/rename {}", &saving["Saving ".len()..]));
     add_player_turn(&app, &id, "Hello.");
-    command(&mut app, "/quit");
+    quit_now(&mut app);
     assert!(!app.quit, "the write is waited on");
     let buffer = draw(&mut app, 80, 24);
     assert_eq!(row(&buffer, y), format!("{}{}", " ".repeat(x.into()), &saving[..usize::from(77 - x)]));
@@ -1009,7 +1013,7 @@ fn quitting_while_a_fork_is_written() -> (App, Gate) {
         }
     });
     app.perform(Action::ForkChat(None));
-    command(&mut app, "/quit");
+    quit_now(&mut app);
     (app, gate)
 }
 
