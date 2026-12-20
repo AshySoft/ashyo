@@ -118,7 +118,7 @@ A command is a line starting with `/`. Commands that act on a chat need one open
 | `/new` | Starts a new chat with your default settings and shows it, leaving the current one open in the background, the same as <kbd>Alt+N</kbd> in the composer. See [Open chats](@/chats.md#open-chats). |
 | `/fork [<n>]` | Copies this chat into a new one and shows it, or with a number copies it only through that message. An argument other than the number of one of the chat's messages is refused with "usage: /fork \[&lt;n>\]". See [Forking a chat](@/chats.md#forking). Waits while busy. |
 | `/chat` | Opens the chat picker, the same as <kbd>Alt+C</kbd>. |
-| `/close` | Closes this chat and shows the next open one, or the picker. Refused while a reply is streaming. |
+| `/close` | Closes this chat and shows the next open one, or the picker, the same as <kbd>Alt+W</kbd>. Refused while a reply is streaming. |
 | `/delete <n,n-m>` | Deletes messages by [number](#message-numbers). Waits while the chat is busy. |
 | `/move <n,n-m> <position>` | Moves messages by number so the first lands at the position and the rest follow it in their order. A position that would carry the last of them past the end of the chat is refused with "usage: /move &lt;n,n-m> &lt;position>". See [Moving messages](@/transcript.md#moving). Waits while busy. |
 | `/hide <n,n-m>` | Hides messages by number. A hidden message stays in the transcript, labeled "hidden" and keeping its number, but is left out of the prompt. Waits while busy. |
@@ -166,6 +166,9 @@ Keys always go to the part of the screen that has focus: the composer or the tra
 
 <kbd>Alt+N</kbd>
 : Starts a [new chat](@/chats.md#open-chats) when the composer has focus, as `/new` does. What you have typed stays with the chat you were in.
+
+<kbd>Alt+W</kbd>
+: Closes the shown chat, as `/close` does, and shows the next open one or the [chat picker](@/chats.md#picker).
 
 <kbd>PageUp</kbd> / <kbd>PageDown</kbd>
 : Scroll the transcript by a screen, or extend a range selected in it by a screen. They never scroll the composer, which scrolls only to keep the cursor's row in view.

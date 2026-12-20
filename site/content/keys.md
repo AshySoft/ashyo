@@ -22,6 +22,7 @@ These work whether the composer or the transcript has focus, as long as no box i
 | <kbd>Ctrl+L</kbd> | Open the [log viewer](@/files.md#log-viewer). |
 | <kbd>Alt+M</kbd> | Open the model dialog, from the composer only. |
 | <kbd>Alt+N</kbd> | Start a new chat, from the composer only. |
+| <kbd>Alt+W</kbd> | Close the shown chat, as `/close` does. |
 | <kbd>PageUp</kbd> / <kbd>PageDown</kbd> | Scroll the transcript by a screen, or extend a transcript range by a screen. They never scroll the composer. |
 | <kbd>Ctrl+Home</kbd> / <kbd>Ctrl+End</kbd> | From the composer, jump the transcript to its top or bottom. |
 | <kbd>Ctrl+V</kbd> | Paste from the system clipboard into the composer. |

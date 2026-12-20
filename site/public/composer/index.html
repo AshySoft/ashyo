@@ -153,7 +153,7 @@
 <tr><td><code>/new</code></td><td>Starts a new chat with your default settings and shows it, leaving the current one open in the background, the same as <kbd>Alt+N</kbd> in the composer. See <a href="https://ashysoft.github.io/ashyo/chats/#open-chats">Open chats</a>.</td></tr>
 <tr><td><code>/fork [&lt;n&gt;]</code></td><td>Copies this chat into a new one and shows it, or with a number copies it only through that message. An argument other than the number of one of the chat's messages is refused with "usage: /fork [&lt;n&gt;]". See <a href="https://ashysoft.github.io/ashyo/chats/#forking">Forking a chat</a>. Waits while busy.</td></tr>
 <tr><td><code>/chat</code></td><td>Opens the chat picker, the same as <kbd>Alt+C</kbd>.</td></tr>
-<tr><td><code>/close</code></td><td>Closes this chat and shows the next open one, or the picker. Refused while a reply is streaming.</td></tr>
+<tr><td><code>/close</code></td><td>Closes this chat and shows the next open one, or the picker, the same as <kbd>Alt+W</kbd>. Refused while a reply is streaming.</td></tr>
 <tr><td><code>/delete &lt;n,n-m&gt;</code></td><td>Deletes messages by <a href="https://ashysoft.github.io/ashyo/composer/#message-numbers">number</a>. Waits while the chat is busy.</td></tr>
 <tr><td><code>/move &lt;n,n-m&gt; &lt;position&gt;</code></td><td>Moves messages by number so the first lands at the position and the rest follow it in their order. A position that would carry the last of them past the end of the chat is refused with "usage: /move &lt;n,n-m&gt; &lt;position&gt;". See <a href="https://ashysoft.github.io/ashyo/transcript/#moving">Moving messages</a>. Waits while busy.</td></tr>
 <tr><td><code>/hide &lt;n,n-m&gt;</code></td><td>Hides messages by number. A hidden message stays in the transcript, labeled "hidden" and keeping its number, but is left out of the prompt. Waits while busy.</td></tr>
@@ -189,6 +189,8 @@
 <dd>Opens the <a href="https://ashysoft.github.io/ashyo/composer/#model-dock">model dialog</a> when the composer has focus, leaving what you have typed in place.</dd>
 <dt><kbd>Alt+N</kbd></dt>
 <dd>Starts a <a href="https://ashysoft.github.io/ashyo/chats/#open-chats">new chat</a> when the composer has focus, as <code>/new</code> does. What you have typed stays with the chat you were in.</dd>
+<dt><kbd>Alt+W</kbd></dt>
+<dd>Closes the shown chat, as <code>/close</code> does, and shows the next open one or the <a href="https://ashysoft.github.io/ashyo/chats/#picker">chat picker</a>.</dd>
 <dt><kbd>PageUp</kbd> / <kbd>PageDown</kbd></dt>
 <dd>Scroll the transcript by a screen, or extend a range selected in it by a screen. They never scroll the composer, which scrolls only to keep the cursor's row in view.</dd>
 <dt><kbd>Ctrl+Home</kbd> / <kbd>Ctrl+End</kbd></dt>

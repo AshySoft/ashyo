@@ -398,7 +398,9 @@ fn while_a_fork_opens_enter_is_refused_keeping_the_text() {
 #[test]
 fn while_a_fork_opens_a_new_chat_and_the_chats_boxes_are_refused() {
     let (mut app, id) = fork_pending();
-    for (modifiers, key) in [(KeyModifiers::ALT, 'n'), (KeyModifiers::ALT, 'm'), (KeyModifiers::CONTROL, 's')] {
+    for (modifiers, key) in
+        [(KeyModifiers::ALT, 'n'), (KeyModifiers::ALT, 'w'), (KeyModifiers::ALT, 'm'), (KeyModifiers::CONTROL, 's')]
+    {
         chord(&mut app, KeyCode::Char(key), modifiers);
         let refused = failure(&mut app).as_deref() == Some(FORKING);
         assert!(refused && app.boxes.is_empty() && shown_chat(&app).id == id, "{modifiers:?}+{key}");
@@ -915,6 +917,18 @@ fn deleting_the_shown_chat_shows_the_one_shown_before_it_and_keeps_the_picker_up
     assert_eq!(shown_chat(&app).id, shown);
     assert!(matches!(app.boxes.last(), Some(Surface::Picker(_))));
     assert!(app.parked.iter().all(|session| session.chat.id != doomed));
+}
+
+#[test]
+fn alt_w_closes_the_chat_from_the_composer_and_the_transcript() {
+    let (mut app, _events) = start();
+    let first = new_chat(&mut app);
+    new_chat(&mut app);
+    alt(&mut app, 'w');
+    let composed = shown_chat(&app).id == first && app.parked.is_empty();
+    to_transcript(&mut app);
+    alt(&mut app, 'w');
+    assert!(composed && app.chat().is_none() && matches!(app.boxes[..], [Surface::Picker(_)]));
 }
 
 #[test]

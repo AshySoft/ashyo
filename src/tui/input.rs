@@ -171,6 +171,9 @@ impl App {
         if key.code == KeyCode::Char('l') && key.modifiers == KeyModifiers::ALT {
             return self.perform(Action::OpenLibrary);
         }
+        if key.code == KeyCode::Char('w') && key.modifiers == KeyModifiers::ALT {
+            return self.perform(Action::CloseChat);
+        }
         if key.modifiers == KeyModifiers::ALT && self.focus == Focus::Composer {
             match key.code {
                 KeyCode::Char('m') => return self.perform(Action::PickModel(Target::Connection("model"))),

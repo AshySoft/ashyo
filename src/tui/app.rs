@@ -669,9 +669,9 @@ impl App {
     pub fn command(&mut self, action: Action) -> Outcome {
         let other = |id: &String| self.chat().is_none_or(|chat| chat.id != *id);
         if self.forking.is_some()
-            && (matches!(action, Action::CreateChat | Action::Generate(_) | Action::Inspect(_) | Action::OpenSettings)
+            && (matches!(action, Action::CreateChat | Action::CloseChat | Action::Generate(_) | Action::Inspect(_))
                 || matches!(action, Action::EditMessage(..) | Action::SetTurnsHidden(..) | Action::MoveTurns(..))
-                || matches!(action, Action::CycleTurn(..) | Action::Itemization(_))
+                || matches!(action, Action::CycleTurn(..) | Action::Itemization(_) | Action::OpenSettings)
                 || matches!(action, Action::PickModel(Target::Connection(_)))
                 || matches!(&action, Action::OpenChat(id) if other(id))
                 || matches!(&action, Action::DeleteChat(id) if !other(id)))
