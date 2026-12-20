@@ -174,7 +174,7 @@ Explained in [The chat picker](@/chats.md#picker).
 | <kbd>Ctrl+L</kbd> | Open the log viewer over the picker; <kbd>Esc</kbd> there comes back to it. |
 | <kbd>Alt+S</kbd> | Cycle the sort key (Name, Created, Modified, Turns, Duration, Size). |
 | <kbd>Alt+&lt;</kbd> / <kbd>Alt+></kbd> | Sort ascending or descending. |
-| <kbd>Esc</kbd> | Close the picker. In Details, go back. |
+| <kbd>Esc</kbd> | Close the picker while a chat is shown. In Details, go back. |
 
 ## Settings and Library {#board}
 

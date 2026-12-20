@@ -60,7 +60,7 @@ Ashyo checks a chat before it trusts it. A file written by a different version o
 
 ## Input history {#history}
 
-Each chat keeps its own input history in its [chat file](#chat-files). It holds the messages that go out and the commands that run from the composer while that chat is shown, newest first, so you can recall it one entry at a time with <kbd>↑</kbd> and <kbd>↓</kbd> on an empty composer. A repeated entry moves to the front rather than appearing twice, blank input is skipped, and each chat keeps its most recent 1,000 entries. What you send with no chat shown is not kept.
+Each chat keeps its own input history in its [chat file](#chat-files). It holds the messages that go out and the commands that run from the composer while that chat is shown, newest first, so you can recall it one entry at a time with <kbd>↑</kbd> and <kbd>↓</kbd> on an empty composer. A repeated entry moves to the front rather than appearing twice, blank input is skipped, and each chat keeps its most recent 1,000 entries.
 
 The history is saved with the rest of the chat, so a write that fails is reported as that chat's "Could not save …". See [Input history](@/composer.md#history) for the keys.
 

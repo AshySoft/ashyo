@@ -65,13 +65,13 @@ Press <kbd>Esc</kbd> to leave Settings. You land in the chat picker, which is em
 <div class="callout">
 <span class="label">Tip</span>
 
-You can come back to Settings any time with `/settings` or <kbd>Ctrl+S</kbd>. With a chat open, the Settings screen edits that chat; with no chat open it edits the defaults new chats start from. See [Settings and presets](@/settings.md).
+You can come back to Settings any time with <kbd>Ctrl+S</kbd>, or `/settings` in a chat. With a chat open, the Settings screen edits that chat; with no chat open it edits the defaults new chats start from. See [Settings and presets](@/settings.md).
 
 </div>
 
 ## Your first chat {#first-chat}
 
-Press <kbd>Alt+N</kbd> in the empty picker, or close it with <kbd>Esc</kbd>, type `/new` in the composer and press <kbd>Enter</kbd>. A fresh chat opens with your messages named **Player**, and the model replies as the **Narrator**. Type a message and press <kbd>Enter</kbd> to send it. The reply streams in under your message, and while it does the status bar shows a sweeping scanner and how long it has been generating.
+Press <kbd>Alt+N</kbd> in the empty picker. A fresh chat opens with your messages named **Player**, and the model replies as the **Narrator**. Type a message and press <kbd>Enter</kbd> to send it. The reply streams in under your message, and while it does the status bar shows a sweeping scanner and how long it has been generating.
 
 A few things to try straight away:
 

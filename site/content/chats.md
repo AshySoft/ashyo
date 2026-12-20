@@ -14,15 +14,15 @@ The picker is the list of your chats. It opens on its own when Ashyo starts, sin
 Chats that are already open come first, then a rule, then every other chat on your disk. The cursor skips the rule. Opening the picker rescans the chats folder, so a file you copied in while Ashyo was running shows up.
 
 - **Every chat is listed.** With no chats at all, the list reads "(no chats)".
-- <kbd>Enter</kbd> **opens** the highlighted chat.
-- <kbd>Esc</kbd> **closes** the picker.
+- <kbd>Enter</kbd> **opens** the highlighted chat. The picker stays up until the chat is ready, then closes.
+- <kbd>Esc</kbd> **closes** the picker while a chat is shown. With no chat shown the picker stays up, and a box you open over it, such as Settings, closes back to it.
 - <kbd>Alt+N</kbd> **starts a new chat**, as `/new` does, and closes the picker.
 - <kbd>Ctrl+S</kbd> **opens Settings**, <kbd>Alt+L</kbd> **opens the Library** and <kbd>Ctrl+L</kbd> **opens the log viewer** over the picker, and <kbd>Esc</kbd> there brings you back to it.
 - <kbd>Alt+I</kbd> **imports** a transcript file from another app. See [Importing transcripts](@/import-export.md#import-transcripts).
 - <kbd>Tab</kbd> **opens the actions** for a saved chat: **Details**, **Rename**, **Export…** and **Delete**. A chat that has never been saved, or an empty list, has no actions.
 - The mouse wheel scrolls the list, and a click highlights the chat under the pointer. Opening it still takes <kbd>Enter</kbd>.
 
-While the picker is open, the composer underneath keeps its height and your draft.
+While the picker is open over a chat, the composer underneath keeps its height and your draft. With no chat shown there is no composer: the screen under the picker holds only the status bar, and failures and notices show in the picker's footer.
 
 ### Details {#details}
 
@@ -51,9 +51,9 @@ The highlight stays on the same chat when the list refreshes. After an import, t
 
 Ashyo keeps more than one chat open at a time. The one you are looking at is the shown chat; the others are parked. A parked chat keeps going: if it was generating a reply when you left, the reply keeps streaming in. Anything that goes wrong in it is only written to the log, and the desktop [reply alert](@/screen.md#alerts) still tells you about a failed reply when **Reply alert** is **Always**, or **When unfocused** while your terminal window does not have focus; a settings problem that is still there when you come back shows on the notice line then. Opening the picker shows the open chats at the top of the list, so switching between them is <kbd>Alt+C</kbd>, a couple of arrow presses and <kbd>Enter</kbd>.
 
-- **Opening.** Choosing a chat from the picker closes the picker, puts the focus in the composer and shows "Opening &lt;name>…" where the transcript will appear. Opening happens in the background, so you can keep working. If you open the picker again meanwhile and pick another chat, both open; the last one you picked is shown and the rest are parked. A chat already on its way is not opened twice.
+- **Opening.** Choosing a chat from the picker parks the chat you were in and shows "Opening &lt;name>…" under the picker, where the transcript will appear. Once the chat is ready it is shown, the picker closes and the focus is in the composer. Opening happens in the background, so you can pick another chat meanwhile: both open, the last one you picked is shown and the rest are parked. A chat already on its way is not opened twice. Picking a chat that is already open, or pressing <kbd>Alt+N</kbd>, shows that chat at once, and the chats still opening are parked when they are ready. If a chat cannot be opened, the picker's footer says why and the chat you were in comes back under the picker.
 - **Starting a new chat.** `/new`, or <kbd>Alt+N</kbd> in the composer, creates a chat from your [default settings](@/settings.md#how-settings-work), parks the chat you were in and shows the new one. It is refused if the defaults cannot be used as they are.
-- **Forking.** `/fork` opens a copy of the shown chat and parks the original. See [Forking a chat](#forking).
+- **Forking.** `/fork` keeps the original shown until a copy of it is ready, then shows the copy and parks the original. See [Forking a chat](#forking).
 - **Closing.** `/close` closes the shown chat and shows the next parked chat, or the picker when there is none. Closing is refused while the chat is streaming a reply.
 - **Idle chats close themselves.** A parked chat that has been left alone for the number of hours in **Close idle chats after** (4 by default, on the [General](@/settings.md#general) tab) is closed quietly to free memory. Idle means no visit, no reply and no failure in that time. A chat that is busy or has an edit open is never closed this way. Set the row to 0 to keep every chat open.
 - **Switching remembers your place.** Coming back to a parked chat restores its scroll position. A mouse selection and an open delete question do not survive the switch.
@@ -67,7 +67,7 @@ The copy holds the copied messages with all their swipes, the chat's settings wi
 
 A fork of a chat named Tavern is named **Tavern (fork)**. A fork of an unnamed chat is unnamed too and is listed under its own file name, as [Naming chats](#naming) describes. Rename it with `/rename` like any chat.
 
-The copy is saved right away, even while another chat is streaming a reply, and then opens like any saved chat, with "Opening Tavern (fork)…" showing until it is ready. If it cannot be saved, Ashyo says so with "Could not save Tavern (fork): …" and shows the original again. Quitting while the copy is being saved waits for it under "Saving Tavern (fork)…", so a fork is never lost, and a failure to save it that Ashyo has not shown you yet is reported on exit like any failed save. While the shown chat is generating, still loading or busy with a delete or a move, `/fork` waits in the composer until it can run. An argument other than the number of one of the chat's messages is refused with "usage: /fork \[&lt;n>\]".
+The copy is saved right away, even while another chat is streaming a reply, and then opens like any saved chat. Until it is ready the original stays shown, with "Opening Tavern (fork)…" in a muted color on the notice line above the composer, and then the copy takes its place. Until then, anything that could get in its way is refused with "the fork is still opening": pressing <kbd>Enter</kbd> in the composer, editing, deleting, hiding, moving or swiping messages, the prompt itemization, the chat's Settings, the model dialog, picking another chat, starting a new one, and closing or deleting this one. You can still type, scroll, search, select and copy. If it cannot be saved, Ashyo says so with "Could not save Tavern (fork): …" and the original stays shown. Quitting while the copy is being saved waits for it under "Saving Tavern (fork)…", so a fork is never lost, and a failure to save it that Ashyo has not shown you yet is reported on exit like any failed save. While the shown chat is generating, still loading or busy with a delete or a move, `/fork` waits in the composer until it can run. An argument other than the number of one of the chat's messages is refused with "usage: /fork \[&lt;n>\]".
 
 ## Naming chats {#naming}
 
@@ -91,7 +91,7 @@ Until the load finishes, anything that would need the unloaded turns is refused 
 
 ## Drafts {#drafts}
 
-Whatever you have typed in the composer belongs to the chat you typed it in. One second after you stop typing it is saved with the chat, so a draft survives switching chats and quitting. When you come back to the chat the draft is restored with the cursor at the end. Sending, running a command or switching chats empties the composer and its undo history.
+Whatever you have typed in the composer belongs to the chat you typed it in. One second after you stop typing it is saved with the chat, so a draft survives switching chats and quitting. Each open chat has its own composer, so switching away and back finds your text, cursor, selection and undo history as you left them. A chat opened from disk starts with its draft, the cursor at the end and nothing to undo. Sending or running a command empties the composer and its undo history.
 
 ## How saving works {#saving}
 

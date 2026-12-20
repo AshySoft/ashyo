@@ -73,7 +73,7 @@ fn cwd(app: &mut App) -> PathBuf {
 }
 
 fn import_item(app: &mut App) {
-    command(app, "/library");
+    alt(app, 'l');
     highlight_kind(app, Kind::SystemPrompt);
     run_act(app, "Import");
 }
@@ -275,7 +275,7 @@ fn the_file_dialog_opens_at_home_when_its_remembered_folder_cannot_be_listed() {
 
 fn export_ada(app: &mut App) {
     app.runtime.save_library_object(Kind::SystemPrompt, None, "Ada", &serde_json::Map::new()).unwrap();
-    command(app, "/library");
+    alt(app, 'l');
     highlight_kind(app, Kind::SystemPrompt);
     board(app).show(Kind::SystemPrompt, "Ada".to_owned());
     app.refresh();
@@ -410,7 +410,7 @@ fn tea_party(app: &mut App) -> String {
     app.runtime.rename_chat(&id, "Tea party").unwrap();
     app.runtime.close_chat(&id).unwrap();
     app.runtime.flush();
-    alt(app, 'c');
+    relisted(app);
     run_act(app, EXPORT);
     id
 }

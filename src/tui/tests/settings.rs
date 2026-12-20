@@ -1279,7 +1279,7 @@ fn discard_and_switch_reads_the_new_presets_values() {
 #[test]
 fn with_no_chat_open_the_settings_edit_the_chat_defaults() {
     let (mut app, _events) = start();
-    command(&mut app, "/settings");
+    ctrl(&mut app, 's');
     assert_eq!(settings(&mut app).chat_id, None);
     pick_preset(&mut app);
     set_field(&mut app, "Port", 0, "5009");
@@ -1588,7 +1588,7 @@ fn the_scheme_at_start_follows_the_config() {
     let mut config = config();
     config["ui"] = json!({"color_scheme": "rose_mist"});
     let (mut app, _events) = launch_on(runtime_with(config));
-    press(&mut app, &[KeyCode::Esc]);
+    alt(&mut app, 'n');
     let buffer = draw(&mut app, 80, 24);
     assert_eq!(base_of(&buffer), palette(ColorScheme::RoseMist).base);
 }

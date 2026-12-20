@@ -43,7 +43,7 @@ use super::editor::{Editing, Editor};
 use super::field::{Field, Target};
 use super::format::{self, width, wrap};
 use super::frame::{IDLE_QUIT_QUESTION, Layout};
-use super::input::{NO_CHAT, OPENING, SAVING};
+use super::input::{FORKING, OPENING, SAVING};
 use super::inspector::{Itemization, View as ItemizationView};
 use super::library::{DELETE_ITEM, EMPTY, Library, NEW_ITEM};
 use super::markdown::{Flags, Rendering};
@@ -157,9 +157,13 @@ fn quiet(app: &mut App) {
 
 fn start() -> (App, mpsc::Sender<StreamEvent>) {
     let (mut app, events) = launch();
-    press(&mut app, &[KeyCode::Esc]);
     app.wait(Until::Idle);
     (app, events)
+}
+
+fn relisted(app: &mut App) {
+    app.runtime.start_rescan();
+    quiet(app);
 }
 
 fn quit(app: &mut App) {
@@ -168,12 +172,12 @@ fn quit(app: &mut App) {
 }
 
 fn quit_now(app: &mut App) {
-    command(app, "/quit");
+    ctrl(app, 'q');
     press(app, &[KeyCode::Char('y')]);
 }
 
 fn new_chat(app: &mut App) -> String {
-    command(app, "/new");
+    app.perform(Action::CreateChat);
     shown_chat(app).id.clone()
 }
 
@@ -542,7 +546,7 @@ fn submit(app: &mut App, text: &str) {
 }
 
 fn open_settings(app: &mut App, category: Category) {
-    command(app, "/settings");
+    ctrl(app, 's');
     open_category(app, category);
 }
 
@@ -777,7 +781,15 @@ fn reply_chat(app: &mut App, content: &str) -> String {
 }
 
 fn composer(app: &App) -> &str {
-    app.composer.text()
+    app.composer().expect("a chat is shown").text()
+}
+
+fn editor(app: &App) -> &Editor {
+    &app.composer().expect("a chat is shown").editor
+}
+
+fn composer_offset(app: &App) -> usize {
+    app.shown.as_ref().expect("a chat is shown").composer_offset
 }
 
 fn fg_at(buffer: &Buffer, x: u16, y: u16) -> Color {

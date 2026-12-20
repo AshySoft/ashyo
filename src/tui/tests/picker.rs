@@ -4,7 +4,7 @@ fn boxed() -> (App, Buffer) {
     let (mut app, _events) = start();
     app.ui.color_scheme = ColorScheme::AshyoDark;
     saved_chat(&app, "Chat 0");
-    command(&mut app, "/chat");
+    relisted(&mut app);
     let buffer = draw(&mut app, 80, 24);
     (app, buffer)
 }
@@ -41,11 +41,12 @@ fn a_boxs_title_is_its_name_in_bold() {
 
 #[test]
 fn a_click_outside_a_box_does_nothing_and_the_box_owns_every_key() {
-    let (mut app, _) = boxed();
+    let (mut app, _events) = start();
+    new_chat(&mut app);
+    alt(&mut app, 'c');
     click(&mut app, 1, 1);
-    assert!(!app.boxes.is_empty());
     type_text(&mut app, "q");
-    assert!(composer(&app).is_empty());
+    assert!(!app.boxes.is_empty() && composer(&app).is_empty());
 }
 
 #[test]
@@ -285,27 +286,12 @@ fn context_size(app: &App) -> Option<i64> {
 }
 
 #[test]
-fn input_while_a_chat_opens_is_refused_and_kept() {
-    let (mut app, _, gate) = opening_tea();
-    for text in ["hello", "/close"] {
-        replace(&mut app, text);
-        press(&mut app, &[KeyCode::Enter]);
-        assert_eq!((app.notice.clone(), composer(&app)), (Some(Report::Failure(OPENING.to_owned())), text), "{text}");
-    }
-    app.runtime.flush();
-    gate.open();
-}
-
-#[test]
-fn an_opened_chat_keeps_what_was_typed_and_takes_keys_while_it_connects() {
+fn an_opened_chat_takes_keys_while_it_connects() {
     let (mut app, id, gate) = opening_tea();
-    replace(&mut app, "/hide");
     app.runtime.flush();
     app.wait(Until::Loaded(&id));
-    assert!(shown_chat(&app).id == id && context_size(&app).is_none());
-    assert_eq!(composer(&app), "/hide");
     type_text(&mut app, "!");
-    assert_eq!(composer(&app), "/hide!");
+    assert!(shown_chat(&app).id == id && context_size(&app).is_none() && composer(&app) == "!");
     gate.open();
 }
 
@@ -337,10 +323,12 @@ fn the_chat_shown_or_a_parked_one_opens_at_once() {
 }
 
 #[test]
-fn a_failed_open_is_reported_and_leaves_the_chat_shown_before_it() {
+fn a_failed_pick_is_reported_in_the_pickers_footer_and_the_chat_shown_before_returns_under_it() {
     let (mut app, id) = showing();
+    alt(&mut app, 'c');
     open_chat(&mut app, "missing");
-    assert_eq!((failure(&mut app).as_deref(), shown_chat(&app).id.as_str()), (Some("Chat not found."), id.as_str()));
+    let reported = footer_rows(&mut app).iter().any(|row| row.contains("Chat not found."));
+    assert!(reported && shown_chat(&app).id == id && matches!(app.boxes[..], [Surface::Picker(_)]));
 }
 
 #[test]
@@ -365,9 +353,17 @@ fn forking(text: &str) -> (App, String) {
 }
 
 #[test]
-fn fork_shows_a_copy_named_after_the_chat_once_it_opens_and_parks_the_chat() {
+fn fork_keeps_the_chat_shown_above_a_muted_opening_line_until_its_copy_opens() {
     let (mut app, id) = forking("/fork");
-    assert_shows(&mut app, "Opening Tavern (fork)…");
+    let buffer = draw(&mut app, 80, 24);
+    let y = app.layout.refusal_top();
+    assert_eq!((row(&buffer, y), fg_at(&buffer, 3, y)), ("   Opening Tavern (fork)…".to_owned(), P.muted));
+    assert_eq!(shown_chat(&app).id, id);
+}
+
+#[test]
+fn fork_shows_its_copy_once_it_opens_and_parks_the_chat() {
+    let (mut app, id) = forking("/fork");
     opened(&mut app);
     let parked: Vec<&str> = app.parked.iter().map(|session| session.chat.id.as_str()).collect();
     assert_eq!((shown_chat(&app).id != id, parked), (true, vec![id.as_str()]));
@@ -378,6 +374,77 @@ fn fork_with_a_number_copies_the_chat_through_that_message() {
     let (mut app, _) = forking("/fork 2");
     opened(&mut app);
     assert_eq!(transcript(&app), ["message 0", "message 1"]);
+}
+
+fn fork_pending() -> (App, String) {
+    let (mut app, _events) = start();
+    let id = app.runtime.create_chat();
+    add_model_turn(&app, &id, "Tea?", "");
+    open_chat(&mut app, &id);
+    app.opening.push(("fork".to_owned(), "Tea (fork)".to_owned()));
+    app.forking = Some("fork".to_owned());
+    (app, id)
+}
+
+#[test]
+fn while_a_fork_opens_enter_is_refused_keeping_the_text() {
+    let (mut app, _) = fork_pending();
+    for text in ["hello", "/inspect"] {
+        command(&mut app, text);
+        assert_eq!((failure(&mut app).as_deref(), composer(&app)), (Some(FORKING), text), "{text}");
+    }
+}
+
+#[test]
+fn while_a_fork_opens_a_new_chat_and_the_chats_boxes_are_refused() {
+    let (mut app, id) = fork_pending();
+    for (modifiers, key) in [(KeyModifiers::ALT, 'n'), (KeyModifiers::ALT, 'm'), (KeyModifiers::CONTROL, 's')] {
+        chord(&mut app, KeyCode::Char(key), modifiers);
+        let refused = failure(&mut app).as_deref() == Some(FORKING);
+        assert!(refused && app.boxes.is_empty() && shown_chat(&app).id == id, "{modifiers:?}+{key}");
+    }
+}
+
+#[test]
+fn while_a_fork_opens_the_transcripts_changes_are_refused() {
+    let (mut app, _) = fork_pending();
+    to_transcript(&mut app);
+    for code in [KeyCode::Char('e'), KeyCode::Delete, KeyCode::Char('h'), KeyCode::Right] {
+        press(&mut app, &[code]);
+        let untouched = app.confirmation().is_none() && shown_chat(&app).edit.is_none();
+        assert!(failure(&mut app).as_deref() == Some(FORKING) && untouched, "{code:?}");
+    }
+}
+
+#[test]
+fn while_a_fork_opens_a_delete_of_the_forked_chat_is_refused_but_not_of_another() {
+    let (mut app, id) = fork_pending();
+    let other = saved_chat(&app, "Garden");
+    app.perform(Action::DeleteChat(id));
+    let refused = failure(&mut app).as_deref() == Some(FORKING);
+    app.perform(Action::DeleteChat(other.clone()));
+    let gone = app.runtime.list_chats().iter().all(|entry| entry.meta.id != other);
+    assert!(refused && failure(&mut app).is_none() && gone);
+}
+
+#[test]
+fn while_a_fork_opens_a_pick_is_refused_in_the_pickers_footer_but_the_shown_chat_picks() {
+    let (mut app, id) = fork_pending();
+    saved_chat(&app, "Garden");
+    alt(&mut app, 'c');
+    press(&mut app, &[KeyCode::Down, KeyCode::Enter]);
+    let refused = footer_rows(&mut app).iter().any(|row| row.contains(FORKING));
+    assert!(refused && app.opening.len() == 1 && shown_chat(&app).id == id);
+    press(&mut app, &[KeyCode::Up, KeyCode::Enter]);
+    assert!(app.boxes.is_empty() && shown_chat(&app).id == id);
+}
+
+#[test]
+fn while_a_fork_opens_a_library_presets_model_row_still_lists_its_models() {
+    let (mut app, _) = fork_pending();
+    alt(&mut app, 'l');
+    app.perform(Action::PickModel(Target::Item(Kind::Connection, "Router".to_owned(), "model".to_owned())));
+    assert!(app.notice.is_none() && !app.pending.is_empty());
 }
 
 fn failing_fork() -> (App, String) {
@@ -391,11 +458,12 @@ fn failing_fork() -> (App, String) {
 }
 
 #[test]
-fn a_fork_that_cannot_be_saved_is_reported_once_by_name_and_its_chat_shows_again() {
+fn a_fork_that_cannot_be_saved_is_reported_once_by_name_and_its_chat_stays_shown() {
     let (mut app, id) = failing_fork();
     opened(&mut app);
     let failed = failure(&mut app).unwrap_or_default();
-    assert!(failed.starts_with("Could not save Tavern (fork): ") && shown_chat(&app).id == id, "{failed}");
+    let shown = shown_chat(&app).id == id && app.forking.is_none();
+    assert!(failed.starts_with("Could not save Tavern (fork): ") && shown, "{failed}");
     assert_eq!(app.shutdown(), Ok(()), "not again on exit");
 }
 
@@ -439,10 +507,18 @@ fn a_quit_never_waits_for_a_load() {
 }
 
 #[test]
-fn a_failed_open_with_no_chat_parked_shows_the_picker() {
+fn a_failed_pick_with_no_chat_shown_is_reported_in_the_pickers_footer() {
     let (mut app, _events) = start();
     open_chat(&mut app, "missing");
-    assert!(app.chat().is_none() && matches!(app.boxes[..], [Surface::Picker(_)]));
+    let reported = footer_rows(&mut app).iter().any(|row| row.contains("Chat not found."));
+    assert!(reported && app.chat().is_none() && matches!(app.boxes[..], [Surface::Picker(_)]));
+}
+
+#[test]
+fn esc_with_no_chat_shown_leaves_the_picker_up() {
+    let (mut app, _events) = start();
+    press(&mut app, &[KeyCode::Esc]);
+    assert!(matches!(app.boxes[..], [Surface::Picker(_)]));
 }
 
 #[test]
@@ -502,6 +578,18 @@ fn a_close_leaves_an_open_to_land() {
     command(&mut app, "/close");
     arrive(&mut app, &late);
     assert!(shown_chat(&app).id == late && open_chats_named(&app, &shown) == 0);
+}
+
+#[test]
+fn a_new_chat_while_a_pick_loads_shows_at_once_and_the_pick_lands_in_the_background() {
+    let (mut app, _events) = start();
+    let late = saved_chat(&app, "Late");
+    pick(&mut app, &[&late]);
+    alt(&mut app, 'n');
+    let made = shown_chat(&app).id.clone();
+    arrive(&mut app, &late);
+    let parked = app.parked.iter().any(|session| session.chat.id == late);
+    assert!(shown_chat(&app).id == made && parked && app.boxes.is_empty());
 }
 
 #[test]
@@ -617,7 +705,7 @@ fn listed() -> (App, String) {
     app.runtime.rename_chat(&id, "Tea party").unwrap();
     app.runtime.close_chat(&id).unwrap();
     app.runtime.flush();
-    alt(&mut app, 'c');
+    relisted(&mut app);
     (app, id)
 }
 
@@ -633,10 +721,10 @@ fn the_picker_lists_the_chats_newest_modified_first() {
 }
 
 #[test]
-fn enter_opens_the_highlighted_chat_taking_the_picker_down_at_once() {
+fn enter_opens_the_highlighted_chat_leaving_the_picker_up_until_it_shows() {
     let (mut app, _) = listed();
     press(&mut app, &[KeyCode::Down, KeyCode::Enter]);
-    assert!(app.boxes.is_empty() && app.chat().is_none(), "the chat still opening");
+    assert!(app.boxes.len() == 1 && app.chat().is_none(), "the chat still opening");
     opened(&mut app);
     assert!(shown_chat(&app).name == "Garden tea" && app.boxes.is_empty() && app.focus == Focus::Composer);
 }
@@ -877,7 +965,7 @@ fn a_delete_of_a_chat_still_saving_is_refused_and_its_row_stays() {
 fn an_open_of_a_chat_still_saving_starts_and_lands_once_it_is_written() {
     let (mut app, held) = still_saving();
     press(&mut app, &[KeyCode::Down, KeyCode::Enter]);
-    assert!(app.boxes.is_empty() && app.chat().is_none() && !app.opening.is_empty());
+    assert!(app.boxes.len() == 1 && app.chat().is_none() && !app.opening.is_empty());
     app.runtime.flush();
     opened(&mut app);
     assert!(shown_chat(&app).id == held && transcript(&app) == ["Hello."]);
@@ -895,7 +983,7 @@ fn a_rows_saving_note_goes_once_it_is_written() {
 fn the_details_start_every_value_one_space_after_the_widest_label() {
     let (mut app, _events) = start();
     saved_chat(&app, "Tea party");
-    alt(&mut app, 'c');
+    relisted(&mut app);
     run_act(&mut app, "Details");
     let rows = picker_box(&mut app).1;
     let tags = [
@@ -994,8 +1082,6 @@ fn renaming_a_parked_chat_renames_its_session() {
 fn renaming_a_chat_while_it_opens_is_refused() {
     let mut app = rose_garden();
     press(&mut app, &[KeyCode::Down, KeyCode::Enter]);
-    alt(&mut app, 'c');
-    press(&mut app, &[KeyCode::Down, KeyCode::Down]);
     run_act(&mut app, "Rename");
     submit(&mut app, "s");
     assert_eq!(popup(&app).and_then(|popup| popup.error.as_deref()), Some(OPENING));
@@ -1306,6 +1392,7 @@ fn opening_the_picker_rescans_the_chats_folder() {
     elsewhere.rename_chat(&arrived, "Arrived").unwrap();
     elsewhere.close_chat(&arrived).unwrap();
     scratch::saved(&elsewhere, &arrived);
+    new_chat(&mut app);
     command(&mut app, "/chat");
     let shows = |app: &App, label: &str| match app.boxes.last() {
         Some(Surface::Picker(picker)) => {
@@ -1314,7 +1401,7 @@ fn opening_the_picker_rescans_the_chats_folder() {
         _ => false,
     };
     wait_until(&mut app, |app| shows(app, "Arrived"));
-    let mut rows = picker_rows(&mut app);
+    let mut rows = picker_rows(&mut app).split_off(2);
     rows.sort();
     assert_eq!(rows, ["Arrived", "Renamed"], "a new chat read, a changed one read again, a missing one dropped");
 }

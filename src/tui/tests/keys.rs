@@ -163,7 +163,7 @@ fn an_undo_or_a_redo_puts_the_cursor_at_its_steps_edge_without_splitting_a_chara
     composer.handle_key(redo);
     assert_eq!((composer.text(), composer.editor.cursor()), ("a a ", 4), "redo puts it where the step ended");
     for (typed, why) in [('è', "a first byte in common"), ('©', "a last byte in common")] {
-        composer.replace("é".to_owned());
+        composer = Composer::new("é");
         composer.handle_key(KeyEvent::new(KeyCode::Char('a'), KeyModifiers::CONTROL));
         composer.handle_key(key(KeyCode::Char(typed)));
         composer.handle_key(undo);
@@ -304,6 +304,7 @@ fn a_long_searchs_window_holds_while_its_cursor_is_in_it() {
 #[test]
 fn a_terminal_too_small_shows_the_notice_and_holds_keys() {
     let (mut app, _events) = start();
+    new_chat(&mut app);
     let buffer = draw(&mut app, 23, 12);
     let shown = rows(&buffer).join(" ");
     let words: Vec<&str> = shown.split_whitespace().collect();
@@ -325,7 +326,7 @@ fn the_wheel_scrolls_the_picker_bringing_its_highlight() {
     for n in 0..20 {
         saved_chat(&app, &format!("Tea {n}"));
     }
-    alt(&mut app, 'c');
+    relisted(&mut app);
     draw(&mut app, 80, 24);
     let window = app.box_content();
     mouse(&mut app, MouseEventKind::ScrollDown, window.x, window.y);
@@ -380,22 +381,22 @@ fn page_up_in_an_overflowing_composer_scrolls_the_transcript_and_leaves_the_draf
     let top = shown_transcript(&app).top - usize::from(app.layout.visible());
     press(&mut app, &[KeyCode::PageUp]);
     draw(&mut app, 80, 24);
-    assert_eq!((app.composer_offset, shown_transcript(&app).top), (9, top));
+    assert_eq!((composer_offset(&app), shown_transcript(&app).top), (9, top));
 }
 
 #[test]
 fn the_wheel_over_the_composers_band_scrolls_it_and_not_the_transcript() {
     let mut app = overflowing_draft();
     let (top, bottom) = (app.layout.text_top(), shown_transcript(&app).top);
-    assert_eq!(app.composer_offset, 9);
+    assert_eq!(composer_offset(&app), 9);
     mouse(&mut app, MouseEventKind::ScrollUp, 5, top - 2);
     mouse(&mut app, MouseEventKind::ScrollUp, 5, top - 1);
     draw(&mut app, 80, 24);
-    assert_eq!((app.composer_offset, shown_transcript(&app).top), (6, bottom), "the blank row above does nothing");
+    assert_eq!((composer_offset(&app), shown_transcript(&app).top), (6, bottom), "the blank row above does nothing");
     mouse(&mut app, MouseEventKind::ScrollUp, 5, top + 1);
     mouse(&mut app, MouseEventKind::ScrollUp, 5, top + 6);
     draw(&mut app, 80, 24);
-    assert_eq!(app.composer_offset, 0, "its text rows and the pad below scroll it");
+    assert_eq!(composer_offset(&app), 0, "its text rows and the pad below scroll it");
 }
 
 #[test]
@@ -413,7 +414,7 @@ fn a_side_panel_ignores_a_click_and_a_wheel_turn_and_a_click_in_the_composer_cou
     click(&mut app, 157, 5);
     assert_eq!((shown_transcript(&app).top, app.focus), (bottom - 3, Focus::Transcript), "the spaces beside the page");
     click(&mut app, 6, composer_y);
-    assert_eq!(app.composer.editor.cursor(), 1, "a click a column into the page");
+    assert_eq!(editor(&app).cursor(), 1, "a click a column into the page");
 }
 
 #[test]
@@ -591,13 +592,8 @@ fn the_dock_offers_only_a_commands_name_at_the_messages_start() {
 
 #[test]
 fn a_commands_argument_hint_follows_its_name() {
-    let table = [SlashCommand {
-        name: "/rename",
-        argument: Some("[<title>]"),
-        description: "Rename the chat",
-        needs_chat: true,
-        held: None,
-    }];
+    let table =
+        [SlashCommand { name: "/rename", argument: Some("[<title>]"), description: "Rename the chat", held: None }];
     assert_eq!(argument_hint(&table, "/rename ").as_deref(), Some("<title>"));
     assert_eq!(argument_hint(&table, "  /rename ").as_deref(), Some("<title>"));
     assert_eq!(argument_hint(&table, "/rename"), None);
@@ -644,11 +640,12 @@ fn a_message_number_list_names_the_first_number_typed_that_is_missing() {
 #[test]
 fn the_quit_command_asks_with_nothing_running_and_y_quits() {
     let (mut app, _events) = start();
+    new_chat(&mut app);
     command(&mut app, "/quit");
     let asked = row(&draw(&mut app, 80, 24), app.layout.prompt_top());
     assert_eq!((asked, app.quit), (format!("   {IDLE_QUIT_QUESTION}"), false));
     press(&mut app, &[KeyCode::Char('y')]);
-    assert!(app.quit);
+    wait_until(&mut app, |app| app.quit);
 }
 
 const GENERATING: &str = "A generation is running. Quit anyway? [y/N]";
@@ -751,7 +748,7 @@ fn esc_presses_apart_or_with_a_key_or_a_paste_between_them_keep_the_composers_te
     press(&mut app, &[KeyCode::Esc]);
     advance(301);
     press(&mut app, &[KeyCode::Esc]);
-    let kept = (composer(&app), app.composer.editor.selected_text());
+    let kept = (composer(&app), editor(&app).selected_text());
     assert_eq!(kept, ("draft", Some("t")), "presses apart, the selection kept");
     press(&mut app, &[KeyCode::End, KeyCode::Esc, KeyCode::Right, KeyCode::Esc]);
     assert_eq!(composer(&app), "draft", "a key between them");
@@ -1016,17 +1013,9 @@ fn a_quit_waits_for_a_forks_write_and_reports_its_failure_on_exit() {
 }
 
 #[test]
-fn a_message_and_each_chat_command_are_refused_without_a_chat_keeping_their_text() {
-    let (mut app, _events) = start();
-    for text in "hello /rename /close /model /delete /move /hide /unhide /fork /inspect /send".split(' ') {
-        command(&mut app, text);
-        assert!(refused(&mut app).as_deref() == Some(NO_CHAT) && composer(&app).trim_end() == text, "{text}");
-    }
-}
-
-#[test]
 fn the_new_command_takes_no_argument() {
     let (mut app, _events) = start();
+    new_chat(&mut app);
     command(&mut app, "/new now");
     assert_eq!(refused(&mut app).as_deref(), Some("usage: /new"));
 }
@@ -1146,9 +1135,9 @@ fn drafts() -> Drafts {
     app.runtime.wait_idle();
     app.runtime.flush();
     let first = app.runtime.create_chat();
+    open_chat(&mut app, &first);
     app.focus = Focus::Composer;
     type_text(&mut app, "Loose");
-    open_chat(&mut app, &first);
     Drafts { app, on_disk, first }
 }
 
@@ -1157,11 +1146,11 @@ fn next_starts_draft(app: &App, id: &str) -> String {
     app.runtime.flush();
     let (mut next, _events) = launch_on(Arc::new(scratch::prepare_on(&memory(), &routes())));
     open_chat(&mut next, id);
-    composer(&next).to_owned()
+    next.composer().map(|composer| composer.text().to_owned()).unwrap_or_default()
 }
 
 #[test]
-fn each_chat_shows_its_own_draft_and_an_empty_one_leaves_the_text_typed_with_no_chat() {
+fn each_chat_shows_its_own_draft() {
     let Drafts { mut app, on_disk, first } = drafts();
     assert_eq!(composer(&app), "Loose");
     open_chat(&mut app, &on_disk);
@@ -1171,11 +1160,14 @@ fn each_chat_shows_its_own_draft_and_an_empty_one_leaves_the_text_typed_with_no_
 }
 
 #[test]
-fn nothing_is_undone_across_a_chat_switch() {
-    let Drafts { mut app, on_disk, .. } = drafts();
+fn each_chat_keeps_its_own_undo_across_a_switch() {
+    let Drafts { mut app, on_disk, first } = drafts();
     open_chat(&mut app, &on_disk);
     ctrl(&mut app, 'z');
-    assert_eq!(composer(&app), "Kept on disk.");
+    assert_eq!(composer(&app), "Kept on disk.", "a chat opened from disk has nothing to undo");
+    open_chat(&mut app, &first);
+    ctrl(&mut app, 'z');
+    assert_eq!(composer(&app), "");
 }
 
 fn paused(millis: u64) -> (Option<Duration>, String) {
@@ -1307,13 +1299,6 @@ fn a_chat_that_cannot_be_created_leaves_the_shown_chat_and_nothing_behind() {
 }
 
 #[test]
-fn a_model_pick_without_a_chat_is_refused() {
-    let (mut app, _events) = start();
-    alt(&mut app, 'm');
-    assert_eq!(failure(&mut app).as_deref(), Some(NO_CHAT));
-}
-
-#[test]
 fn alt_n_in_the_composer_starts_a_new_chat_leaving_the_draft_with_the_chat_it_was_typed_in() {
     let (mut app, _events) = start();
     alt(&mut app, 'n');
@@ -1424,5 +1409,5 @@ fn a_key_right_after_a_resize_acts_on_the_rows_of_the_new_width() {
     app.handle_input(Event::Resize(50, 30));
     press(&mut app, &[KeyCode::Home]);
     let width = app.transcript_width();
-    assert_eq!((width < 100, app.composer.editor.cursor()), (true, 100 / width * width));
+    assert_eq!((width < 100, editor(&app).cursor()), (true, 100 / width * width));
 }

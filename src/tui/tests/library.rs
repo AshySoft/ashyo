@@ -5,7 +5,7 @@ use super::*;
 
 fn library_box() -> App {
     let (mut app, _events) = start();
-    command(&mut app, "/library");
+    alt(&mut app, 'l');
     app
 }
 
@@ -63,7 +63,7 @@ fn two_connections() -> App {
     let (mut app, _events) = start();
     let values = json!({"provider": "openrouter", "protocol": "chat_completions"});
     (app.runtime).save_library_object(Kind::Connection, None, "Router", values.as_object().unwrap()).unwrap();
-    command(&mut app, "/library");
+    alt(&mut app, 'l');
     press(&mut app, &[KeyCode::Right, KeyCode::Enter]);
     app
 }
@@ -106,7 +106,7 @@ fn a_connection_preset_s_model_provider_and_account_rows_list_in_place() {
     app.runtime.add_account(openrouter::KEY, "Work").unwrap();
     let values = json!({"provider": "openrouter", "protocol": "chat_completions", "account": STUB_ACCOUNT});
     (app.runtime).save_library_object(Kind::Connection, None, "Router", values.as_object().unwrap()).unwrap();
-    command(&mut app, "/library");
+    alt(&mut app, 'l');
     pick(&mut app, "Connection preset", 0, "Router");
     pick(&mut app, "Model", 0, "Auto Router");
     assert_eq!(value_of(&mut app, "Model", 0).0, "openrouter/auto", "the preset's models, with no chat open");
@@ -226,7 +226,7 @@ fn world_entries() -> App {
     let (mut app, _events) = start();
     let entries = json!({"entries": [{"comment": "The mill", "keys": ["mill"]}]});
     app.runtime.save_library_object(Kind::LoreBook, None, "World", entries.as_object().unwrap()).unwrap();
-    command(&mut app, "/library");
+    alt(&mut app, 'l');
     highlight_kind(&mut app, Kind::LoreBook);
     select_row(&mut app, "Entries", 0);
     app
@@ -319,7 +319,7 @@ fn entry_index(app: &mut App) -> Option<usize> {
 }
 
 fn open_book(app: &mut App, name: &str) {
-    command(app, "/library");
+    alt(app, 'l');
     highlight_kind(app, Kind::LoreBook);
     board(app).show(Kind::LoreBook, name.to_owned());
     app.refresh();
@@ -559,7 +559,7 @@ fn sorted_world() -> App {
     let (mut app, _events) = start();
     let entry = |comment: &str, order: i64| json!({"comment": comment, "insertion_order": order});
     save_books(&app, &json!({"World": [entry("beta", 101), entry("Alpha", 100), entry("gamma", 105)]}));
-    command(&mut app, "/library");
+    alt(&mut app, 'l');
     app
 }
 
@@ -633,7 +633,7 @@ fn mill_entry() -> App {
     let (mut app, _events) = start();
     let entries = json!({"entries": [{"keys": ["mill"]}]});
     app.runtime.save_library_object(Kind::LoreBook, None, "World", entries.as_object().unwrap()).unwrap();
-    command(&mut app, "/library");
+    alt(&mut app, 'l');
     highlight_kind(&mut app, Kind::LoreBook);
     select_row(&mut app, "Entries", 0);
     press(&mut app, &[KeyCode::Down]);

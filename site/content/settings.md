@@ -104,7 +104,7 @@ Who is in the chat: two names that the chat holds itself. The **Player** is you,
 
 A chat takes both names from the defaults for new chats when the chat is made and keeps them from then on, so changing a default leaves every existing chat with the names it was written under. Out of the box the names are **Player** and **Narrator**.
 
-To change them, open `/settings` with no chat open and go to this tab. The **Player** and **Narrator** rows note "New chats start with this name." and edit like any short field. A blank name is refused with "Name is required." In a chat's own settings the two rows show that chat's names with the note "Fixed when the chat was made." and cannot be edited. No preset holds the names, so this tab has no unsaved-changes line and no Save action.
+To change them, press <kbd>Ctrl+S</kbd> in the chat picker with no chat open and go to this tab. The **Player** and **Narrator** rows note "New chats start with this name." and edit like any short field. A blank name is refused with "Name is required." In a chat's own settings the two rows show that chat's names with the note "Fixed when the chat was made." and cannot be edited. No preset holds the names, so this tab has no unsaved-changes line and no Save action.
 
 The names also guard the reply. **Names as stop strings** and **End replies where the player speaks** stop the model when it starts a line as the Player, and **Strip the Narrator's name from replies** drops a leading Narrator label. See [How replies are cleaned up](@/prompt.md#reply-processing).
 

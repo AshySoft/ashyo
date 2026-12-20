@@ -13,6 +13,7 @@ use super::commands::{COMMANDS, argument_hint};
 use super::completion::LIMIT;
 use super::format::{cut, truncate, width, wrap_words};
 use super::scroll::{LIST_CHROME, PAD, cover, draw_list, follow_row};
+use super::session::Session;
 use super::status;
 use super::surface::Surface;
 use super::theme::{self, P, bold, fg, highlight};
@@ -171,15 +172,17 @@ impl App {
     }
 
     pub fn aside(&self) -> Option<Line<'static>> {
-        let (text, color) = if let Some(lined) = self.reported().filter(|_| self.boxes.is_empty() || self.chats_notice)
-        {
-            lined
-        } else {
-            let chat = self.chat()?;
-            let count = |turns: usize| status::count(turns as i64);
-            let Loading { read, total } = chat.loading?;
-            (format!("loading {}/{} messages", count(read), count(total)), P.muted)
-        };
+        let (text, color) =
+            if let Some(lined) = self.reported().filter(|_| self.boxes.is_empty() || self.paged_notice()) {
+                lined
+            } else if let Some(Loading { read, total }) = self.chat()?.loading {
+                let count = |turns: usize| status::count(turns as i64);
+                (format!("loading {}/{} messages", count(read), count(total)), P.muted)
+            } else {
+                let forking = self.forking.as_ref()?;
+                let (_, label) = self.opening.iter().find(|(id, _)| id == forking)?;
+                (format!("Opening {label}…"), P.muted)
+            };
         let row = text.lines().map(str::trim).filter(|line| !line.is_empty()).collect::<Vec<_>>().join(" ");
         Some(Line::styled(truncate(&row, self.transcript_width()), fg(color)))
     }
@@ -193,12 +196,17 @@ impl App {
     }
 
     fn layout_with(&self, dock: usize) -> Layout {
-        let (refused, composer) = (self.aside().is_some(), self.composer.editor.rows(self.transcript_width()));
+        let width = self.transcript_width();
+        let (refused, composer) =
+            (self.aside().is_some(), self.composer().map_or(1, |composer| composer.editor.rows(width)));
         Layout::new(self.size.1, self.quit_prompt && self.boxes.is_empty(), refused, composer, dock)
     }
 
     pub fn lay_out(&mut self) {
-        self.composer.editor.set_width(self.transcript_width());
+        let width = self.transcript_width();
+        if let Some(composer) = self.composer_mut() {
+            composer.editor.set_width(width);
+        }
         let rows = self.dock.as_ref().map_or(0, |dock| dock.rows.len());
         self.layout = self.layout_with(rows);
         if let Some(dock) = &mut self.dock {
@@ -373,16 +381,19 @@ impl App {
         let top = self.layout.text_top();
         let body = usize::from(self.layout.body);
         let (left, text) = (self.transcript_left(), self.transcript_width() as u16);
-        if let Some(line) = self.aside() {
+        let (aside, focused) = (self.aside(), self.focus == Focus::Composer);
+        let Some(Session { composer, composer_offset, .. }) = &mut self.shown else {
+            return;
+        };
+        if let Some(line) = aside {
             buffer.set_line(left, self.layout.refusal_top(), &line, text);
         }
         let band = Rect::new(left - 1, top - 1, text + 2, self.layout.body + 2);
         buffer.set_style(band, Style::new().bg(P.shadow));
-        let focused = self.focus == Focus::Composer;
-        let (editor, width) = (&self.composer.editor, usize::from(text));
+        let (editor, width) = (&composer.editor, usize::from(text));
         let (total, cursor) = (editor.rows(width), editor.cursor_row(width));
-        let offset = follow_row(self.composer_offset, cursor, body, total);
-        self.composer_offset = offset;
+        let offset = follow_row(*composer_offset, cursor, body, total);
+        *composer_offset = offset;
         let hint = (self.dock.is_none() && editor.cursor() == editor.text().len())
             .then(|| argument_hint(COMMANDS, editor.text()))
             .flatten();
@@ -428,7 +439,7 @@ impl App {
     fn footer(&self) -> Option<Footer> {
         let surface = self.boxes.last()?;
         let resting = surface.board().and_then(|board| board.notice).map(|notice| (notice.to_owned(), P.muted));
-        let notice = self.reported().filter(|_| !self.chats_notice).or(resting);
+        let notice = self.reported().filter(|_| !self.paged_notice()).or(resting);
         let notice = notice.map(|(text, color)| Line::styled(text, fg(color)));
         Some(Footer { notice, question: self.quit_prompt.then(|| self.quit_question()), ..surface.footer() })
     }

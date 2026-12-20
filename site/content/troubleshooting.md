@@ -54,7 +54,7 @@ While waiting, the streaming card says "Waiting for model… (Ns)" after 3 secon
 | "The request was canceled." | You stopped it, or the chat closed. | Nothing. |
 | "Streaming in progress." or "Cannot close chat while streaming is in progress." | The chat is busy generating. | Wait, or press <kbd>Ctrl+Q</kbd> to stop the reply first. |
 | "The chat is still loading.", "Chat is still opening.", "Chat is still saving." | A long chat is still being read or written. | Wait for the notice line's "loading …" to clear; the command you typed stays in the composer. |
-| "no chat is open; press alt+c to pick a chat" or "the chat is still opening" | You pressed <kbd>Enter</kbd> with nothing to send to. | Press <kbd>Alt+C</kbd> and open a chat, or type `/new`. |
+| "the fork is still opening" | A `/fork` copy is still being made, and until it shows, the chat takes no changes and no switch of chats. | Wait for the copy to show; your text stays in the composer. |
 | "This turn holds the most messages it can." | A turn has reached 65,535 messages. | Delete the reply, which takes every message of its turn with it. See [Deleting messages](@/transcript.md#deleting). |
 | "Chat not found." or "Chat not loaded." | The chat was closed or deleted out from under the action. | Reopen it from the picker. |
 | "The … panicked." | A background task crashed. Ashyo keeps running. | Retry the action and check the [log viewer](@/files.md#log-viewer); the log has the details. |

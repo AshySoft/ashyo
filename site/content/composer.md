@@ -32,7 +32,7 @@ Typing inserts at the cursor, and replaces the selection if there is one. While 
 | <kbd>Ctrl+Z</kbd> | Undo. |
 | <kbd>Ctrl+R</kbd> | Redo. |
 
-Edits of the same kind merge into one step, so typing a word undoes as a word, and the space after a word joins that word's step; moving the cursor or selecting ends the merge, so typing over a selection is a step of its own. Sending, running a command or switching chats empties the composer and its undo history.
+Edits of the same kind merge into one step, so typing a word undoes as a word, and the space after a word joins that word's step; moving the cursor or selecting ends the merge, so typing over a selection is a step of its own. Each open chat has its own composer and undo history, which stay with the chat when you switch away. Sending or running a command empties the composer and its undo history. With no chat shown there is no composer.
 
 A click places the cursor and a drag selects. The mouse wheel scrolls the composer and drags the cursor along. After you type a slash command and a space, a muted hint shows the argument the command expects, right after the cursor. A field that holds a secret, such as an API key, draws every character as a `•`.
 
@@ -44,8 +44,8 @@ Press <kbd>Enter</kbd> to send. The composer empties, the completion dock closes
 
 - <kbd>Enter</kbd> on an **empty** composer asks for a reply without adding a message of your own. This is how you get the model to speak again, or to go first.
 - <kbd>←</kbd> and <kbd>→</kbd> on an empty composer, while nothing is generating, swipe the last reply; <kbd>→</kbd> past the turn's last message generates a new message for the turn. See [Swiping](@/swipes.md#swipes).
+- While a [fork](@/chats.md#forking) of the chat is opening, <kbd>Enter</kbd> is refused with "the fork is still opening" and your text stays in the composer.
 - <kbd>Ctrl+Q</kbd> while a reply is generating stops it. The text that arrived so far is kept; see [Streaming](@/transcript.md#streaming).
-- With no chat open, sending is refused with "no chat is open; press alt+c to pick a chat" and your text stays in the composer. While a chat is still opening you see "the chat is still opening".
 
 Refusals, such as a mistyped command, an unknown command or a message number out of range, show in red on the [notice line](@/screen.md#notice-line) just above the composer, where every failure and notice lands while no [box](@/screen.md#boxes) is open. The report stays until you press any key or paste, until a newer report replaces it, or until another chat is shown, and the key that clears it still does its own job. A message or command that is refused or fails keeps its text in the composer, so you can correct it and press <kbd>Enter</kbd> again.
 
@@ -58,7 +58,7 @@ Sending plain text is one of two ways to generate. The other is swiping. What ea
 
 ## Input history {#history}
 
-Each chat remembers what you send while it is shown: every message that goes out to the model and every command that runs. It keeps them in its chat file across sessions (see [Files and logs](@/files.md#history)). A message or command that is refused or fails is not remembered, and neither is a message typed while a reply is generating or one you cancel in the [prompt inspector](@/context.md#inspector). `/close` and `/quit` are never remembered, since they close the chat. Switching chats switches histories, and what you send with no chat shown is not remembered at all. Blank input is skipped, a repeat moves to the front, and each chat holds its most recent 1,000 entries.
+Each chat remembers what you send while it is shown: every message that goes out to the model and every command that runs. It keeps them in its chat file across sessions (see [Files and logs](@/files.md#history)). A message or command that is refused or fails is not remembered, and neither is a message typed while a reply is generating or one you cancel in the [prompt inspector](@/context.md#inspector). `/close` and `/quit` are never remembered, since they close the chat. Switching chats switches histories. Blank input is skipped, a repeat moves to the front, and each chat holds its most recent 1,000 entries.
 
 With an empty composer, <kbd>↑</kbd> brings back the chat's previous entry and <kbd>↓</kbd> the next; <kbd>↓</kbd> past the newest empties the composer again. While a recalled entry is shown you can keep stepping, and the moment you edit it the arrows go back to moving the cursor.
 

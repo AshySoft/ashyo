@@ -104,12 +104,6 @@ impl Composer {
         self.last = None;
         self.editor.take()
     }
-
-    pub fn replace(&mut self, text: String) {
-        self.take();
-        let end = text.len();
-        self.editor.set(text, end);
-    }
 }
 
 impl Editing for Composer {

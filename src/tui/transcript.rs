@@ -6,10 +6,11 @@ use ashyo::runtime::Direction;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use uuid::Uuid;
 
-use super::app::{Action, App, Confirmation, End, Focus, Selection};
+use super::app::{Action, App, Confirmation, End, Failure, Focus, Selection};
 use super::chat::{Blocks, Chat, Content, Key, Look, Match, Row, Rows};
 use super::editor::copying;
 use super::format::{self, width};
+use super::input::FORKING;
 use super::popup::{self, Outcome, Popup};
 use super::scroll::follow_row;
 use super::search::Search;
@@ -575,6 +576,7 @@ impl App {
     }
 
     pub fn transcript_key(&mut self, key: KeyEvent) {
+        let forking = self.forking.is_some();
         let Some(chat) = self.chat_mut() else {
             return;
         };
@@ -609,6 +611,7 @@ impl App {
             KeyCode::Left if !live => chat.swipe_marked(Direction::Left),
             KeyCode::Right if !live => chat.swipe_marked(Direction::Right),
             KeyCode::Char('t') => return chat.toggle_timing(),
+            KeyCode::Char('e') | KeyCode::Delete if forking => return self.fail(Failure::refusal(FORKING)),
             KeyCode::Char('e') if !live => return self.edit_marked(),
             KeyCode::Char('i') => chat.itemize_selected(),
             KeyCode::Char('h') if !live => chat.toggle_hidden(),

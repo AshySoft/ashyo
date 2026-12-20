@@ -20,7 +20,7 @@ fn viewer(level: LogLevel, sent: &[(Level, &str)]) -> (App, Box<dyn log::Log>) {
         send(&*logger, level, "ashyo::runtime", message);
     }
     (app.logging, app.ui.log_level) = (Some(logging), level);
-    command(&mut app, "/log");
+    ctrl(&mut app, 'l');
     (app, logger)
 }
 
@@ -116,7 +116,7 @@ fn the_viewer_opens_scrolled_to_the_newest_record() {
     let rows = visible(&mut app);
     numbered(&*logger, rows + 1);
     press(&mut app, &[KeyCode::Esc]);
-    command(&mut app, "/log");
+    ctrl(&mut app, 'l');
     assert_eq!(shown(&mut app, SHORT), (2..=rows + 1).map(record).collect::<Vec<_>>());
 }
 
@@ -199,7 +199,7 @@ fn the_log_level_row_applies_at_once() {
     let blocked = logs().join(LOG_FILE);
     app.logging = Some(Logging::new(&blocked));
     app.perform(Action::Set(Target::Ui("log_level"), json!("off")));
-    command(&mut app, "/log");
+    ctrl(&mut app, 'l');
     assert_eq!(box_at(&mut app, 120, 30).1[0], OFF, "only the note, with no tabs");
     press(&mut app, &[KeyCode::Esc]);
     app.perform(Action::Set(Target::Ui("log_level"), json!("info")));

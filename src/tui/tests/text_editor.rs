@@ -3,7 +3,7 @@ use super::*;
 fn open_filler(app: &mut App, text: &str) {
     let values = json!({"player_filler_message": text});
     app.runtime.save_library_object(Kind::InstructTemplate, None, "Ada", values.as_object().unwrap()).unwrap();
-    command(app, "/library");
+    alt(app, 'l');
     highlight_kind(app, Kind::InstructTemplate);
     board(app).show(Kind::InstructTemplate, "Ada".to_owned());
     app.refresh();
@@ -294,7 +294,7 @@ fn every_text_area_opens_the_editor_under_its_name() {
     open_settings(&mut app, Category::Prompt);
     assert_eq!(opens(&mut app, "System prompt"), "System prompt");
     press(&mut app, &[KeyCode::Esc]);
-    command(&mut app, "/library");
+    alt(&mut app, 'l');
     let library_fields = [(Kind::InstructTemplate, FILLER, FILLER), (Kind::ContextTemplate, "Chat start", "inline")];
     for (kind, label, title) in library_fields {
         highlight_kind(&mut app, kind);

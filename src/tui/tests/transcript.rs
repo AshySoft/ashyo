@@ -5,6 +5,7 @@ use crate::tui::theme;
 #[test]
 fn an_empty_screen_is_the_transcript_over_a_blank_row_a_one_row_composer_band_and_the_status_row_over_a_blank_row() {
     let (mut app, _events) = start();
+    new_chat(&mut app);
     let buffer = draw(&mut app, 80, 24);
     let layout = app.layout;
     assert_eq!((layout.transcript, layout.body, layout.dock, layout.status_top()), (18, 1, 0, 22));
@@ -12,6 +13,13 @@ fn an_empty_screen_is_the_transcript_over_a_blank_row_a_one_row_composer_band_an
     let shade = [18, 19, 20, 21].map(|y| [1, 2, 77, 78].map(|x| buffer[(x, y)].bg));
     let band = [P.base, P.shadow, P.shadow, P.base];
     assert_eq!(shade, [[P.base; 4], band, band, band], "a shadow row, the text and a shadow row under it");
+}
+
+#[test]
+fn with_no_chat_shown_the_page_under_the_picker_draws_no_composer() {
+    let (mut app, _events) = start();
+    let buffer = draw(&mut app, 80, 24);
+    assert_eq!([19, 20, 21].map(|y| buffer[(2, y)].bg), [buffer[(2, 0)].bg; 3]);
 }
 
 #[test]
@@ -31,6 +39,7 @@ fn side_panels_on_the_shadow_run_the_windows_height_beside_the_page_and_the_rows
 
 fn tall_composer() -> App {
     let (mut app, _events) = start();
+    new_chat(&mut app);
     app.focus = Focus::Composer;
     for _ in 0..15 {
         chord(&mut app, KeyCode::Enter, KeyModifiers::SHIFT);
@@ -55,7 +64,7 @@ fn a_box_leaves_the_composer_at_its_drafts_height_and_scrolled_where_it_stood() 
     press(&mut app, &[KeyCode::Down; 2]);
     alt(&mut app, 'c');
     draw(&mut app, 80, 24);
-    assert_eq!((app.layout.transcript, app.layout.body, app.composer_offset), (13, 6, 3));
+    assert_eq!((app.layout.transcript, app.layout.body, composer_offset(&app)), (13, 6, 3));
 }
 
 #[test]
@@ -73,6 +82,7 @@ fn the_quit_question_takes_a_row_from_the_transcript_and_the_dock_is_capped_by_i
 
 fn composing(text: &str) -> App {
     let (mut app, _events) = start();
+    new_chat(&mut app);
     app.focus = Focus::Composer;
     type_text(&mut app, text);
     app
@@ -101,7 +111,7 @@ fn an_argument_hint_and_the_cursor_after_a_full_row_stay_on_the_composers_shadow
 fn the_composers_cursor_dims_with_its_text_under_a_box() {
     let mut app = composing("");
     command(&mut app, "/settings");
-    app.composer.editor.set("hi".to_owned(), 1);
+    app.composer_mut().unwrap().editor.set("hi".to_owned(), 1);
     let buffer = draw(&mut app, 80, 24);
     let cell = &buffer[(4, app.layout.text_top())];
     assert_eq!((cell.symbol(), cell.modifier, cell.fg), ("i", Modifier::UNDERLINED, dim(P.text, P.text)));
@@ -118,7 +128,7 @@ fn the_composer_edits_by_word() {
         (KeyCode::End, KeyModifiers::NONE, " world", 6),
     ] {
         chord(&mut app, code, modifiers);
-        assert_eq!((composer(&app), app.composer.editor.cursor()), (text, cursor), "{code:?} {modifiers:?}");
+        assert_eq!((composer(&app), editor(&app).cursor()), (text, cursor), "{code:?} {modifiers:?}");
     }
 }
 
@@ -127,18 +137,18 @@ fn home_in_the_composer_goes_to_the_start_of_the_wrapped_row() {
     let mut app = composing(&format!("{} {}", "a".repeat(10), "b".repeat(30)));
     draw(&mut app, 40, 20);
     press(&mut app, &[KeyCode::Home]);
-    assert_eq!(app.composer.editor.cursor(), 11);
+    assert_eq!(editor(&app).cursor(), 11);
 }
 
 #[test]
 fn the_composer_selects_all_or_by_word_and_breaks_a_line_two_ways() {
     let mut app = composing(" world");
     ctrl(&mut app, 'a');
-    assert_eq!(app.composer.editor.selected_text(), Some(" world"));
+    assert_eq!(editor(&app).selected_text(), Some(" world"));
     press(&mut app, &[KeyCode::End]);
     chord(&mut app, KeyCode::Left, KeyModifiers::SHIFT);
     chord(&mut app, KeyCode::Left, KeyModifiers::CONTROL | KeyModifiers::SHIFT);
-    assert_eq!(app.composer.editor.selected_text(), Some("world"));
+    assert_eq!(editor(&app).selected_text(), Some("world"));
     for (code, modifiers) in [(KeyCode::Enter, KeyModifiers::SHIFT), (KeyCode::Char('j'), KeyModifiers::CONTROL)] {
         press(&mut app, &[KeyCode::End]);
         chord(&mut app, code, modifiers);
@@ -244,6 +254,7 @@ fn a_question_opened_mid_drag_still_lets_it_copy() {
 
 fn cut_this_out() -> App {
     let (mut app, _events) = start();
+    new_chat(&mut app);
     draw(&mut app, 40, 20);
     let y = app.layout.text_top();
     click(&mut app, 3, y);
@@ -255,7 +266,7 @@ fn cut_this_out() -> App {
 #[test]
 fn a_drag_in_the_composer_selects_and_ctrl_x_cuts_it_in_one_step() {
     let mut app = cut_this_out();
-    assert_eq!(app.composer.editor.selected_text(), Some(" this"));
+    assert_eq!(editor(&app).selected_text(), Some(" this"));
     ctrl(&mut app, 'x');
     assert_eq!((composer(&app), app.output.last()), ("cut out", Some(&clipboard::copy(" this"))));
     ctrl(&mut app, 'z');
@@ -271,7 +282,7 @@ fn the_composers_selection_waits_behind_a_box_whose_ctrl_c_copies_nothing() {
     ctrl(&mut app, 'c');
     press(&mut app, &[KeyCode::Esc]);
     assert!(app.boxes.is_empty() && app.output.is_empty());
-    assert_eq!(app.composer.editor.selected_text(), Some("out"));
+    assert_eq!(editor(&app).selected_text(), Some("out"));
     ctrl(&mut app, 'c');
     assert_eq!(app.output.last(), Some(&clipboard::copy("out")));
 }
@@ -308,7 +319,7 @@ fn a_drag_beside_a_cluster_lands_on_its_edges_and_copies_it_whole() {
     click(&mut app, 3, y);
     type_text(&mut app, &format!("a{heart}b"));
     drag(&mut app, (3, y), (6, y));
-    assert_eq!(app.composer.editor.selected_text(), Some(format!("a{heart}").as_str()));
+    assert_eq!(editor(&app).selected_text(), Some(format!("a{heart}").as_str()));
 }
 
 fn picnic() -> App {
@@ -548,6 +559,7 @@ fn a_newer_report_replaces_it_and_showing_another_chat_dismisses_it_once_drawn()
 #[test]
 fn a_long_report_keeps_one_row_cut_with_an_ellipsis() {
     let (mut app, _events) = start();
+    new_chat(&mut app);
     let text = format!("first line\n{}", "word ".repeat(40));
     app.report(Report::Failure(text.clone()));
     let buffer = draw(&mut app, 40, 24);
@@ -558,6 +570,7 @@ fn a_long_report_keeps_one_row_cut_with_an_ellipsis() {
 #[test]
 fn ctrl_v_pastes_the_tools_clipboard_into_the_composer_focusing_it() {
     let (mut app, _events) = start();
+    new_chat(&mut app);
     to_transcript(&mut app);
     app.read_clipboard = Box::new(|| Ok("from the tool".to_owned()));
     ctrl(&mut app, 'v');
@@ -567,6 +580,7 @@ fn ctrl_v_pastes_the_tools_clipboard_into_the_composer_focusing_it() {
 #[test]
 fn a_terminal_paste_reads_its_carriage_returns_as_line_breaks() {
     let (mut app, _events) = start();
+    new_chat(&mut app);
     app.handle_input(Event::Paste("one\rtwo\r\nthree".to_owned()));
     assert_eq!(composer(&app), "one\ntwo\nthree");
 }
@@ -574,6 +588,7 @@ fn a_terminal_paste_reads_its_carriage_returns_as_line_breaks() {
 #[test]
 fn a_failed_tool_asks_the_terminal_logging_a_warning_and_its_answer_is_pasted() {
     let (mut app, _events) = start();
+    new_chat(&mut app);
     app.read_clipboard = Box::new(|| Ok("from the tool".to_owned()));
     ctrl(&mut app, 'v');
     app.read_clipboard = Box::new(|| Err("no tool works\n".to_owned()));
@@ -614,7 +629,7 @@ fn the_search_prompt_takes_the_terminals_paste() {
 #[test]
 fn a_name_field_takes_the_terminals_paste_a_newline_as_a_space() {
     let (mut app, _events) = start();
-    command(&mut app, "/library");
+    alt(&mut app, 'l');
     highlight_kind(&mut app, Kind::SystemPrompt);
     run_act(&mut app, "New");
     app.handle_input(Event::Paste("my\nname".to_owned()));
@@ -624,6 +639,7 @@ fn a_name_field_takes_the_terminals_paste_a_newline_as_a_space() {
 #[test]
 fn a_box_that_takes_no_text_swallows_a_paste() {
     let (mut app, _events) = start();
+    new_chat(&mut app);
     app.boxes.push(itemized(synthetic_prompt(), false));
     app.handle_input(Event::Paste("lost".to_owned()));
     press(&mut app, &[KeyCode::Esc]);
@@ -1844,7 +1860,7 @@ fn the_arrows_swipe_the_tail_turn_with_no_text_typed() {
     type_text(&mut app, "x");
     press(&mut app, &[KeyCode::Right]);
     assert_shows(&mut app, "‹ 1/2 ›");
-    app.composer.take();
+    app.composer_mut().unwrap().take();
     to_transcript(&mut app);
     press(&mut app, &[KeyCode::Right, KeyCode::Right]);
     assert_shows(&mut app, "‹ 2/2 ›");
@@ -2378,18 +2394,17 @@ fn up_walks_the_history_only_with_the_composer_focused() {
 #[test]
 fn each_chat_recalls_only_what_was_sent_while_it_showed() {
     let (mut app, _events) = start();
-    command(&mut app, "/hide");
     let first = new_chat(&mut app);
     command(&mut app, "/inspect");
-    new_chat(&mut app);
+    command(&mut app, "/new");
     press(&mut app, &[KeyCode::Up]);
     assert_eq!(composer(&app), "", "nothing was sent while this chat showed");
     open_chat(&mut app, &first);
-    let walked = [(); 3].map(|()| {
+    let walked = [(); 2].map(|()| {
         press(&mut app, &[KeyCode::Up]);
         composer(&app).to_owned()
     });
-    assert_eq!(walked, ["/new", "/inspect", "/inspect"], "and nothing sent with no chat shown");
+    assert_eq!(walked, ["/new", "/inspect"]);
 }
 
 #[test]
@@ -2851,9 +2866,9 @@ fn a_chat_parked_through_a_verbose_mode_change_searches_again_when_shown_under_i
     let (mut app, _events) = start();
     let id = needle_near_the_end(&mut app);
     press(&mut app, &[KeyCode::Char('n')]);
+    composer_grown_to_five_rows(&mut app);
     new_chat(&mut app);
     draw(&mut app, 80, 24);
-    app.runtime.with_chat(&id, |chat| chat.set_draft("1\n2\n3\n4\n5")).unwrap();
     app.perform(Action::Set(Target::Ui("verbose"), json!(true)));
     open_chat(&mut app, &id);
     first_match_on_top(&mut app);
@@ -3150,7 +3165,10 @@ fn partial(app: &mut App, id: &str) {
     view.turns.drain(..view.turns.len() - 3);
     view.loading = Some(Loading { read: 3, total: 12 });
     let chat = chat::Chat::viewed(&app.runtime, id.to_owned(), view).unwrap();
-    app.shown = Some(Session { transcript: Transcript::default(), ..Session::new(chat, chat::Blocks::default()) });
+    app.shown = Some(Session {
+        transcript: Transcript::default(),
+        ..Session::new(chat, chat::Blocks::default(), String::new())
+    });
 }
 
 fn top_row(app: &mut App) -> String {
@@ -3311,8 +3329,8 @@ fn the_search_line_closes_with_the_chat_it_searches_and_what_shows_next_takes_th
         app.handle_event(StreamEvent::LoadFailed { chat_id: id, error });
         type_text(&mut app, "x");
         let picked = matches!(app.boxes.last(), Some(Surface::Picker(_)));
-        let typed = if parked { "x" } else { "" };
-        assert!(app.search.is_none() && (picked, composer(&app)) == (!parked, typed), "parked: {parked}");
+        let typed = app.composer().map(|composer| composer.text().to_owned());
+        assert!(app.search.is_none() && (picked, typed) == (!parked, parked.then(|| "x".to_owned())), "{parked}");
     }
 }
 

@@ -24,9 +24,11 @@ use super::scroll::WHEEL_STEP;
 use super::session::Session;
 use super::surface::Surface;
 
-pub const NO_CHAT: &str = "no chat is open; press alt+c to pick a chat";
+pub const NO_CHAT: &str = "no chat is shown";
 
 pub const OPENING: &str = "the chat is still opening";
+
+pub const FORKING: &str = "the fork is still opening";
 
 pub const SAVING: &str = "the chat is still saving; try again in a moment";
 
@@ -80,13 +82,6 @@ fn fenced(text: &str, (fences, hidden): (&[Fenced], &[Range<usize>]), from: usiz
         }
     }
     Some(said)
-}
-
-fn needs_chat(text: &str) -> bool {
-    if !text.starts_with('/') {
-        return !text.is_empty();
-    }
-    lookup(COMMANDS, text.split_whitespace().next().unwrap_or_default()).is_some_and(|command| command.needs_chat)
 }
 
 fn usage_hinted(name: &str) -> Failure {
@@ -232,18 +227,17 @@ impl App {
         match self.boxes.last() {
             Some(surface) => surface.text(),
             None if self.focus == Focus::Transcript => self.chat()?.edit.as_ref()?.field.editor.selected_text(),
-            None => self.composer.editor.selected_text(),
+            None => self.composer()?.editor.selected_text(),
         }
     }
 
-    fn field_mut(&mut self) -> &mut Composer {
-        if let Some(Session { chat, transcript, .. }) = &mut self.shown
-            && let Some(edit) = chat.edit.as_mut().filter(|_| self.focus == Focus::Transcript)
-        {
+    fn field_mut(&mut self) -> Option<&mut Composer> {
+        let Session { chat, transcript, composer, .. } = self.shown.as_mut()?;
+        if let Some(edit) = chat.edit.as_mut().filter(|_| self.focus == Focus::Transcript) {
             transcript.follow = true;
-            return &mut edit.field;
+            return Some(&mut edit.field);
         }
-        &mut self.composer
+        Some(composer)
     }
 
     fn transcript_text(&self) -> String {
@@ -305,12 +299,10 @@ impl App {
     fn clear_selection(&mut self) {
         if let Some(surface) = self.boxes.last_mut() {
             surface.clear_selection();
-        } else {
-            if let Some(Session { chat, selection, .. }) = &mut self.shown {
-                *selection = Selection::default();
-                chat.edit.iter_mut().for_each(|edit| edit.field.editor.clear_selection());
-            }
-            self.composer.editor.clear_selection();
+        } else if let Some(Session { chat, selection, composer, .. }) = &mut self.shown {
+            *selection = Selection::default();
+            chat.edit.iter_mut().for_each(|edit| edit.field.editor.clear_selection());
+            composer.editor.clear_selection();
         }
     }
 
@@ -342,9 +334,11 @@ impl App {
         if control(key, 'x') && self.boxes.is_empty() {
             let text = self.selected_text().unwrap_or_default().to_owned();
             self.copy_out(&text);
-            self.field_mut().edit(EditKind::Other, |editor| {
-                editor.delete_selection();
-            });
+            if let Some(field) = self.field_mut() {
+                field.edit(EditKind::Other, |editor| {
+                    editor.delete_selection();
+                });
+            }
             if let Some(session) = &mut self.shown {
                 session.selection = Selection::default();
             }
@@ -394,20 +388,26 @@ impl App {
     }
 
     fn put_composer(&mut self, text: String) {
-        self.composer.edit(EditKind::Other, |editor| {
-            let end = text.len();
-            editor.set(text, end);
-        });
+        if let Some(composer) = self.composer_mut() {
+            composer.edit(EditKind::Other, |editor| {
+                let end = text.len();
+                editor.set(text, end);
+            });
+        }
+    }
+
+    fn composer_text(&self) -> String {
+        self.composer().map(|composer| composer.text().to_owned()).unwrap_or_default()
     }
 
     fn derive_dock(&mut self) {
-        let inspector = self.chat().is_some_and(|chat| chat.inspector);
-        self.dock = Dock::derive(self.composer.text(), inspector).filter(|_| self.focus == Focus::Composer);
+        let shown = self.shown.as_ref().filter(|_| self.focus == Focus::Composer);
+        self.dock = shown.and_then(|session| Dock::derive(session.composer.text(), session.chat.inspector));
     }
 
     fn history_key(&mut self, up: bool) -> bool {
-        let text = self.composer.text();
-        if self.recall.as_ref().is_none_or(|(_, recalled)| recalled != text) {
+        let text = self.composer_text();
+        if self.recall.as_ref().is_none_or(|(_, recalled)| *recalled != text) {
             self.recall = None;
             if !text.is_empty() {
                 return false;
@@ -477,9 +477,11 @@ impl App {
         if self.focus != Focus::Transcript || self.chat().is_none_or(|chat| chat.edit.is_none()) {
             self.set_focus(Focus::Composer);
         }
-        let before = self.composer.text().to_owned();
-        self.field_mut().edit(EditKind::Other, |editor| editor.insert_str(&text));
-        if self.composer.text() != before {
+        let before = self.composer_text();
+        if let Some(field) = self.field_mut() {
+            field.edit(EditKind::Other, |editor| editor.insert_str(&text));
+        }
+        if self.composer_text() != before {
             self.derive_dock();
         }
     }
@@ -507,7 +509,7 @@ impl App {
         } else if self.focus == Focus::Composer && !doubled {
             self.escaped = Some(self.now());
         } else if self.focus == Focus::Composer {
-            let text = self.composer.text().trim().to_owned();
+            let text = self.composer_text().trim().to_owned();
             self.record_input(self.chat().map(|chat| chat.id.clone()), &text);
             self.put_composer(String::new());
         }
@@ -537,34 +539,41 @@ impl App {
         if arrow && self.history_key(key.code == KeyCode::Up) {
             return;
         }
-        if let Some(command) = self.chat().and_then(|chat| chat.composer_key(key, self.composer.text())) {
+        let Some(Session { chat, composer, .. }) = &mut self.shown else {
+            return;
+        };
+        if let Some(command) = chat.composer_key(key, composer.text()) {
             return self.run(command);
         }
-        let before = self.composer.text().to_owned();
-        self.composer.handle_key(key);
-        if self.composer.text() != before {
+        let before = composer.text().to_owned();
+        composer.handle_key(key);
+        if composer.text() != before {
             self.derive_dock();
         }
     }
 
     fn submit(&mut self) {
         self.dock = None;
-        let text = self.composer.text().trim().to_owned();
-        if self.chat().is_none() && !self.opening.is_empty() && needs_chat(&text) {
-            return self.fail(Failure::refusal(OPENING));
+        if self.forking.is_some() {
+            return self.fail(Failure::refusal(FORKING));
         }
+        let Some(Session { chat, composer, .. }) = &self.shown else {
+            return;
+        };
+        let (shown, text) = (chat.id.clone(), composer.text().trim().to_owned());
         if self.held(&text) {
             return;
         }
         if text.starts_with('/') {
-            let (shown, kept) = (self.chat().map(|chat| chat.id.clone()), self.composer.clone());
-            self.composer.take();
+            let kept = composer.clone();
+            if let Some(composer) = self.composer_mut() {
+                composer.take();
+            }
             let name = text.split_whitespace().next().unwrap_or_default();
             let argument = text[name.len()..].trim();
             let usage = |usage: &str| Err(Failure::refusal(format!("usage: {usage}")));
             let bare = lookup(COMMANDS, name).is_some_and(|command| !command.takes_argument());
             let outcome = match name {
-                _ if shown.is_none() && needs_chat(&text) => Err(Failure::refusal(NO_CHAT)),
                 _ if bare && !argument.is_empty() => usage(name),
                 QUIT => {
                     self.quit();
@@ -596,18 +605,17 @@ impl App {
                 _ => Err(Failure::refusal(format!("unknown command {name}"))),
             };
             return match outcome {
-                Ok(()) => self.record_input(shown.filter(|_| name != QUIT), &text),
+                Ok(()) => self.record_input((name != QUIT).then_some(shown), &text),
                 Err(failure) => {
-                    self.composer = kept;
+                    if let Some(session) = self.open_session_mut(&shown) {
+                        session.composer = kept;
+                    }
                     self.fail(failure);
                 }
             };
         }
-        let enter = KeyEvent::from(KeyCode::Enter);
-        match self.chat().and_then(|chat| chat.composer_key(enter, self.composer.text())) {
-            Some(command) => self.run(command),
-            None if !text.is_empty() => self.fail(Failure::refusal(NO_CHAT)),
-            None => {}
+        if let Some(command) = chat.composer_key(KeyEvent::from(KeyCode::Enter), composer.text()) {
+            self.run(command);
         }
     }
 
@@ -692,7 +700,9 @@ impl App {
         }
         if (layout.text_top() - 1..layout.status_top()).contains(&y) {
             let (width, visible) = (self.transcript_width(), usize::from(layout.body));
-            self.composer_offset = self.composer.scroll(self.composer_offset, rows, visible, width);
+            if let Some(Session { composer, composer_offset, .. }) = &mut self.shown {
+                *composer_offset = composer.scroll(*composer_offset, rows, visible, width);
+            }
             return;
         }
         let top = self.search.as_ref().and(self.search_line()).map_or(0, |(_, line)| line.bottom());
@@ -709,10 +719,11 @@ impl App {
         Some(End { key: blocks.list()[at].key, at, row, column })
     }
 
-    fn composer_byte(&self, x: u16, y: u16) -> (usize, bool) {
-        let row = self.composer_offset + usize::from(y.saturating_sub(self.layout.text_top()));
+    fn composer_byte(&self, x: u16, y: u16) -> Option<(usize, bool)> {
+        let session = self.shown.as_ref()?;
+        let row = session.composer_offset + usize::from(y.saturating_sub(self.layout.text_top()));
         let column = usize::from(x.saturating_sub(self.transcript_left()));
-        self.composer.editor.position(self.transcript_width(), row, column)
+        Some(session.composer.editor.position(self.transcript_width(), row, column))
     }
 
     fn click(&mut self, x: u16, y: u16) {
@@ -741,9 +752,11 @@ impl App {
         } else if (layout.composer_top()..layout.status_top()).contains(&y) {
             self.set_focus(Focus::Composer);
             let top = layout.text_top();
-            if (top..top + layout.body).contains(&y) {
-                let at = self.composer_byte(x, y);
-                self.composer.edit(EditKind::Other, |editor| editor.begin_selection(at));
+            if (top..top + layout.body).contains(&y)
+                && let Some(at) = self.composer_byte(x, y)
+                && let Some(composer) = self.composer_mut()
+            {
+                composer.edit(EditKind::Other, |editor| editor.begin_selection(at));
                 self.drag = Some(Drag::Composer);
             }
         }
@@ -754,8 +767,11 @@ impl App {
         let y = y.max(top);
         match self.drag {
             Some(Drag::Composer) => {
-                let at = self.composer_byte(x, y);
-                self.composer.edit(EditKind::Other, |editor| editor.go(at, true));
+                if let Some(at) = self.composer_byte(x, y)
+                    && let Some(composer) = self.composer_mut()
+                {
+                    composer.edit(EditKind::Other, |editor| editor.go(at, true));
+                }
             }
             Some(Drag::Transcript) => {
                 let bottom = self.layout.visible();

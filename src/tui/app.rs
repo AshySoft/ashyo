@@ -252,8 +252,6 @@ pub struct App {
     estimating: Option<(Sender<Batch>, Receiver<Batch>)>,
     pub pending: HashMap<u64, Awaiting>,
     pub boxes: Vec<Surface>,
-    pub composer: Composer,
-    pub composer_offset: usize,
     typing: (u64, Option<Instant>),
     framed: Option<Instant>,
     pub focus: Focus,
@@ -274,6 +272,7 @@ pub struct App {
     flushed: bool,
     pub saving: Vec<(String, String)>,
     pub opening: Vec<(String, String)>,
+    pub forking: Option<String>,
     left: Vec<String>,
     pub clock: Box<dyn Fn() -> Instant>,
     pub list_models: ListModels,
@@ -369,8 +368,6 @@ impl App {
             estimating: None,
             pending: HashMap::new(),
             boxes: Vec::new(),
-            composer: Composer::default(),
-            composer_offset: 0,
             typing: (0, None),
             framed: None,
             focus: Focus::Composer,
@@ -391,6 +388,7 @@ impl App {
             flushed: false,
             saving: Vec::new(),
             opening: Vec::new(),
+            forking: None,
             left: Vec::new(),
             clock: Box::new(Instant::now),
             list_models: Arc::new(|runtime, listing| match listing {
@@ -429,6 +427,14 @@ impl App {
         self.shown.as_mut().map(|session| &mut session.chat)
     }
 
+    pub fn composer(&self) -> Option<&Composer> {
+        self.shown.as_ref().map(|session| &session.composer)
+    }
+
+    pub fn composer_mut(&mut self) -> Option<&mut Composer> {
+        self.shown.as_mut().map(|session| &mut session.composer)
+    }
+
     pub fn transcript(&self) -> Option<&Transcript> {
         self.shown.as_ref().map(|session| &session.transcript)
     }
@@ -457,7 +463,7 @@ impl App {
         self.shown.iter().chain(&self.parked).map(|session| &session.chat)
     }
 
-    fn open_session_mut(&mut self, id: &str) -> Option<&mut Session> {
+    pub fn open_session_mut(&mut self, id: &str) -> Option<&mut Session> {
         self.shown.iter_mut().chain(&mut self.parked).find(|session| session.chat.id == id)
     }
 
@@ -503,11 +509,7 @@ impl App {
     }
 
     fn chat_id(&self) -> Result<String, Failure> {
-        self.chat().map(|chat| chat.id.clone()).ok_or_else(|| Failure::refusal(self.no_chat()))
-    }
-
-    pub fn no_chat(&self) -> &'static str {
-        if self.opening.is_empty() { super::input::NO_CHAT } else { super::input::OPENING }
+        self.chat().map(|chat| chat.id.clone()).ok_or_else(|| Failure::refusal(super::input::NO_CHAT))
     }
 
     pub fn refresh(&mut self) {
@@ -593,8 +595,12 @@ impl App {
         self.chats_notice = false;
     }
 
+    pub fn paged_notice(&self) -> bool {
+        self.chats_notice && self.shown.is_some()
+    }
+
     pub fn dismiss_notice(&mut self) {
-        if self.boxes.is_empty() || !self.chats_notice {
+        if self.boxes.is_empty() || !self.paged_notice() {
             self.set_notice(None);
         }
     }
@@ -603,7 +609,7 @@ impl App {
         let now = self.now();
         self.framed = Some(now);
         self.close_idle(now);
-        let changed = self.composer.editor.changed();
+        let changed = self.composer().map_or(self.typing.0, |composer| composer.editor.changed());
         match self.typing {
             (seen, _) if seen != changed => self.typing = (changed, Some(now)),
             (_, Some(at)) if now.saturating_duration_since(at) >= DRAFT_PAUSE => {
@@ -622,21 +628,18 @@ impl App {
     }
 
     fn keep_draft(&mut self) {
-        let Some(chat) = self.chat() else {
+        let Some(Session { chat, composer, .. }) = &self.shown else {
             return;
         };
-        let draft = self.composer.text();
-        let _ = self.runtime.with_chat(&chat.id, |chat| chat.set_draft(draft));
-        self.typing = (self.composer.editor.changed(), None);
+        let _ = self.runtime.with_chat(&chat.id, |chat| chat.set_draft(composer.text()));
+        self.typing = (composer.editor.changed(), None);
     }
 
     fn leave_draft(&mut self) {
         if self.shown.is_some() {
             self.keep_draft();
-            self.composer.take();
             (self.dock, self.search) = (None, None);
             self.recall = None;
-            self.typing.0 = self.composer.editor.changed();
         }
     }
 
@@ -648,6 +651,7 @@ impl App {
         match command {
             Command::None => {}
             Command::Do(action) => self.perform(action),
+            Command::Back if self.shown.is_none() && matches!(self.boxes.last(), Some(Surface::Picker(_))) => {}
             Command::Back => {
                 self.boxes.pop();
                 self.refresh();
@@ -663,6 +667,17 @@ impl App {
     }
 
     pub fn command(&mut self, action: Action) -> Outcome {
+        let other = |id: &String| self.chat().is_none_or(|chat| chat.id != *id);
+        if self.forking.is_some()
+            && (matches!(action, Action::CreateChat | Action::Generate(_) | Action::Inspect(_) | Action::OpenSettings)
+                || matches!(action, Action::EditMessage(..) | Action::SetTurnsHidden(..) | Action::MoveTurns(..))
+                || matches!(action, Action::CycleTurn(..) | Action::Itemization(_))
+                || matches!(action, Action::PickModel(Target::Connection(_)))
+                || matches!(&action, Action::OpenChat(id) if other(id))
+                || matches!(&action, Action::DeleteChat(id) if !other(id)))
+        {
+            return Err(Failure::refusal(super::input::FORKING));
+        }
         let outcome = self.act(action);
         self.refresh();
         outcome
@@ -694,9 +709,8 @@ impl App {
             }
             Action::CreateChat => {
                 runtime.default_settings()?;
-                self.park();
                 let chat = Chat::open(&runtime, runtime.create_chat())?;
-                self.show(Session::new(chat, Blocks::default()));
+                self.show(Session::new(chat, Blocks::default(), String::new()));
             }
             Action::RenameChat(name) => {
                 let id = self.chat_id()?;
@@ -766,7 +780,7 @@ impl App {
             Action::ForkChat(through) => {
                 let (id, label) = runtime.start_fork(&self.chat_id()?, through, self.transcript_rows())?;
                 self.opening.push((id.clone(), label));
-                self.start_opening(id);
+                self.forking = Some(id);
             }
             Action::CycleTurn(turn, direction) => {
                 let turn = runtime.swipe_turn(&self.chat_id()?, turn, direction)?;
@@ -1010,8 +1024,6 @@ impl App {
 
     fn start_opening(&mut self, id: String) {
         self.park();
-        self.close_picker();
-        self.set_focus(Focus::Composer);
         let picked = self.opening.iter().position(|(opening, _)| *opening == id);
         let opening = if let Some(at) = picked {
             self.opening.remove(at)
@@ -1058,7 +1070,8 @@ impl App {
                     let chat = Chat::viewed(&runtime, id.clone(), view)?;
                     let mut blocks = chat.blocks(&look_at(screen, now, &ui));
                     blocks.settle();
-                    Ok(Session::new(chat, blocks))
+                    let draft = runtime.with_chat(&id, |chat| chat.draft.clone())?;
+                    Ok(Session::new(chat, blocks, draft))
                 };
                 let laid = panic::catch_unwind(AssertUnwindSafe(lay_out));
                 let _ = laid_out.send((id, laid.unwrap_or(Err(runtime::Error::Panicked("layout")))));
@@ -1097,7 +1110,7 @@ impl App {
             }
         };
         let batch = session.chat.sync(&self.runtime, &look_at(self.size.0, self.now(), &self.ui));
-        if newest && self.chat().is_none() {
+        if self.forking.take_if(|forking| forking == chat_id).is_some() || (newest && self.chat().is_none()) {
             self.show(session);
         } else {
             self.park_session(session);
@@ -1149,7 +1162,9 @@ impl App {
     }
 
     fn load_failed(&mut self, chat_id: &str, report: Report) {
+        let paged = self.shown.is_some();
         self.report_on(chat_id, report);
+        self.chats_notice &= paged;
         self.close(chat_id);
         self.recheck(true);
     }
@@ -1163,16 +1178,11 @@ impl App {
 
     fn present(&mut self, mut session: Session) {
         session.chat.reset_mark(self.focus == Focus::Transcript);
-        let draft = self.runtime.with_chat(&session.chat.id, |chat| chat.draft.clone()).unwrap_or_default();
         if self.notice_drawn {
             self.set_notice(None);
         }
+        self.typing = (session.composer.editor.changed(), None);
         self.shown = Some(session);
-        if !draft.is_empty() {
-            self.composer.replace(draft);
-            self.dock = None;
-            self.typing = (self.composer.editor.changed(), None);
-        }
         self.search_again();
     }
 
@@ -1219,6 +1229,7 @@ impl App {
 
     fn close(&mut self, id: &str) {
         self.opening.retain(|(opening, _)| opening != id);
+        self.forking.take_if(|forking| forking == id);
         self.take(id);
         if self.chat().is_some_and(|chat| chat.id == id) {
             self.leave_draft();
@@ -1369,7 +1380,9 @@ impl App {
         let generation = self.runtime.prepare_stream(&id, &generate, preview.map(|preview| *preview))?;
         if let Generate::Send(text) = &generate {
             self.record_input(Some(id), text.trim());
-            self.composer.take();
+            if let Some(composer) = self.composer_mut() {
+                composer.take();
+            }
             self.dock = None;
             self.keep_draft();
         }

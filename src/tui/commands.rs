@@ -9,25 +9,20 @@ pub struct Command {
     pub name: &'static str,
     pub argument: Option<&'static str>,
     pub description: &'static str,
-    pub needs_chat: bool,
     pub held: Option<fn(&Chat) -> bool>,
 }
 
 impl Command {
     const fn bare(name: &'static str, description: &'static str) -> Command {
-        Command { name, argument: None, description, needs_chat: false, held: None }
+        Command { name, argument: None, description, held: None }
     }
 
     const fn text(name: &'static str, argument: &'static str, description: &'static str) -> Command {
-        Command { name, argument: Some(argument), description, needs_chat: true, held: None }
-    }
-
-    const fn in_chat(self) -> Command {
-        Command { needs_chat: true, ..self }
+        Command { name, argument: Some(argument), description, held: None }
     }
 
     const fn held(self, held: fn(&Chat) -> bool) -> Command {
-        Command { needs_chat: true, held: Some(held), ..self }
+        Command { held: Some(held), ..self }
     }
 
     pub fn takes_argument(&self) -> bool {
@@ -55,12 +50,12 @@ pub const SEND: &str = "/send";
 const NUMBERS: &str = "<n,n-m>";
 
 pub const COMMANDS: &[Command] = &[
-    Command::bare(MODEL, "Open the model picker").in_chat(),
+    Command::bare(MODEL, "Open the model picker"),
     Command::text(RENAME, "<title>", "Rename the chat"),
     Command::bare(NEW, "Start a new chat, leaving this one as it is"),
     Command::text(FORK, "[<n>]", "Copy this chat into a new one").held(Chat::busy),
     Command::bare(CHAT, "Open the chat picker"),
-    Command::bare(CLOSE, "Close this chat").in_chat(),
+    Command::bare(CLOSE, "Close this chat"),
     Command::text(DELETE, NUMBERS, "Delete messages by number or range").held(Chat::busy),
     Command::text(MOVE, "<n,n-m> <position>", "Move messages to a position").held(Chat::busy),
     Command::text(HIDE, NUMBERS, "Hide messages by number or range").held(Chat::busy),
@@ -71,7 +66,7 @@ pub const COMMANDS: &[Command] = &[
         "Add a message from the Player, the Narrator or the system, without generating",
     )
     .held(Chat::busy),
-    Command::bare(INSPECT, INSPECTOR_OFF).in_chat(),
+    Command::bare(INSPECT, INSPECTOR_OFF),
     Command::bare(SETTINGS, "Open the settings menu"),
     Command::bare(LIBRARY, "Open the library"),
     Command::bare(LOG, "Open the log viewer"),
