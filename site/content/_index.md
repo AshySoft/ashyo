@@ -79,7 +79,7 @@ A few things to try straight away:
 - Press <kbd>Ctrl+Q</kbd> while a reply is generating to stop it. Whatever arrived so far is kept.
 - Press <kbd>Ctrl+↑</kbd> to move into the transcript, then <kbd>↑</kbd> and <kbd>↓</kbd> to mark a message, <kbd>Ctrl+C</kbd> to copy it, <kbd>Delete</kbd> to delete it, <kbd>e</kbd> to edit it and <kbd>h</kbd> to hide it from the model.
 - Type `/` at the start of the composer to see every command with a one-line description. The list narrows as you type.
-- Press <kbd>Ctrl+S</kbd> to open the chat picker, and `/rename My first chat` to give the chat a name.
+- Press <kbd>Alt+C</kbd> to open the chat picker, and `/rename My first chat` to give the chat a name.
 
 To give the model a story to tell, write its people and places into the system prompt on the **Prompt** tab of [Settings](@/settings.md#prompt), or into a [lore book](@/lore.md). When you are done, `/quit` saves everything and leaves.
 

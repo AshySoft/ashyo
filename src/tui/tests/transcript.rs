@@ -53,7 +53,7 @@ fn a_box_leaves_the_composer_at_its_drafts_height_and_scrolled_where_it_stood() 
     press(&mut app, &[KeyCode::Up; 12]);
     draw(&mut app, 80, 24);
     press(&mut app, &[KeyCode::Down; 2]);
-    ctrl(&mut app, 's');
+    alt(&mut app, 'c');
     draw(&mut app, 80, 24);
     assert_eq!((app.layout.transcript, app.layout.body, app.composer_offset), (13, 6, 3));
 }
@@ -271,7 +271,7 @@ fn the_composers_selection_waits_behind_a_box_whose_ctrl_c_copies_nothing() {
     let mut app = cut_this_out();
     press(&mut app, &[KeyCode::End]);
     chord(&mut app, KeyCode::Left, KeyModifiers::CONTROL | KeyModifiers::SHIFT);
-    ctrl(&mut app, 's');
+    alt(&mut app, 'c');
     ctrl(&mut app, 'c');
     press(&mut app, &[KeyCode::Esc]);
     assert!(app.boxes.is_empty() && app.output.is_empty());
@@ -3339,7 +3339,7 @@ fn a_chat_still_loading_takes_no_search_edit_itemization_or_hide() {
 #[test]
 fn a_chat_loading_or_opening_exports_nothing() {
     let (mut app, id) = loading();
-    ctrl(&mut app, 's');
+    alt(&mut app, 'c');
     assert_eq!(picker(&mut app).chosen().map(|entry| entry.id.clone()), Some(id.clone()));
     app.perform(Action::StartExport);
     assert!(matches!(picker(&mut app).mode, super::super::picker::Mode::Rows), "loading");

@@ -351,10 +351,10 @@ fn a_terminal_too_small_shows_the_notice_and_holds_keys() {
     let x = (0..23).find(|&x| buffer[(x, first)].symbol() != " ").unwrap();
     assert_eq!(fg_at(&buffer, x, first), P.error);
     assert!(rows(&draw(&mut app, 30, 8)).join(" ").contains("need at least 12 rows (have 8)"));
-    ctrl(&mut app, 's');
+    alt(&mut app, 'c');
     assert!(app.boxes.is_empty(), "keys are held");
     draw(&mut app, 80, 24);
-    ctrl(&mut app, 's');
+    alt(&mut app, 'c');
     assert!(matches!(app.boxes.last(), Some(Surface::Picker(_))));
 }
 
@@ -364,7 +364,7 @@ fn the_wheel_scrolls_the_picker_bringing_its_highlight() {
     for n in 0..20 {
         saved_chat(&app, &format!("Tea {n}"));
     }
-    ctrl(&mut app, 's');
+    alt(&mut app, 'c');
     draw(&mut app, 80, 24);
     let window = app.box_content();
     mouse(&mut app, MouseEventKind::ScrollDown, window.x, window.y);
@@ -612,7 +612,7 @@ fn esc_closes_the_dock_keeping_the_text_and_an_edit_derives_it_again() {
 #[test]
 fn a_box_closes_the_dock() {
     let mut app = docked();
-    ctrl(&mut app, 's');
+    alt(&mut app, 'c');
     assert!(app.dock.is_none());
 }
 
@@ -833,7 +833,7 @@ fn ctrl_q_stops_the_shown_reply_from_a_box_or_the_search_but_not_under_the_quit_
     let (mut app, _events) = start();
     chat_with_turns(&mut app, 1);
     set_live(&mut app, Generate::Send(String::new()));
-    ctrl(&mut app, 's');
+    alt(&mut app, 'c');
     ctrl(&mut app, 'q');
     assert_refused(&mut app, "the box lets it reach the runtime, which refuses since nothing streams there");
     press(&mut app, &[KeyCode::Esc]);
@@ -850,7 +850,7 @@ fn ctrl_q_stops_the_shown_reply_from_a_box_or_the_search_but_not_under_the_quit_
 #[test]
 fn ctrl_q_in_a_box_asks_on_its_keys_row_in_the_warning_color_and_n_gives_the_keys_back() {
     let (mut app, _events) = start();
-    ctrl(&mut app, 's');
+    alt(&mut app, 'c');
     let keys = footer(&mut app);
     ctrl(&mut app, 'q');
     let (buffer, window) = (draw(&mut app, 120, 30), app.box_areas().2);
@@ -914,7 +914,7 @@ fn ctrl_o_does_nothing_under_a_box_or_the_quit_question() {
     let (mut app, _events) = start();
     chat_with_turns(&mut app, 1);
     set_live(&mut app, Generate::Send(String::new()));
-    ctrl(&mut app, 's');
+    alt(&mut app, 'c');
     ctrl(&mut app, 'o');
     assert!(!app.ui.verbose, "a box keeps it");
     press(&mut app, &[KeyCode::Esc]);

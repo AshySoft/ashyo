@@ -9,7 +9,7 @@ group = "Chatting"
 
 ## The chat picker {#picker}
 
-The picker is the list of your chats. It opens on its own when Ashyo starts, since the last chat you were in is not reopened automatically, and you can bring it up any time with <kbd>Ctrl+S</kbd> or `/chat`. Its title reads "Chats — Modified ↓", naming the sort order and direction.
+The picker is the list of your chats. It opens on its own when Ashyo starts, since the last chat you were in is not reopened automatically, and you can bring it up any time with <kbd>Alt+C</kbd> or `/chat`. Its title reads "Chats — Modified ↓", naming the sort order and direction.
 
 Chats that are already open come first, then a rule, then every other chat on your disk. The cursor skips the rule. Opening the picker rescans the chats folder, so a file you copied in while Ashyo was running shows up.
 
@@ -48,7 +48,7 @@ The highlight stays on the same chat when the list refreshes. After an import, t
 
 ## Open and parked chats {#open-chats}
 
-Ashyo keeps more than one chat open at a time. The one you are looking at is the shown chat; the others are parked. A parked chat keeps going: if it was generating a reply when you left, the reply keeps streaming in. Anything that goes wrong in it is only written to the log, and the desktop [reply alert](@/screen.md#alerts) still tells you about a failed reply when **Reply alert** is **Always**, or **When unfocused** while your terminal window does not have focus; a settings problem that is still there when you come back shows on the notice line then. Opening the picker shows the open chats at the top of the list, so switching between them is <kbd>Ctrl+S</kbd>, a couple of arrow presses and <kbd>Enter</kbd>.
+Ashyo keeps more than one chat open at a time. The one you are looking at is the shown chat; the others are parked. A parked chat keeps going: if it was generating a reply when you left, the reply keeps streaming in. Anything that goes wrong in it is only written to the log, and the desktop [reply alert](@/screen.md#alerts) still tells you about a failed reply when **Reply alert** is **Always**, or **When unfocused** while your terminal window does not have focus; a settings problem that is still there when you come back shows on the notice line then. Opening the picker shows the open chats at the top of the list, so switching between them is <kbd>Alt+C</kbd>, a couple of arrow presses and <kbd>Enter</kbd>.
 
 - **Opening.** Choosing a chat from the picker closes the picker, puts the focus in the composer and shows "Opening &lt;name>…" where the transcript will appear. Opening happens in the background, so you can keep working. If you open the picker again meanwhile and pick another chat, both open; the last one you picked is shown and the rest are parked. A chat already on its way is not opened twice.
 - **Starting a new chat.** `/new`, or <kbd>Alt+N</kbd> in the composer, creates a chat from your [default settings](@/settings.md#how-settings-work), parks the chat you were in and shows the new one. It is refused if the defaults cannot be used as they are.

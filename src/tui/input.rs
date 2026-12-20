@@ -24,7 +24,7 @@ use super::scroll::WHEEL_STEP;
 use super::session::Session;
 use super::surface::Surface;
 
-pub const NO_CHAT: &str = "no chat is open; press ctrl+s to pick a chat";
+pub const NO_CHAT: &str = "no chat is open; press alt+c to pick a chat";
 
 pub const OPENING: &str = "the chat is still opening";
 
@@ -165,7 +165,7 @@ impl App {
         if control(&key, 'v') {
             return self.paste_key();
         }
-        if control(&key, 's') {
+        if key.code == KeyCode::Char('c') && key.modifiers == KeyModifiers::ALT {
             return self.open_picker();
         }
         if key.modifiers == KeyModifiers::ALT && self.focus == Focus::Composer {

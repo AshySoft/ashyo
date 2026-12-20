@@ -648,7 +648,7 @@ fn listed() -> (App, String) {
     app.runtime.rename_chat(&id, "Tea party").unwrap();
     app.runtime.close_chat(&id).unwrap();
     app.runtime.flush();
-    ctrl(&mut app, 's');
+    alt(&mut app, 'c');
     (app, id)
 }
 
@@ -731,9 +731,20 @@ fn typed_letters_narrow_nothing_in_the_picker_and_esc_closes_it() {
 }
 
 #[test]
-fn ctrl_s_leaves_the_picker_open() {
-    let Pinned { mut app, .. } = pinned();
+fn alt_c_opens_the_picker_from_the_transcript_too_and_ctrl_s_does_nothing() {
+    let (mut app, _events) = start();
+    new_chat(&mut app);
     ctrl(&mut app, 's');
+    assert!(app.boxes.is_empty(), "ctrl+s does nothing");
+    to_transcript(&mut app);
+    alt(&mut app, 'c');
+    assert!(matches!(app.boxes[..], [Surface::Picker(_)]));
+}
+
+#[test]
+fn alt_c_leaves_the_picker_open() {
+    let Pinned { mut app, .. } = pinned();
+    alt(&mut app, 'c');
     assert!(matches!(app.boxes[..], [Surface::Picker(_)]));
 }
 
@@ -814,7 +825,7 @@ fn doomed() -> (App, String, String) {
     let doomed = saved_chat(&app, "Doomed");
     open_chat(&mut app, &doomed);
     add_player_turn(&app, &doomed, "Not saved yet");
-    ctrl(&mut app, 's');
+    alt(&mut app, 'c');
     (app, shown, doomed)
 }
 
@@ -853,7 +864,7 @@ fn still_saving() -> (App, String) {
     open_chat(&mut app, &held);
     add_player_turn(&app, &held, "Hello.");
     command(&mut app, "/new");
-    ctrl(&mut app, 's');
+    alt(&mut app, 'c');
     app.runtime.wait_idle();
     advance(4 * 3_600_000);
     app.tick();
@@ -901,7 +912,7 @@ fn a_rows_saving_note_goes_once_it_is_written() {
 fn the_details_start_every_value_one_space_after_the_widest_label() {
     let (mut app, _events) = start();
     saved_chat(&app, "Tea party");
-    ctrl(&mut app, 's');
+    alt(&mut app, 'c');
     run_act(&mut app, "Details");
     let rows = picker_box(&mut app).1;
     let tags = [
@@ -934,7 +945,7 @@ fn renaming() -> Renaming {
     open_chat(&mut app, &garden);
     new_chat(&mut app);
     let default = shown_chat(&app).name.clone();
-    ctrl(&mut app, 's');
+    alt(&mut app, 'c');
     app.runtime.wait_idle();
     press(&mut app, &[KeyCode::Down, KeyCode::Down, KeyCode::Down]);
     run_act(&mut app, "Rename");
@@ -1000,7 +1011,7 @@ fn renaming_a_parked_chat_renames_its_session() {
 fn renaming_a_chat_while_it_opens_is_refused() {
     let mut app = rose_garden();
     press(&mut app, &[KeyCode::Down, KeyCode::Enter]);
-    ctrl(&mut app, 's');
+    alt(&mut app, 'c');
     press(&mut app, &[KeyCode::Down, KeyCode::Down]);
     run_act(&mut app, "Rename");
     submit(&mut app, "s");
@@ -1014,7 +1025,7 @@ fn sorting() -> (App, String) {
     }
     new_chat(&mut app);
     let unnamed = shown_chat(&app).name.clone();
-    ctrl(&mut app, 's');
+    alt(&mut app, 'c');
     press(&mut app, &[KeyCode::Down, KeyCode::Down]);
     (app, unnamed)
 }

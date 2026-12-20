@@ -104,7 +104,7 @@
 <li><kbd>Enter</kbd> on an <strong>empty</strong> composer asks for a reply without adding a message of your own. This is how you get the model to speak again, or to go first.</li>
 <li><kbd>←</kbd> and <kbd>→</kbd> on an empty composer, while nothing is generating, swipe the last reply; <kbd>→</kbd> past the turn's last message generates a new message for the turn. See <a href="https://ashysoft.github.io/ashyo/swipes/#swipes">Swiping</a>.</li>
 <li><kbd>Ctrl+Q</kbd> while a reply is generating stops it. The text that arrived so far is kept; see <a href="https://ashysoft.github.io/ashyo/transcript/#streaming">Streaming</a>.</li>
-<li>With no chat open, sending is refused with "no chat is open; press ctrl+s to pick a chat" and your text stays in the composer. While a chat is still opening you see "the chat is still opening".</li>
+<li>With no chat open, sending is refused with "no chat is open; press alt+c to pick a chat" and your text stays in the composer. While a chat is still opening you see "the chat is still opening".</li>
 </ul>
 <p>Refusals, such as a mistyped command, an unknown command or a message number out of range, show in red on the <a href="https://ashysoft.github.io/ashyo/screen/#notice-line">notice line</a> just above the composer, where every failure and notice lands while no <a href="https://ashysoft.github.io/ashyo/screen/#boxes">box</a> is open. The report stays until you press any key or paste, until a newer report replaces it, or until another chat is shown, and the key that clears it still does its own job. A message or command that is refused or fails keeps its text in the composer, so you can correct it and press <kbd>Enter</kbd> again.</p>
 <div class="callout">
@@ -152,7 +152,7 @@
 <tr><td><code>/rename &lt;title&gt;</code></td><td>Renames the chat. See <a href="https://ashysoft.github.io/ashyo/chats/#naming">Naming chats</a>.</td></tr>
 <tr><td><code>/new</code></td><td>Starts a new chat with your default settings and shows it, leaving the current one open in the background, the same as <kbd>Alt+N</kbd> in the composer. See <a href="https://ashysoft.github.io/ashyo/chats/#open-chats">Open chats</a>.</td></tr>
 <tr><td><code>/fork [&lt;n&gt;]</code></td><td>Copies this chat into a new one and shows it, or with a number copies it only through that message. An argument other than the number of one of the chat's messages is refused with "usage: /fork [&lt;n&gt;]". See <a href="https://ashysoft.github.io/ashyo/chats/#forking">Forking a chat</a>. Waits while busy.</td></tr>
-<tr><td><code>/chat</code></td><td>Opens the chat picker, the same as <kbd>Ctrl+S</kbd>.</td></tr>
+<tr><td><code>/chat</code></td><td>Opens the chat picker, the same as <kbd>Alt+C</kbd>.</td></tr>
 <tr><td><code>/close</code></td><td>Closes this chat and shows the next open one, or the picker. Refused while a reply is streaming.</td></tr>
 <tr><td><code>/delete &lt;n,n-m&gt;</code></td><td>Deletes messages by <a href="https://ashysoft.github.io/ashyo/composer/#message-numbers">number</a>. Waits while the chat is busy.</td></tr>
 <tr><td><code>/move &lt;n,n-m&gt; &lt;position&gt;</code></td><td>Moves messages by number so the first lands at the position and the rest follow it in their order. A position that would carry the last of them past the end of the chat is refused with "usage: /move &lt;n,n-m&gt; &lt;position&gt;". See <a href="https://ashysoft.github.io/ashyo/transcript/#moving">Moving messages</a>. Waits while busy.</td></tr>
@@ -177,7 +177,7 @@
 <dd>Flips <strong>Verbose mode</strong>, which unfolds or folds every reply's <a href="https://ashysoft.github.io/ashyo/transcript/#reasoning">reasoning</a>, and saves it. It works from the composer, the transcript, its search and a delete question, and does nothing while a box or the quit question is open.</dd>
 <dt><kbd>Esc</kbd></dt>
 <dd>Does one thing in each place: in the transcript it clears the selected range, and in the composer, pressed twice within 300 ms, it puts the text aside in the <a href="https://ashysoft.github.io/ashyo/composer/#history">input history</a>. It leaves a selection in the composer alone, which clears when you move the cursor or type.</dd>
-<dt><kbd>Ctrl+S</kbd></dt>
+<dt><kbd>Alt+C</kbd></dt>
 <dd>Opens the <a href="https://ashysoft.github.io/ashyo/chats/#picker">chat picker</a>.</dd>
 <dt><kbd>Alt+M</kbd></dt>
 <dd>Opens the <a href="https://ashysoft.github.io/ashyo/composer/#model-dock">model dialog</a> when the composer has focus, leaving what you have typed in place.</dd>

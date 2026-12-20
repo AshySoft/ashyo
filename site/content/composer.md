@@ -45,7 +45,7 @@ Press <kbd>Enter</kbd> to send. The composer empties, the completion dock closes
 - <kbd>Enter</kbd> on an **empty** composer asks for a reply without adding a message of your own. This is how you get the model to speak again, or to go first.
 - <kbd>←</kbd> and <kbd>→</kbd> on an empty composer, while nothing is generating, swipe the last reply; <kbd>→</kbd> past the turn's last message generates a new message for the turn. See [Swiping](@/swipes.md#swipes).
 - <kbd>Ctrl+Q</kbd> while a reply is generating stops it. The text that arrived so far is kept; see [Streaming](@/transcript.md#streaming).
-- With no chat open, sending is refused with "no chat is open; press ctrl+s to pick a chat" and your text stays in the composer. While a chat is still opening you see "the chat is still opening".
+- With no chat open, sending is refused with "no chat is open; press alt+c to pick a chat" and your text stays in the composer. While a chat is still opening you see "the chat is still opening".
 
 Refusals, such as a mistyped command, an unknown command or a message number out of range, show in red on the [notice line](@/screen.md#notice-line) just above the composer, where every failure and notice lands while no [box](@/screen.md#boxes) is open. The report stays until you press any key or paste, until a newer report replaces it, or until another chat is shown, and the key that clears it still does its own job. A message or command that is refused or fails keeps its text in the composer, so you can correct it and press <kbd>Enter</kbd> again.
 
@@ -117,7 +117,7 @@ A command is a line starting with `/`. Commands that act on a chat need one open
 | `/rename <title>` | Renames the chat. See [Naming chats](@/chats.md#naming). |
 | `/new` | Starts a new chat with your default settings and shows it, leaving the current one open in the background, the same as <kbd>Alt+N</kbd> in the composer. See [Open chats](@/chats.md#open-chats). |
 | `/fork [<n>]` | Copies this chat into a new one and shows it, or with a number copies it only through that message. An argument other than the number of one of the chat's messages is refused with "usage: /fork \[&lt;n>\]". See [Forking a chat](@/chats.md#forking). Waits while busy. |
-| `/chat` | Opens the chat picker, the same as <kbd>Ctrl+S</kbd>. |
+| `/chat` | Opens the chat picker, the same as <kbd>Alt+C</kbd>. |
 | `/close` | Closes this chat and shows the next open one, or the picker. Refused while a reply is streaming. |
 | `/delete <n,n-m>` | Deletes messages by [number](#message-numbers). Waits while the chat is busy. |
 | `/move <n,n-m> <position>` | Moves messages by number so the first lands at the position and the rest follow it in their order. A position that would carry the last of them past the end of the chat is refused with "usage: /move &lt;n,n-m> &lt;position>". See [Moving messages](@/transcript.md#moving). Waits while busy. |
@@ -149,7 +149,7 @@ Keys always go to the part of the screen that has focus: the composer or the tra
 <kbd>Esc</kbd>
 : Does one thing in each place: in the transcript it clears the selected range, and in the composer, pressed twice within 300 ms, it puts the text aside in the [input history](#history). It leaves a selection in the composer alone, which clears when you move the cursor or type.
 
-<kbd>Ctrl+S</kbd>
+<kbd>Alt+C</kbd>
 : Opens the [chat picker](@/chats.md#picker).
 
 <kbd>Alt+M</kbd>

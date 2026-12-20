@@ -421,7 +421,7 @@ fn tea_party(app: &mut App) -> String {
     app.runtime.rename_chat(&id, "Tea party").unwrap();
     app.runtime.close_chat(&id).unwrap();
     app.runtime.flush();
-    ctrl(app, 's');
+    alt(app, 'c');
     run_act(app, EXPORT);
     id
 }
@@ -529,7 +529,7 @@ fn an_import_or_an_export_is_refused_while_a_reply_streams() {
     saved_chat(&app, "Tea party");
     new_chat(&mut app);
     set_live(&mut app, Generate::Send("Hi.".to_owned()));
-    ctrl(&mut app, 's');
+    alt(&mut app, 'c');
     let refused = |app: &mut App, act: &str| {
         assert_eq!(failure(app).as_deref(), Some("Streaming in progress."), "{act} while a reply streams");
         assert!(matches!(app.boxes.last(), Some(Surface::Picker(picker)) if picker.mode == Mode::Rows));
