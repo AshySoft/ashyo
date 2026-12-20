@@ -22,9 +22,9 @@ pub fn count(tokens: i64) -> String {
     let trim = |number: String| number.trim_end_matches('0').trim_end_matches('.').to_owned();
     let thousands = (tokens as f64 / 100.0).round() / 10.0;
     if thousands < 1000.0 {
-        format!("{}k", trim(format!("{thousands:.1}")))
+        format!("{}K", trim(format!("{thousands:.1}")))
     } else {
-        format!("{}m", trim(format!("{:.2}", thousands / 1000.0)))
+        format!("{}M", trim(format!("{:.2}", thousands / 1000.0)))
     }
 }
 
@@ -105,7 +105,7 @@ pub fn line(
             chat.status.usage.and_then(|usage| usage.used.zip(usage.size)).filter(|&(_, size)| size > 0)
         {
             let used = used.max(0);
-            right.push(format!("{} / {} ({}%)", count(used), count(size), percent_of(used, size).floor() as i64));
+            right.push(format!("{} ({}%)", count(used), percent_of(used, size).floor() as i64));
         }
     }
     left.extend(flash.map(|text| plain(text.to_owned())));

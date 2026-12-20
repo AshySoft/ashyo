@@ -368,16 +368,16 @@ fn the_status_lines_title_and_its_right_the_model_then_the_context_measure_read_
     gauged(&mut app);
     let buffer = draw(&mut app, 80, 24);
     let line = row(&buffer, 22);
-    assert_eq!(line, edged("Picnic", "Z.ai: GLM 4.6 · 3.1k / 8.2k (37%)"));
-    assert_eq!(["Picnic", "Z.ai", "·", "3.1k"].map(|text| fg_at(&buffer, column_of(&line, text), 22)), [P.dim; 4]);
+    assert_eq!(line, edged("Picnic", "Z.ai: GLM 4.6 · 3.1K (37%)"));
+    assert_eq!(["Picnic", "Z.ai", "·", "3.1K"].map(|text| fg_at(&buffer, column_of(&line, text), 22)), [P.dim; 4]);
     shown_chat_mut(&mut app).status.name = None;
-    assert_eq!(row(&draw(&mut app, 80, 24), 22), edged("Picnic", "3.1k / 8.2k (37%)"), "a chat with no model");
+    assert_eq!(row(&draw(&mut app, 80, 24), 22), edged("Picnic", "3.1K (37%)"), "a chat with no model");
 }
 
 fn model_name_at(app: &mut App) -> (u16, u16) {
     gauged(app);
     let line = row(&draw(app, 80, 24), 22);
-    (column_of(&line, "Z.ai"), column_of(&line, "3.1k"))
+    (column_of(&line, "Z.ai"), column_of(&line, "3.1K"))
 }
 
 #[test]
@@ -427,7 +427,7 @@ fn a_narrow_status_line_drops_the_right_whole_then_the_lefts_pieces_after_the_ti
     command(&mut app, "/inspect");
     app.copy_out("x");
     gauged(&mut app);
-    assert_eq!(row(&draw(&mut app, 58, 24), 22), "  Picnic · inspect · copied");
+    assert_eq!(row(&draw(&mut app, 51, 24), 22), "  Picnic · inspect · copied");
     assert_eq!(row(&draw(&mut app, 24, 24), 22), "  Picnic · copied");
     set_live(&mut app, Generate::Send(String::new()));
     assert_eq!(row(&draw(&mut app, 43, 24), 22), "  ■⬝⬝⬝⬝⬝⬝⬝ interrupt ctrl+q · 0s · copied");
@@ -3298,7 +3298,7 @@ fn loading() -> (App, String) {
 fn a_loading_chat_shows_its_progress_muted_above_the_composer() {
     let (mut app, _) = loading();
     let buffer = draw(&mut app, 80, 24);
-    assert_eq!((row(&buffer, 17), fg_at(&buffer, 3, 17)), ("   loading 3/12.3k messages".to_owned(), P.muted));
+    assert_eq!((row(&buffer, 17), fg_at(&buffer, 3, 17)), ("   loading 3/12.3K messages".to_owned(), P.muted));
 }
 
 #[test]

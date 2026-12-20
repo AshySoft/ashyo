@@ -22,7 +22,7 @@ A send needs a context size. If none is known, Ashyo asks the provider for one f
 <div class="callout">
 <span class="label">Tip</span>
 
-Once the chat has a reply, the status bar's right end shows its usage as "used / size (pct%)". It is the quickest way to notice a chat is about to start losing history. See [The screen](@/screen.md#status-bar).
+Once the chat has a reply, the status bar's right end shows its usage as "used (pct%)": the tokens in use and their share of the context size. It is the quickest way to notice a chat is about to start losing history. See [The screen](@/screen.md#status-bar).
 
 </div>
 

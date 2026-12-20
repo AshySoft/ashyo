@@ -22,7 +22,7 @@ From top to bottom, the window holds these rows. Only the transcript, the compos
                                                                    ┐
    What brings you here?                                           │ composer
                                                                    ┘
-  My chat                         llama-3-8b · 3.1k / 8.2k (38%)   status bar
+  My chat                                llama-3-8b · 3.1K (38%)   status bar
                                                                    blank row
 ```
 
@@ -57,7 +57,7 @@ The status bar tells you where you are and how full the model's context is. Read
 - "N selected" while a [range](@/transcript.md#mark) of messages is selected, and "3/17" or "no matches" while a [search](@/transcript.md#search) is active.
 - Short confirmations that stay for three seconds: "copied", "deleted N messages", "saved preset", and "verbose on" or "verbose off" when you flip [Verbose mode](@/transcript.md#reasoning). When no chat is shown, these appear alone.
 
-On the right, in the same dim gray as the chat name, is the chat's **model**, then " · " and the **context usage** as "used / size (pct%)", with counts shortened to forms like `12.3k` and `1.25m`. What counts as used, and what the size is, is explained in [Context and budget](@/context.md#budget). The model's name lights up when the mouse pointer is over it, and clicking it opens the [model dialog](@/composer.md#model-dock).
+On the right, in the same dim gray as the chat name, is the chat's **model**, then " · " and the **context usage** as "used (pct%)": the tokens the last prompt used, shortened to forms like `12.3K` and `1.25M`, and their share of the chat's context size. What counts as used, and what the size is, is explained in [Context and budget](@/context.md#budget). The model's name lights up when the mouse pointer is over it, and clicking it opens the [model dialog](@/composer.md#model-dock).
 
 The model goes by the name its provider gives it. An OpenRouter chat shows OpenRouter's display name, such as "Z.ai: GLM 4.6" for `z-ai/glm-4.6`, and an alias such as `~z-ai/glm-latest` shows the alias's own name. A KoboldCPP or llama.cpp chat shows the model its server reports loaded. An OpenAI-compatible chat, and a llama.cpp chat whose [Model](@/connections.md#model) setting names a model, show that setting at once, whether or not the server answers.
 
@@ -66,7 +66,7 @@ Ashyo asks the provider for the name in the background as a chat opens, starts w
 Until the name arrives, or when the server can't be reached or doesn't list the model, the usage stands alone. A request that fails, such as one made before the chat has an account for its provider, is asked again the next time the chat opens, one of its settings changes, you test its connection or you save an API key, so adding the missing account or its key brings the name. The usage shows once the chat has a reply and a known context size, and until then the model stands alone.
 
 ```
-Seraphina's garden · 3/17 · copied                       Z.ai: GLM 4.6 · 3.1k / 8.2k (38%)
+Seraphina's garden · 3/17 · copied                              Z.ai: GLM 4.6 · 3.1K (38%)
 ```
 
 While the shown chat's reply is generating, the chat name gives way to a **scanner**, a bar of eight small squares. A lit square sweeps from the left end to the right and back in the scheme's accent color, a tail of fading squares behind it, and it pauses at each end while the tail drains away. The unlit squares glow faintly, growing brighter as the light sweeps across and dimming while it pauses.
@@ -74,7 +74,7 @@ While the shown chat's reply is generating, the chat name gives way to a **scann
 After the scanner come "interrupt" in bold and "ctrl+q" in the dim gray, then " · " and how long the reply has been generating: "12s", then "1m 05s", then "1h 02m" for a very long one. <kbd>Ctrl+Q</kbd> stops the reply, and pressing it again once the reply has stopped asks whether to quit. The key works with a box open too, and only the quit question ignores it. See [Streaming](@/transcript.md#streaming) for what a stopped reply keeps. The chat name comes back when the reply ends.
 
 ```
-⬝⬝⬝■■■■■ interrupt ctrl+q · 12s · 3/17                   Z.ai: GLM 4.6 · 3.1k / 8.2k (38%)
+⬝⬝⬝■■■■■ interrupt ctrl+q · 12s · 3/17                          Z.ai: GLM 4.6 · 3.1K (38%)
 ```
 
 When the window is too narrow for the whole bar, the right side goes first, all of it at once. If the left side still does not fit, the pieces after the chat name, or after the scanner and its time while a reply is generating, go one at a time, starting with the nearest.
@@ -194,6 +194,6 @@ Ashyo writes dates, times, durations and sizes the same way whatever your locale
 - **Dates** are written year, month and day in numbers, as `YYYY-MM-DD`.
 - **Times** are 12-hour with am and pm, with seconds where they matter. A time Ashyo does not know reads "unknown", and a missing time or a zero duration reads "—".
 - **Durations** start at the largest non-zero unit and pad nothing: "42s", "1h 5m 3s", "1d 0h 0m 4s". Short timings are given in seconds with two decimals.
-- **Sizes** use B, KiB, MiB and GiB with one decimal. Token counts on the status bar shorten to "12.3k" and "1.25m"; the [itemization](@/context.md#itemization) writes them in full with a comma every three digits, as in "12,345".
+- **Sizes** use B, KiB, MiB and GiB with one decimal. Token counts on the status bar shorten to "12.3K" and "1.25M", in thousands and millions rather than binary units; the [itemization](@/context.md#itemization) writes them in full with a comma every three digits, as in "12,345".
 
 Text that does not fit its space is cut with "…". Wrapped text keeps its leading spaces and breaks a word that is longer than the line.
