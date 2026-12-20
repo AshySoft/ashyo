@@ -1032,7 +1032,7 @@ fn a_rename_collapses_its_spaces_and_shows_on_the_status_row() {
     command(&mut app, "/rename   Tea   time ");
     assert_eq!(refused(&mut app), None);
     assert_eq!(shown_chat(&app).name, "Tea time");
-    assert_eq!(row(&draw(&mut app, 80, 24), 22), "Tea time");
+    assert_eq!(row(&draw(&mut app, 80, 24), 22), "  Tea time");
 }
 
 #[test]

@@ -280,7 +280,7 @@ impl App {
         self.render_prompt(buffer);
         self.render_composer(buffer);
         self.render_dock(buffer);
-        let (left, columns) = self.strip();
+        let (left, columns) = (self.transcript_left() - 1, self.transcript_width() as u16 + 2);
         let status = status::line(self.shown.as_ref(), self.flashed(), self.now(), columns.into());
         buffer.set_line(left, self.layout.status_top(), &status, columns);
         self.render_box(buffer);

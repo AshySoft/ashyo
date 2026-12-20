@@ -22,7 +22,7 @@ From top to bottom, the window holds these rows. Only the transcript, the compos
                                                                    ┐
    What brings you here?                                           │ composer
                                                                    ┘
-My chat                             llama-3-8b · 3.1k / 8.2k (38%) status bar
+  My chat                         llama-3-8b · 3.1k / 8.2k (38%)   status bar
                                                                    blank row
 ```
 
@@ -31,7 +31,7 @@ My chat                             llama-3-8b · 3.1k / 8.2k (38%) status bar
 - **Notice line.** One row for refusals, failures, notices and progress messages. While a box is open, what you do in the box reports in the box's own footer instead.
 - **Composer.** Where you type, on a band of the scheme's [shadow color](#themes) under one blank row, sitting right on the status bar. The band has a shaded row above your text and another below it. It grows as you write, up to 12 rows of text or a quarter of the window's rows, whichever is fewer, so a 24-row window shows at most 6 rows of text and an 80-row window 12, then scrolls. A box opened over it leaves it at the height your draft gives it. See [Composer and commands](@/composer.md).
 - **Completion dock.** Opens right above the composer while you type a command, in the same shadow color as the composer's band, so the two read as one panel. It covers the blank row above the composer first, then the notice line, then the bottom of the transcript, as far as the transcript's top row if it must, while the composer and the status bar stay put. The transcript keeps its rows and its scroll position underneath, so none of its text moves when the dock opens or closes, and the mouse never reaches what the dock covers. A transcript search line closes when the dock covers every row of the transcript. The dock closes when focus leaves the composer or a box opens.
-- **Status bar.** The row above the window's last row, which always stays blank. See [below](#status-bar).
+- **Status bar.** The row above the window's last row, which always stays blank. It reaches exactly as far as the composer's band on each side. See [below](#status-bar).
 
 On a wide window, every row under the transcript, from the quit question down to the status bar, narrows to the centered [reading page](#reading-format), with side panels filling the window on either side.
 
@@ -140,7 +140,7 @@ The "No messages yet." of an empty chat lines up with the page's text. A code bl
 
 While the page is centered, the space on each side of it is a side panel in the scheme's [shadow color](#themes), running from the top of the window to the bottom. Three columns of plain background separate the page's text from each panel: on the left they hold the focus bar, and on the right they stay empty but for that editing cursor. A side with no room past those three columns has no panel. The panels are empty and ignore the mouse: a click or a wheel turn over them does nothing unless it lands on a box drawn there.
 
-The rows under the transcript line up with the page: the quit question, the notice line, the composer, the completion dock and the status bar. The composer's band reaches one column past the page on each side, with your text in the page's own columns, and the dock's shadow and the fill of its highlighted row reach exactly as far. Boxes still center on the whole window and draw over the panels.
+The rows under the transcript line up with the page: the quit question, the notice line, the composer, the completion dock and the status bar. The composer's band reaches one column past the page on each side, with your text in the page's own columns, and the dock's shadow, the fill of its highlighted row and the status bar reach exactly as far. Boxes still center on the whole window and draw over the panels.
 
 ## Mouse {#mouse}
 

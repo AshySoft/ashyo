@@ -24,7 +24,7 @@ fn side_panels_on_the_shadow_run_the_windows_height_beside_the_page_and_the_rows
     let (plain, composer) = ([1, 1, 0, 0, 0, 0, 1, 1], [1, 1, 0, 1, 1, 0, 1, 1]);
     assert_eq!([0, app.layout.refusal_top(), 20, 22, 23].map(shade), [plain, plain, composer, plain, plain]);
     let indent = |y: u16| row(&buffer, y).len() - row(&buffer, y).trim_start().len();
-    assert_eq!([indent(app.layout.refusal_top()), indent(22)], [5, 5], "the notice and the status at the page's edge");
+    assert_eq!([indent(app.layout.refusal_top()), indent(22)], [5, 4], "the notice at the page, the status wider");
     let edges = [(157, 0), (157, 156), (156, 155)].map(|(width, x)| draw(&mut app, width, 24)[(x, 0)].bg == P.shadow);
     assert_eq!(edges, [false, true, false], "no room for the left panel, then one column for the right one");
 }
@@ -335,7 +335,7 @@ fn picnic() -> App {
 }
 
 fn edged(left: &str, right: &str) -> String {
-    format!("{left:<0$}{right}", 80 - right.chars().count())
+    format!("  {left:<0$}{right}", 76 - right.chars().count())
 }
 
 #[test]
@@ -375,10 +375,10 @@ fn a_narrow_status_line_drops_the_right_whole_then_the_lefts_pieces_after_the_ti
     command(&mut app, "/inspect");
     app.copy_out("x");
     gauged(&mut app);
-    assert_eq!(row(&draw(&mut app, 58, 24), 22), "Picnic · inspect · copied");
-    assert_eq!(row(&draw(&mut app, 24, 24), 22), "Picnic · copied");
+    assert_eq!(row(&draw(&mut app, 58, 24), 22), "  Picnic · inspect · copied");
+    assert_eq!(row(&draw(&mut app, 24, 24), 22), "  Picnic · copied");
     set_live(&mut app, Generate::Send(String::new()));
-    assert_eq!(row(&draw(&mut app, 39, 24), 22), "■⬝⬝⬝⬝⬝⬝⬝ interrupt ctrl+q · 0s · copied");
+    assert_eq!(row(&draw(&mut app, 43, 24), 22), "  ■⬝⬝⬝⬝⬝⬝⬝ interrupt ctrl+q · 0s · copied");
 }
 
 fn status(app: &mut App) -> String {
@@ -389,7 +389,7 @@ fn status(app: &mut App) -> String {
 fn a_copy_shows_on_the_status_line_alone_with_no_chat_until_the_loop_wakes_three_seconds_on() {
     let (mut app, _events) = start();
     app.copy_out("x");
-    assert_eq!((status(&mut app), app.tick()), ("copied".to_owned(), Some(app.now() + Duration::from_secs(3))));
+    assert_eq!((status(&mut app), app.tick()), ("  copied".to_owned(), Some(app.now() + Duration::from_secs(3))));
     advance(3000);
     assert_eq!(app.tick(), None, "then waits for events alone");
 }
@@ -664,9 +664,9 @@ fn a_replys_scanner_interrupt_key_and_time_lead_the_status_bar_a_stall_skipping_
     advance(370);
     let buffer = draw(&mut app, 80, 24);
     let shown = (row(&buffer, 22), app.tick());
-    assert_eq!(shown, ("⬝⬝⬝■■■■■ interrupt ctrl+q · 0s".to_owned(), Some(app.now() + Duration::from_millis(30))));
-    let colors = [9, 19, 26, 28].map(|x| buffer[(x, 22)].fg);
-    assert_eq!((colors, buffer[(9, 22)].modifier), ([P.text, P.dim, P.muted, P.dim], Modifier::BOLD));
+    assert_eq!(shown, ("  ⬝⬝⬝■■■■■ interrupt ctrl+q · 0s".to_owned(), Some(app.now() + Duration::from_millis(30))));
+    let colors = [11, 21, 28, 30].map(|x| buffer[(x, 22)].fg);
+    assert_eq!((colors, buffer[(11, 22)].modifier), ([P.text, P.dim, P.muted, P.dim], Modifier::BOLD));
 }
 
 fn scanned(step: u32) -> (String, Vec<Color>) {
