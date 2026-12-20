@@ -16,7 +16,7 @@ Both go through the same [file dialog](#file-dialog). A transcript import ends w
 
 ## How Ashyo recognizes a file {#how-files-are-recognized}
 
-You never tell the Library what kind of item you are importing; the file says so itself. A JSON file with a "kind" field is an Ashyo item file, and its kind decides the tab the item lands on. Any other file, a character card or another app's lore book or preset included, is refused with "Not a valid item file."
+You never tell the Library what kind of item you are importing; the file says so itself. A JSON file with a "kind" field is an Ashyo item file, and its kind decides the tab the item lands on. Any other file is refused with "Not a valid item file."
 
 ## Ashyo item files {#ashyo-items}
 

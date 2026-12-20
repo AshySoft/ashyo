@@ -78,7 +78,7 @@
 <p>The composer is a band of the scheme's <a href="https://ashysoft.github.io/ashyo/screen/#themes">shadow color</a> with a blank row above it. The band reaches one column past the transcript's text on each side, so your text starts in the same column as the transcript's and wraps at the same width, and the cursor at the end of a full row sits in the band's right-hand column. On a wide window it lines up with the centered <a href="https://ashysoft.github.io/ashyo/screen/#reading-format">page</a>, and on a narrow one it sits two columns in from each edge of the window. The band has a shaded row above your text and another below it.</p>
 <p>Typing inserts at the cursor, and replaces the selection if there is one. While the composer has focus, the cursor is a steady underline in the text's color under the character after it, or under the blank column past the end of a row. Every text field in Ashyo draws its cursor the same way. The composer grows a row at a time as you write, up to 12 rows of text or a quarter of the window's rows, whichever is fewer, then scrolls to keep the cursor row in view.</p>
 <table><thead><tr><th>Key</th><th>Does</th></tr></thead><tbody>
-<tr><td><kbd>Shift+Enter</kbd>, <kbd>Alt+Enter</kbd> or <kbd>Ctrl+J</kbd></td><td>Insert a newline. Plain <kbd>Enter</kbd> sends. <kbd>Alt+Enter</kbd> is what a terminal set up by Claude Code sends for <kbd>Shift+Enter</kbd>, an Escape before the Return, and it passes through tmux. <kbd>Ctrl+J</kbd> is for a terminal that cannot report <kbd>Shift+Enter</kbd> at all. <kbd>Enter</kbd> with any other modifier held does nothing.</td></tr>
+<tr><td><kbd>Shift+Enter</kbd>, <kbd>Alt+Enter</kbd> or <kbd>Ctrl+J</kbd></td><td>Insert a newline. Plain <kbd>Enter</kbd> sends. <kbd>Alt+Enter</kbd> is what a terminal set up by Claude Code sends for <kbd>Shift+Enter</kbd>, an Escape before the Return, and it passes through tmux. <kbd>Ctrl+J</kbd> is for a terminal that cannot report <kbd>Shift+Enter</kbd> at all.</td></tr>
 <tr><td><kbd>Backspace</kbd></td><td>Delete the character before the cursor.</td></tr>
 <tr><td><kbd>Alt+Backspace</kbd></td><td>Delete the word before the cursor, back to the space before it, so a path such as <code>/lore/books</code> goes whole.</td></tr>
 <tr><td><kbd>Delete</kbd></td><td>Delete the character after the cursor.</td></tr>
@@ -95,7 +95,7 @@
 <tr><td><kbd>Ctrl+Z</kbd></td><td>Undo.</td></tr>
 <tr><td><kbd>Ctrl+R</kbd></td><td>Redo.</td></tr>
 </tbody></table>
-<p>Undo has no step limit. Edits of the same kind merge into one step, so typing a word undoes as a word, and the space after a word joins that word's step; moving the cursor or selecting ends the merge, so typing over a selection is a step of its own. Sending, running a command or switching chats empties the composer and its undo history.</p>
+<p>Edits of the same kind merge into one step, so typing a word undoes as a word, and the space after a word joins that word's step; moving the cursor or selecting ends the merge, so typing over a selection is a step of its own. Sending, running a command or switching chats empties the composer and its undo history.</p>
 <p>A click places the cursor and a drag selects. The mouse wheel scrolls the composer and drags the cursor along. After you type a slash command and a space, a muted hint shows the argument the command expects, right after the cursor. A field that holds a secret, such as an API key, draws every character as a <code>•</code>.</p>
 <p>What you have typed is saved with the chat after a second's pause, so a half-written message survives leaving the chat or quitting; see <a href="https://ashysoft.github.io/ashyo/chats/#drafts">Drafts</a>.</p>
 <h2 id="sending"><a class="zola-anchor" href="#sending" aria-label="Anchor link for: sending">Sending</a></h2>
@@ -192,7 +192,7 @@
 <dt><kbd>Ctrl+Home</kbd> / <kbd>Ctrl+End</kbd></dt>
 <dd>From the composer, jump the transcript to its top or bottom.</dd>
 </dl>
-<p>While any chat is being saved, or the window is too small, every key is ignored. Keybindings cannot be changed, and there is no key help inside the app, so the <a href="https://ashysoft.github.io/ashyo/keys/">Keyboard reference</a> lists them all.</p>
+<p>While any chat is being saved, or the window is too small, every key is ignored. Keybindings cannot be changed, and the <a href="https://ashysoft.github.io/ashyo/keys/">Keyboard reference</a> lists them all.</p>
 
 </article>
 <nav class="pager"><a class="prev" href="https://ashysoft.github.io/ashyo/screen/"><span class="dir">Previous</span><span class="t">The screen</span></a><a class="next" href="https://ashysoft.github.io/ashyo/transcript/"><span class="dir">Next</span><span class="t">Transcript</span></a>

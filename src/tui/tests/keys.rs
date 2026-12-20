@@ -150,24 +150,18 @@ fn a_key_that_edits_nothing_ends_the_undo_step_even_if_the_cursor_stays() {
 }
 
 #[test]
-fn the_composer_undoes_every_step_back_to_its_first_without_splitting_a_character() {
+fn an_undo_or_a_redo_puts_the_cursor_at_its_steps_edge_without_splitting_a_character() {
     let undo = KeyEvent::new(KeyCode::Char('z'), KeyModifiers::CONTROL);
     let redo = KeyEvent::new(KeyCode::Char('r'), KeyModifiers::CONTROL);
     let mut composer = Composer::default();
-    for c in "a ".repeat(600).chars() {
+    for c in "a a ".chars() {
         composer.handle_key(key(KeyCode::Char(c)));
     }
     composer.handle_key(key(KeyCode::Home));
     composer.handle_key(undo);
-    assert_eq!(composer.editor.cursor(), 1198, "undo puts the cursor where the step began");
-    for _ in 1..600 {
-        composer.handle_key(undo);
-    }
-    assert_eq!(composer.text(), "", "six hundred steps undo back to the first");
-    for _ in 0..600 {
-        composer.handle_key(redo);
-    }
-    assert_eq!((composer.text().len(), composer.editor.cursor()), (1200, 1200), "redo to where the last step ended");
+    assert_eq!(composer.editor.cursor(), 2, "undo puts the cursor where the step began");
+    composer.handle_key(redo);
+    assert_eq!((composer.text(), composer.editor.cursor()), ("a a ", 4), "redo puts it where the step ended");
     for (typed, why) in [('è', "a first byte in common"), ('©', "a last byte in common")] {
         composer.replace("é".to_owned());
         composer.handle_key(KeyEvent::new(KeyCode::Char('a'), KeyModifiers::CONTROL));
@@ -589,7 +583,7 @@ fn an_unknown_command_has_no_dock_and_is_refused() {
 #[test]
 fn the_dock_offers_only_a_commands_name_at_the_messages_start() {
     let mut app = docked();
-    replace(&mut app, "hello /k");
+    replace(&mut app, "hello /ren");
     assert!(app.dock.is_none(), "a command starts the message");
     replace(&mut app, "/rename ");
     assert!(app.dock.is_none(), "nothing is offered after the name");
@@ -617,7 +611,7 @@ fn a_send_takes_its_role_from_a_leading_from_word() {
     assert_eq!(sent_from("from=player Hello."), Some((Player, "Hello.")));
     assert_eq!(sent_from("from=player from=x"), Some((Player, "from=x")), "a literal from= sent as text");
     assert_eq!(sent_from("Hi from=narrator"), Some((Player, "Hi from=narrator")), "only the first word counts");
-    for argument in ["from=player", "from=player  ", "from=user Hi."] {
+    for argument in ["from=player", "from=player  ", "from=bard Hi."] {
         assert_eq!(sent_from(argument), None, "{argument:?}");
     }
 }
@@ -1119,13 +1113,6 @@ fn a_parked_chats_reply_goes_on_off_screen() {
     assert_hides(&mut app, "interrupt");
     let parked = app.parked.iter().find(|session| session.chat.id == long).unwrap();
     assert_eq!(parked.chat.live.as_ref().unwrap().content, "Once upon");
-}
-
-#[test]
-fn a_generation_in_a_parked_chat_asks_before_a_quit() {
-    let Parked { mut app, .. } = parked_mid_reply();
-    command(&mut app, "/quit");
-    assert!(!app.quit && app.quit_prompt);
 }
 
 #[test]

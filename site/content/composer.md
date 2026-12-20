@@ -15,7 +15,7 @@ Typing inserts at the cursor, and replaces the selection if there is one. While 
 
 | Key | Does |
 |---|---|
-| <kbd>Shift+Enter</kbd>, <kbd>Alt+Enter</kbd> or <kbd>Ctrl+J</kbd> | Insert a newline. Plain <kbd>Enter</kbd> sends. <kbd>Alt+Enter</kbd> is what a terminal set up by Claude Code sends for <kbd>Shift+Enter</kbd>, an Escape before the Return, and it passes through tmux. <kbd>Ctrl+J</kbd> is for a terminal that cannot report <kbd>Shift+Enter</kbd> at all. <kbd>Enter</kbd> with any other modifier held does nothing. |
+| <kbd>Shift+Enter</kbd>, <kbd>Alt+Enter</kbd> or <kbd>Ctrl+J</kbd> | Insert a newline. Plain <kbd>Enter</kbd> sends. <kbd>Alt+Enter</kbd> is what a terminal set up by Claude Code sends for <kbd>Shift+Enter</kbd>, an Escape before the Return, and it passes through tmux. <kbd>Ctrl+J</kbd> is for a terminal that cannot report <kbd>Shift+Enter</kbd> at all. |
 | <kbd>Backspace</kbd> | Delete the character before the cursor. |
 | <kbd>Alt+Backspace</kbd> | Delete the word before the cursor, back to the space before it, so a path such as `/lore/books` goes whole. |
 | <kbd>Delete</kbd> | Delete the character after the cursor. |
@@ -32,7 +32,7 @@ Typing inserts at the cursor, and replaces the selection if there is one. While 
 | <kbd>Ctrl+Z</kbd> | Undo. |
 | <kbd>Ctrl+R</kbd> | Redo. |
 
-Undo has no step limit. Edits of the same kind merge into one step, so typing a word undoes as a word, and the space after a word joins that word's step; moving the cursor or selecting ends the merge, so typing over a selection is a step of its own. Sending, running a command or switching chats empties the composer and its undo history.
+Edits of the same kind merge into one step, so typing a word undoes as a word, and the space after a word joins that word's step; moving the cursor or selecting ends the merge, so typing over a selection is a step of its own. Sending, running a command or switching chats empties the composer and its undo history.
 
 A click places the cursor and a drag selects. The mouse wheel scrolls the composer and drags the cursor along. After you type a slash command and a space, a muted hint shows the argument the command expects, right after the cursor. A field that holds a secret, such as an API key, draws every character as a `•`.
 
@@ -170,4 +170,4 @@ Keys always go to the part of the screen that has focus: the composer or the tra
 <kbd>Ctrl+Home</kbd> / <kbd>Ctrl+End</kbd>
 : From the composer, jump the transcript to its top or bottom.
 
-While any chat is being saved, or the window is too small, every key is ignored. Keybindings cannot be changed, and there is no key help inside the app, so the [Keyboard reference](@/keys.md) lists them all.
+While any chat is being saved, or the window is too small, every key is ignored. Keybindings cannot be changed, and the [Keyboard reference](@/keys.md) lists them all.

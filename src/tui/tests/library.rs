@@ -36,7 +36,7 @@ fn a_connection_preset_has_an_account_row_and_no_key_or_credential_row() {
 }
 
 #[test]
-fn a_fields_note_shows_in_the_description_rows() {
+fn a_fields_note_shows_in_the_footer() {
     let mut app = library_box();
     select_row(&mut app, "Port", 0);
     assert!(note_row(&mut app).starts_with("min 1 · max 65535"));
@@ -204,7 +204,7 @@ fn an_empty_kind_reads_two_lines_over_its_new_item_whose_actions_are_new_and_imp
 }
 
 #[test]
-fn enter_on_an_empty_kind_runs_its_only_action_and_esc_closes_the_field() {
+fn enter_on_an_empty_kind_runs_its_first_action_and_esc_closes_the_field() {
     let mut app = empty_kind();
     press(&mut app, &[KeyCode::Enter]);
     assert_eq!(asked(&app).0.as_deref(), Some("New sampler preset"));

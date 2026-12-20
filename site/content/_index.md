@@ -98,4 +98,4 @@ More about each file, including what is safe to edit by hand, in [Files and logs
 
 ## What Ashyo leaves out {#what-ashyo-leaves-out}
 
-A few things are decisions rather than gaps. Ashyo has no image generation, no text-to-speech and no browser interface. Today a chat is one Player and one Narrator. Keybindings are fixed; there is no keymap to configure. Only one copy runs at a time: a second start is refused with "Another copy of Ashyo is already running."
+A few things are decisions rather than gaps. Ashyo has no image generation, no text-to-speech and no browser interface. A chat is one Player and one Narrator. Keybindings are fixed; there is no keymap to configure. Only one copy runs at a time: a second start is refused with "Another copy of Ashyo is already running."

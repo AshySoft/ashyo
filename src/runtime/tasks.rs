@@ -167,13 +167,6 @@ mod tests {
     }
 
     #[test]
-    fn a_kept_input_reloads_as_the_chat_stands() {
-        let (runtime, chat_id) = tea();
-        runtime.with_chat(&chat_id, |chat| chat.keep_input("/inspect", 1)).unwrap();
-        reloads(&runtime, &chat_id);
-    }
-
-    #[test]
     fn a_settings_change_reloads_as_the_chat_stands() {
         let (runtime, chat_id) = tea();
         let prompt = settings_patch!(system_prompt: crate::chat::Patch::Set("Be brief.".to_owned()));

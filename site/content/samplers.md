@@ -151,7 +151,7 @@ Whatever you call it, **Max length** or **Max tokens** does double duty. Besides
 
 Ashyo sends only the samplers a provider supports for the protocol in use, under the names that provider expects, and always as the right kind of number. Anything unset, an empty stop or ban list, an empty grammar, an empty logit bias and a negative seed are left out rather than sent as blanks. What each provider does with the list:
 
-- **KoboldCPP.** Takes the whole text-completions list, including Grammar, Mirostat and the EOS switches, along with the two [fixed values](#text-eos). No request carries a sampler order, so KoboldCPP applies its samplers in its own default sequence.
+- **KoboldCPP.** Takes the whole text-completions list, including Grammar, Mirostat and the EOS switches, along with the two [fixed values](#text-eos). KoboldCPP applies its samplers in its own default sequence.
 - **llama.cpp** and **OpenAI-compatible** in Text Completions. Take most of the list with a few translations. Banned tokens are sent as banned strings. Dynamic temperature range becomes a low and high temperature either side of your Temperature. DRY sequence breakers are dropped when the DRY multiplier is 0 or less, and the Adaptive fields when the Adaptive target is negative. Either EOS switch becomes a single "ignore end of text" flag. Grammar retain state and Repetition penalty slope are skipped, since these servers have no equivalent.
 - **OpenRouter.** Takes the chat-completions list. Reasoning effort is passed along, and "none" turns reasoning off.
 

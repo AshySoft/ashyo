@@ -54,7 +54,7 @@ After Save or Save as, "saved preset" shows on the status bar for a few seconds.
 
 If you pick a different preset while you still have unsaved changes, Ashyo asks what to do with them: **Discard and switch**, **Save then switch**, or **Cancel**. Save then switch is offered only when there is a preset selected to save into.
 
-Open chats stay in step with the Library. Renaming a preset or a lore book updates every open chat that selects it. A chat that is not open is left as it is until it next opens: then a preset it names that has since been renamed or deleted falls back to that kind's default, lore books no longer in the Library are dropped from its list, an account its provider no longer has becomes none, and a provider that no longer exists is cleared.
+Open chats stay in step with the Library. Renaming a preset or a lore book updates every open chat that selects it. A chat that is not open is left as it is until it next opens: then a preset it names that has since been renamed or deleted falls back to that kind's default, lore books no longer in the Library are dropped from its list, and an account its provider no longer has becomes none.
 
 ## General {#general}
 

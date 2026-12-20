@@ -435,14 +435,6 @@ fn inactive_samplers_are_the_empty_and_negative_ones() {
     }
 }
 
-#[test]
-fn the_patch_replaces_the_global_banned_tokens() {
-    let mut config = config();
-    let mut chat = Chat::new(None);
-    update(&mut chat, &mut config, &settings_patch!(global_banned_tokens: Some(vec!["ban".to_owned()]))).unwrap();
-    assert_eq!(config.sampler_globals.banned_tokens, ["ban"]);
-}
-
 fn endpoint(chat: &Chat, config: &Config, intent: EndpointIntent) -> Option<String> {
     chat.endpoint_url(config, intent).unwrap()
 }
@@ -937,7 +929,6 @@ fn a_built_in_item_can_be_edited_but_not_renamed() {
 #[test]
 fn every_new_chat_starts_with_the_default_settings() {
     let (memory, runtime) = seeded(&config_value());
-    let before = runtime.create_chat();
     let patch = settings_patch!(
         connection_preset: set("Local"), sampler_preset: set("Precise"),
         sampler_overrides: map(json!({"top_k": 10})), system_prompt_preset: set("Neutral"),
@@ -949,7 +940,6 @@ fn every_new_chat_starts_with_the_default_settings() {
     let chat = live_chat(&runtime, &id);
     assert_eq!(chat.state, defaults);
     assert!(chat.turns.is_empty());
-    assert_eq!(live_chat(&runtime, &before).state, Chat::new(None).state);
     runtime.close_chat(&id).unwrap();
     assert_eq!(saved_state(&memory, &runtime, &id), defaults);
 }

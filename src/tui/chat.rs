@@ -1474,7 +1474,6 @@ impl Chat {
                 self.edit = None;
                 Some(Command::None)
             }
-            KeyCode::Tab | KeyCode::BackTab => Some(Command::None),
             _ if copying(&key) => Some(Command::None),
             _ => edit.field.handle_key(key).map(|_| Command::None),
         }

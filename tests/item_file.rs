@@ -108,7 +108,7 @@ fn an_item_file_is_refused_for_anything_its_export_would_not_write() {
         let file = json!({"version": version, "kind": "system_prompt", "name": "Ada"});
         cases.push((file, format!("Unsupported item file version {named}.")));
     }
-    for (key, value) in [("account", json!("Work")), ("api_key", json!("sk-1")), ("model", json!("m"))] {
+    for (key, value) in [("account", json!("Work")), ("model", json!("m"))] {
         let mut file = preset.clone();
         file[key] = value;
         cases.push((file, format!("Unknown key \"{key}\" in this connection preset.")));

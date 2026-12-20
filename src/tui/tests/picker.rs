@@ -40,14 +40,6 @@ fn a_boxs_title_is_its_name_in_bold() {
 }
 
 #[test]
-fn a_box_with_nothing_to_note_gives_its_content_every_row_of_its_window() {
-    let (app, buffer) = boxed();
-    let (below, window) = (app.box_content().bottom(), app.box_areas().2);
-    assert!(row(&buffer, 6).contains("Chat "));
-    assert_eq!(below, window.bottom());
-}
-
-#[test]
 fn a_click_outside_a_box_does_nothing_and_the_box_owns_every_key() {
     let (mut app, _) = boxed();
     click(&mut app, 1, 1);

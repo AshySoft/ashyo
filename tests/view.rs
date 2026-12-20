@@ -113,11 +113,11 @@ fn chat_completions_sampler_fields_are_grouped_and_bounded() {
 #[test]
 fn every_control_displays_a_value_as_its_one_text() {
     use Control::*;
-    let names = [LabeledOption { value: "always".to_owned(), label: "Always" }];
+    let options = [LabeledOption { value: "warm".to_owned(), label: "Warm" }];
     let entries = json!([{"comment": "Rain", "enabled": true}, {"comment": "Fog", "enabled": false}]);
     let cases: [(Control, Value, &str); 17] = [
-        (Enum, json!("always"), "Always"),
-        (Enum, json!("never"), "never"),
+        (Enum, json!("warm"), "Warm"),
+        (Enum, json!("cold"), "cold"),
         (Boolean, json!(false), "[ ]"),
         (LoreBooks, json!([]), "None"),
         (LoreBooks, json!(["World"]), "1 book"),
@@ -135,7 +135,7 @@ fn every_control_displays_a_value_as_its_one_text() {
         (Tristate, json!(false), "No"),
     ];
     for (control, value, shown) in cases {
-        assert_eq!(display(&value, control, &names), shown, "{control:?} {value}");
+        assert_eq!(display(&value, control, &options), shown, "{control:?} {value}");
     }
 }
 
@@ -388,14 +388,6 @@ fn a_chats_sampler_fields_carry_the_presets_value_and_the_override() {
     assert_eq!((banned.label.as_str(), banned.control), ("Banned tokens/strings", Control::BannedTokens));
     let value = &banned.value;
     assert_eq!((&value.value, value.base_display.as_str(), value.overridden), (&json!([]), "None", false));
-}
-
-#[test]
-fn a_library_sampler_field_displays_its_value() {
-    let (_, runtime) = seeded(&config_value());
-    let library = samplers_item(&runtime, Kind::TextCompletions);
-    let temperature = find(&library, "temperature");
-    assert_eq!((&temperature.value.value, temperature.value.display.as_str()), (&json!(1.0), "1.0"));
 }
 
 fn neutral_router() -> ChatSettings {

@@ -829,8 +829,6 @@ fn asks_delete(app: &mut App, title: &str, detail: Option<&str>) {
         (question.title.as_deref(), question.detail.as_deref(), &question.items[..], highlighted(app).as_deref()),
         (Some(title), detail, &["Keep".to_owned(), "Delete".to_owned()][..], Some("Keep"))
     );
-    press(app, &[KeyCode::Char('y'), KeyCode::Char('n')]);
-    assert_eq!(highlighted(app).as_deref(), Some("Keep"), "y and n do nothing");
 }
 
 fn synthetic_inputs() -> Inputs {

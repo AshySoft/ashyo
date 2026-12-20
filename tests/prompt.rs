@@ -74,7 +74,7 @@ fn every_template_renders_the_baseline_chat_and_each_other_chat_under_the_templa
         ("narrator-first", &["mistral-v2-v3", "raw-role-labels"], Some(SYSTEM_PROMPT), |chat, _| {
             populate_narrator_first_transcript(chat);
         }),
-        ("names-always", &["alpaca", "llama-2-chat", "mistral-v2-v3"], Some(SYSTEM_PROMPT), |chat, config| {
+        ("names-included", &["alpaca", "llama-2-chat", "mistral-v2-v3"], Some(SYSTEM_PROMPT), |chat, config| {
             set_instruct_value(chat, config, "include_names", json!(true));
             populate_standard_transcript(chat);
         }),

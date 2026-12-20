@@ -93,7 +93,7 @@ Press <kbd>Ctrl+Q</kbd> to stop, from anywhere in Ashyo, a box included. Once th
 
 ## Editing a message {#inline-editing}
 
-[Mark](#mark) a message and press <kbd>e</kbd>, and its text is swapped for an editor right where it sits, with the hint "editing (enter: save, esc: cancel)". It edits like the [composer](@/composer.md#editing), with the same keys for typing, moving, selecting, deleting and undo, and its undo history starts empty each time you open it. <kbd>Ctrl+C</kbd> and <kbd>Ctrl+X</kbd> copy and cut its selection, and a paste, with <kbd>Ctrl+V</kbd> or your terminal's own paste, goes into it. <kbd>Tab</kbd>, <kbd>Ctrl+Home</kbd> and <kbd>Ctrl+End</kbd> do nothing, and <kbd>PageUp</kbd> and <kbd>PageDown</kbd> scroll the transcript around it. <kbd>Enter</kbd> saves and <kbd>Esc</kbd> cancels. On a range of several messages, or while the chat is busy, <kbd>e</kbd> does nothing.
+[Mark](#mark) a message and press <kbd>e</kbd>, and its text is swapped for an editor right where it sits, with the hint "editing (enter: save, esc: cancel)". It edits like the [composer](@/composer.md#editing), with the same keys for typing, moving, selecting, deleting and undo, and its undo history starts empty each time you open it. <kbd>Ctrl+C</kbd> and <kbd>Ctrl+X</kbd> copy and cut its selection, and a paste, with <kbd>Ctrl+V</kbd> or your terminal's own paste, goes into it. <kbd>PageUp</kbd> and <kbd>PageDown</kbd> scroll the transcript around it. <kbd>Enter</kbd> saves and <kbd>Esc</kbd> cancels. On a range of several messages, or while the chat is busy, <kbd>e</kbd> does nothing.
 
 An edit changes the message in place, and the text it had is gone. Editing a reply changes only its text, and its reasoning stays as the model wrote it. On save, the context template's [formatting](@/prompt.md#formatting) applies, and the header shows the edit time with "edited". If you quit with an edit open, the [quit question](@/screen.md#notice-line) says so.
 
@@ -119,7 +119,7 @@ While the chat is busy, <kbd>h</kbd> does nothing. `/hide` and `/unhide` in the 
 
 ## Searching the transcript {#search}
 
-With the transcript focused, press <kbd>/</kbd>. A "🔍 query" line appears over the top row of the transcript as you type; the status bar stays as it was. <kbd>Enter</kbd> runs the search and <kbd>Esc</kbd> cancels it. Your terminal's own paste goes into the field, while <kbd>Ctrl+V</kbd> does nothing here. The field has no undo.
+With the transcript focused, press <kbd>/</kbd>. A "🔍 query" line appears over the top row of the transcript as you type; the status bar stays as it was. <kbd>Enter</kbd> runs the search and <kbd>Esc</kbd> cancels it. Your terminal's own paste goes into the field. The field has no undo.
 
 The search ignores case, including accented and non-Latin letters, and looks at the text as it is shown rather than the raw markdown. The current match is bold in the accent color and the others are drawn in the search colors; the status bar reads "3/17", or "no matches". <kbd>n</kbd> and <kbd>N</kbd> step to the next and previous match, one at a time even when a line holds several, wrapping around and scrolling the match into view; if the chat has changed since you searched, they search again first. A reply being swiped is skipped, as are blank text and the text of a message you are editing, and highlights stop at the "…" of a cut line.
 

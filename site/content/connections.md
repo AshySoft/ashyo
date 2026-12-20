@@ -94,7 +94,7 @@ Whatever the provider, the credential row is **API key**, reading "Saved key" or
 
 ## Choosing a model {#model}
 
-The **Model** row opens a list fetched from the service. Type to filter it by id or name, press <kbd>Esc</kbd> to clear the filter, and <kbd>Enter</kbd> to choose. The list opens on the current model and reads "Loading models…" while it fetches and "No models." when the service has none. If fetching fails, the reason shows in the [footer](@/screen.md#boxes) of the box you are editing in, right above the keys; for an OpenAI-compatible server, where you can type a model instead, it shows as a note in the list and the list stays open. For providers that accept any name, your typed text is offered as "Use &lt;text>".
+The **Model** row opens a list fetched from the service. Type to filter it by id or name, press <kbd>Esc</kbd> to clear the filter, and <kbd>Enter</kbd> to choose. The list opens on the current model and reads "Loading models…" while it fetches and "No models." when the service has none. If fetching fails, the reason shows in the [footer](@/screen.md#boxes) of the box you are editing in; for an OpenAI-compatible server, where you can type a model instead, it shows as a note in the list and the list stays open. For providers that accept any name, your typed text is offered as "Use &lt;text>".
 
 You can also switch a chat's model without opening Settings: press <kbd>Alt+M</kbd> in the composer or type `/model` to open the [model dialog](@/composer.md#model-dock). It offers only the models the service lists, and a failed fetch closes it with the reason on the notice line, so a model an OpenAI-compatible server does not list is set by typing its id on the **Model** row.
 

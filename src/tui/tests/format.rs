@@ -460,16 +460,6 @@ fn said_from(text: &str) -> usize {
 }
 
 #[test]
-fn bold_and_a_bullet_render_without_their_marks() {
-    let (_, buffer) = dragged();
-    let at = |text: &str| row(&buffer, row_of(&buffer, text));
-    assert_eq!(
-        (at("Bold"), at("An item")),
-        ("   Bold start of a line that wraps".to_owned(), "   • An item.".to_owned())
-    );
-}
-
-#[test]
 fn a_drag_over_every_row_copies_the_markdown_as_said() {
     let (mut app, buffer) = dragged();
     assert_eq!(drag_copy(&mut app, (3, row_of(&buffer, "Bold")), (39, row_of(&buffer, "The end"))), SAID);

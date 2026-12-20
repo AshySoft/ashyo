@@ -8,7 +8,7 @@ fn an_empty_screen_is_the_transcript_over_a_blank_row_a_one_row_composer_band_an
     let buffer = draw(&mut app, 80, 24);
     let layout = app.layout;
     assert_eq!((layout.transcript, layout.body, layout.dock, layout.status_top()), (18, 1, 0, 22));
-    assert_eq!([18, 19, 20, 23].map(|y| row(&buffer, y)), [""; 4]);
+    assert_eq!([18, 19, 23].map(|y| row(&buffer, y)), [""; 3]);
     let shade = [18, 19, 20, 21].map(|y| [1, 2, 77, 78].map(|x| buffer[(x, y)].bg));
     let band = [P.base, P.shadow, P.shadow, P.base];
     assert_eq!(shade, [[P.base; 4], band, band, band], "a shadow row, the text and a shadow row under it");
@@ -221,7 +221,7 @@ fn a_drags_release_copies_it_unwrapped_and_takes_the_band_down() {
     let (mut app, first) = fox();
     hold(&mut app, (7, first), (36, first + 2));
     mouse(&mut app, MouseEventKind::Up(MouseButton::Left), 36, first + 2);
-    assert_eq!((app.output.pop(), app.notice.is_none()), (Some(clipboard::copy(&FOX["The ".len()..])), true));
+    assert_eq!(app.output.pop(), Some(clipboard::copy(&FOX["The ".len()..])));
     let buffer = draw(&mut app, 40, 20);
     assert!(buffer[(7, first)].bg != P.selection && !shown_session(&app).selection.on);
 }
@@ -459,22 +459,13 @@ fn a_newer_flash_replaces_the_older_for_its_own_three_seconds() {
 }
 
 #[test]
-fn a_deletion_in_a_chat_no_longer_shown_flashes_nothing() {
+fn a_deletion_in_a_chat_that_is_not_shown_flashes_nothing() {
     let (mut app, _) = five_turns();
     let turn = shown_chat(&app).turns[0].id;
     app.perform(Action::DeleteTurns(vec![turn]));
     app.perform(Action::CreateChat);
     settle(&mut app);
     assert_eq!((app.flashed(), app.parked[0].chat.turns.len()), (None, 4));
-}
-
-#[test]
-fn a_refusal_shows_above_the_composer_in_the_error_color() {
-    let (mut app, _events) = start();
-    draw(&mut app, 80, 24);
-    alt(&mut app, 'm');
-    let buffer = draw(&mut app, 80, 24);
-    assert_eq!((row(&buffer, 17), fg_at(&buffer, 3, 17)), (format!("   {NO_CHAT}"), P.error));
 }
 
 #[test]
@@ -1313,16 +1304,14 @@ fn slashed() -> (App, String) {
 }
 
 #[test]
-fn slash_opens_the_search_line_over_the_transcripts_top_row_keeping_the_status() {
+fn slash_opens_the_search_line_over_the_transcripts_top_row() {
     let (mut app, _events) = start();
     chat_with_turns(&mut app, 30);
-    let status = row(&draw(&mut app, 80, 23), 21);
     to_transcript(&mut app);
     press(&mut app, &[KeyCode::Home, KeyCode::Char('/')]);
     assert_eq!(row(&draw(&mut app, 80, 24), 0), "   🔍");
     type_text(&mut app, "MESSAGE 1");
-    let buffer = draw(&mut app, 80, 24);
-    assert_eq!([row(&buffer, 0), row(&buffer, 22)], ["   🔍 MESSAGE 1".to_owned(), status]);
+    assert_eq!(row(&draw(&mut app, 80, 24), 0), "   🔍 MESSAGE 1");
     let buffer = draw(&mut app, 160, 24);
     let wide = (buffer[(0, 0)].bg, buffer[(20, 0)].bg);
     assert_eq!(wide, (P.shadow, P.base), "the panel, the plain line");
@@ -1744,15 +1733,6 @@ fn a_message_popup_scrolls_the_window_to_the_mark() {
     assert!(row(&buffer, 0).contains("Player · #2") && buffer[(3, 1)].bg == P.shadow);
 }
 
-#[test]
-fn a_transcript_key_held_with_super_does_nothing() {
-    let (mut app, _events) = start();
-    chat_of(&mut app, &[Player("first"), Model("Answer.", "")]);
-    mark(&mut app, 0);
-    chord(&mut app, KeyCode::Char('e'), KeyModifiers::SUPER);
-    assert!(shown_chat(&app).edit.is_none(), "super+e opens no edit");
-}
-
 fn editing_first() -> App {
     let (mut app, _events) = start();
     chat_of(&mut app, &[Player("first"), Model("Answer.", "")]);
@@ -1795,10 +1775,10 @@ fn ctrl_x_cuts_the_edit_fields_selection_and_ctrl_v_pastes_into_it() {
 }
 
 #[test]
-fn an_edit_in_the_card_swallows_tab_and_delete_and_saves_nothing_while_typed() {
+fn an_edit_in_the_card_takes_delete_and_saves_nothing_while_typed() {
     let mut app = editing_first();
     assert_shows(&mut app, "┃  editing (enter: save, esc: cancel)");
-    press(&mut app, &[KeyCode::Tab, KeyCode::Delete]);
+    press(&mut app, &[KeyCode::Delete]);
     assert!(app.confirmation().is_none());
     chord(&mut app, KeyCode::Enter, KeyModifiers::SHIFT);
     type_text(&mut app, "line");

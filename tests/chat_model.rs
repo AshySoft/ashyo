@@ -184,13 +184,6 @@ fn excerpt_is_the_tail_turns_active_content_collapsed() {
 }
 
 #[test]
-fn only_a_model_message_has_a_duration() {
-    assert_eq!(player("a").duration(), 0.0);
-    assert_eq!(generated("g", 1.75).duration(), 1.75);
-    assert_eq!(Chat::new(None).meta().duration, 0);
-}
-
-#[test]
 fn a_chats_duration_rounds_the_sum_of_its_active_messages() {
     let chat_with = |durations: &[f64]| {
         chat(

@@ -64,7 +64,7 @@ While waiting, the streaming card says "Waiting for model… (Ns)" after 3 secon
 | Message | Meaning | What to do |
 |---|---|---|
 | "The provider's context window is unknown and could not be retrieved. Test the connection or set a context size." | Ashyo needs to know the model's window to plan the prompt, and the provider did not say. | Press <kbd>Enter</kbd> on the **Connection** row to test, or type a **Context size** on the Connection tab. See [Context size](@/connections.md#context-size). |
-| "The prompt does not fit the context budget: X tokens against the Y that fit. The system prompt and the last player message are never evicted, so raise the context size, lower the generation reserve, or shorten them." | Even with every old message dropped, the fixed parts of the prompt plus your message are bigger than the budget. | Lower **Max length** or **Max tokens** (the reserve), raise the context size if the model allows, or trim the system prompt, the card and the lore budget. See [Context and budget](@/context.md#eviction). |
+| "The prompt does not fit the context budget: X tokens against the Y that fit. The system prompt and the last player message are never evicted, so raise the context size, lower the generation reserve, or shorten them." | Even with every old message dropped, the fixed parts of the prompt plus your message are bigger than the budget. | Lower **Max length** or **Max tokens** (the reserve), raise the context size if the model allows, or trim the system prompt and the lore budget. See [Context and budget](@/context.md#eviction). |
 | The server's own "context length" or "too long" error | The model's real window was smaller than the estimate assumed. | Ashyo trims and resends once by itself. If it still fails, set a smaller **Context size** by hand. |
 
 If replies seem to forget early events, the chat has simply grown past the window. The context marker, a row of hyphens across the transcript in the warning color, shows where the model's view began, and a reply's [itemization](@/context.md#itemization) lists exactly what was dropped. Lore books are the tool for keeping facts alive past that point, see [Lore books](@/lore.md).
@@ -75,10 +75,10 @@ If replies seem to forget early events, the chat has simply grown past the windo
 |---|---|---|
 | "Could not save &lt;chat>: …" | Writing the chat file failed. Nothing is lost: the changes stay in memory and Ashyo retries every few seconds. | Free disk space or fix permissions on the chats folder, then keep working; the next retry succeeds. The message shows once per failure. |
 | "Could not load &lt;chat>: …" | The chat file could not be read, and the chat closes. | Check the file named; see below for version and integrity messages. |
-| "chat … has format version N, not the M this app reads" | The file was written by a different version of Ashyo. Nothing is converted automatically. | Open it with the version that wrote it. |
+| "chat … has format version N, not the M this app reads" | The file was written by a different version of Ashyo. | Open it with the version that wrote it. |
 | "… is not valid" | The chat file failed an integrity check on opening. | Restore it from a backup; the file is not modified. |
 | "Not a transcript Ashyo can read." or "No file at …" | The file you tried to import is not a ShareGPT transcript, or is gone. | See [Importing transcripts](@/import-export.md#import-transcripts) for the formats that work. |
-| "Not a valid item file." | The file is not an Ashyo item file, the only kind the Library imports. Character cards, lore books and presets from other apps are not imported. | Import a file Ashyo exported; see [How Ashyo recognizes a file](@/import-export.md#how-files-are-recognized). |
+| "Not a valid item file." | The file is not an Ashyo item file, the only kind the Library imports. | Import a file Ashyo exported; see [How Ashyo recognizes a file](@/import-export.md#how-files-are-recognized). |
 | "Cannot write &lt;path>: …" or "Cannot open &lt;dir>: …" in red in the file dialog | An export could not be written, or a folder could not be listed. | Pick a folder you can write to; the dialog remembers the folder you were in for next time. |
 | "Name is required.", "Name already exists.", "Cannot delete the default …", "Cannot rename the built-in …" | Library names must be unique and non-blank, and the five built-in defaults and templates stay. | Choose another name, or **Save as** a copy of a built-in to change it freely. |
 
@@ -92,7 +92,7 @@ Copying never needs a helper program: Ashyo hands the text to your terminal, whi
 
 Pasting is the other way around. <kbd>Ctrl+V</kbd> asks the system for the clipboard through `pbpaste`, `wl-paste`, `xclip`, `xsel` or `termux-clipboard-get`, whichever is installed, and finally asks the terminal itself. If <kbd>Ctrl+V</kbd> pastes nothing where it should, look in the [log viewer](@/files.md#log-viewer) for a warning: "No clipboard tool is installed." means none of those programs was found, and any other text is the program's own error.
 
-Install your desktop's clipboard tool (wl-clipboard on Wayland, xclip or xsel on X11), or simply use your terminal's own paste shortcut, which Ashyo accepts wherever text can be typed. <kbd>Ctrl+V</kbd> pastes only into the composer, the full-screen text editor and a value edited in place in Settings or the Library; in a search, a filter or a one-line popup such as **Rename** it does nothing by design.
+Install your desktop's clipboard tool (wl-clipboard on Wayland, xclip or xsel on X11), or simply use your terminal's own paste shortcut, which Ashyo accepts wherever text can be typed. <kbd>Ctrl+V</kbd> pastes only into the composer, the full-screen text editor and a value edited in place in Settings or the Library.
 
 ## Known limitations {#limitations}
 

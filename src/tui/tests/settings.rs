@@ -273,7 +273,7 @@ fn a_wheel_turn_back_up_in_the_frame_of_turns_past_the_end_starts_from_the_end()
 }
 
 #[test]
-fn the_highlight_leaves_a_category_no_longer_offered() {
+fn the_highlight_leaves_a_category_that_becomes_unavailable() {
     let (mut app, id) = settings_box();
     pick_preset(&mut app);
     open_category(&mut app, Category::Samplers);
@@ -463,7 +463,7 @@ fn saving_as() -> App {
 }
 
 #[test]
-fn save_as_opens_a_name_field_that_tab_types_nothing_into() {
+fn save_as_opens_a_name_field_holding_untitled() {
     let mut app = saving_as();
     let field = (asked(&app), field_text(&app), box_title(&mut app));
     assert_eq!(
@@ -471,8 +471,6 @@ fn save_as_opens_a_name_field_that_tab_types_nothing_into() {
         ((Some("Save as".to_owned()), None, Vec::new()), Some("Untitled".to_owned()), SETTINGS.to_owned())
     );
     backs_to_menu(&mut app, "Save as");
-    chord(&mut app, KeyCode::Tab, KeyModifiers::NONE);
-    assert_eq!(field_text(&app).as_deref(), Some("Untitled"));
 }
 
 #[test]
