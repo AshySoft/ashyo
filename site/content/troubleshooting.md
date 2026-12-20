@@ -80,7 +80,7 @@ If replies seem to forget early events, the chat has simply grown past the windo
 | "Not a transcript Ashyo can read." or "No file at …" | The file you tried to import is not a ShareGPT transcript, or is gone. | See [Importing transcripts](@/import-export.md#import-transcripts) for the formats that work. |
 | "Not a valid item file." | The file is not an Ashyo item file, the only kind the Library imports. | Import a file Ashyo exported; see [How Ashyo recognizes a file](@/import-export.md#how-files-are-recognized). |
 | "Cannot write &lt;path>: …" or "Cannot open &lt;dir>: …" in red in the file dialog | An export could not be written, or a folder could not be listed. | Pick a folder you can write to; the dialog remembers the folder you were in for next time. |
-| "Name is required.", "Name already exists.", "Cannot delete the default …", "Cannot rename the built-in …" | Library names must be unique and non-blank, and the five built-in defaults and templates stay. | Choose another name, or **Save as** a copy of a built-in to change it freely. |
+| "Name is required.", "Name already exists.", "Cannot delete the default …", "Cannot rename the built-in …" | Library names must be unique and non-blank, the three default items cannot be deleted, and built-in items cannot be renamed. | Choose another name, or **Save as** a copy of a built-in to change it freely. |
 
 ### A field refuses a value {#validation}
 
@@ -92,7 +92,7 @@ Copying never needs a helper program: Ashyo hands the text to your terminal, whi
 
 Pasting is the other way around. <kbd>Ctrl+V</kbd> asks the system for the clipboard through `pbpaste`, `wl-paste`, `xclip`, `xsel` or `termux-clipboard-get`, whichever is installed, and finally asks the terminal itself. If <kbd>Ctrl+V</kbd> pastes nothing where it should, look in the [log viewer](@/files.md#log-viewer) for a warning: "No clipboard tool is installed." means none of those programs was found, and any other text is the program's own error.
 
-Install your desktop's clipboard tool (wl-clipboard on Wayland, xclip or xsel on X11), or simply use your terminal's own paste shortcut, which Ashyo accepts wherever text can be typed. <kbd>Ctrl+V</kbd> pastes only into the composer, the full-screen text editor and a value edited in place in Settings or the Library.
+Install your desktop's clipboard tool (wl-clipboard on Wayland, xclip or xsel on X11), or simply use your terminal's own paste shortcut, which Ashyo accepts wherever text can be typed. <kbd>Ctrl+V</kbd> pastes only into the composer, a message you are editing in place, the full-screen text editor and a value edited in place in Settings or the Library.
 
 ## Known limitations {#limitations}
 

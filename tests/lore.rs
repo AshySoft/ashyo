@@ -161,17 +161,17 @@ fn chat_completions_sends_each_entry_as_a_system_message_squashed_into_the_syste
 }
 
 #[test]
-fn the_chat_s_books_merge_with_each_book_once() {
+fn a_chats_books_merge_with_each_book_once() {
     let mut config = chats::config();
     let constant = |order: i64, content: &str| json!({"constant": true, "insertion_order": order, "content": content});
     for (book, entries) in [
         ("World", json!([constant(50, "Earliest."), constant(100, "World.")])),
-        ("Chat's", json!([constant(100, "Chat.")])),
+        ("Coast", json!([constant(100, "Coast.")])),
     ] {
         config.create_item(Kind::LoreBook, None, book, &map(json!({"entries": entries}))).unwrap();
     }
     let mut chat = chat(&mut config, koboldcpp::KEY, None);
-    let books = Some(["Chat's", "World", "Chat's"].map(str::to_owned).to_vec());
+    let books = Some(["Coast", "World", "Coast"].map(str::to_owned).to_vec());
     chat.update_settings(&mut config, &settings_patch!(lore_books: books)).unwrap();
     add_player_turn(&mut chat, "Hello.");
     let snapshot = full_snapshot(&chat, &config, GenerationType::Send, None);
@@ -180,7 +180,7 @@ fn the_chat_s_books_merge_with_each_book_once() {
         items.map(|item| (item.content.as_str(), item.source_id.as_deref().unwrap_or_default())).collect();
     assert_eq!(
         placed,
-        [("Earliest.", "World"), ("Chat.", "Chat's"), ("World.", "World")],
+        [("Earliest.", "World"), ("Coast.", "Coast"), ("World.", "World")],
         "lowest insertion order first, ties in list order, each book once"
     );
 }

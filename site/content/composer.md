@@ -170,4 +170,4 @@ Keys always go to the part of the screen that has focus: the composer or the tra
 <kbd>Ctrl+Home</kbd> / <kbd>Ctrl+End</kbd>
 : From the composer, jump the transcript to its top or bottom.
 
-While any chat is being saved, or the window is too small, every key is ignored. Keybindings cannot be changed, and the [Keyboard reference](@/keys.md) lists them all.
+While Ashyo saves chats on the way out, or the window is too small, every key is ignored. Keybindings cannot be changed, and the [Keyboard reference](@/keys.md) lists them all.

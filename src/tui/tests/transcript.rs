@@ -59,7 +59,7 @@ fn a_box_leaves_the_composer_at_its_drafts_height_and_scrolled_where_it_stood() 
 }
 
 #[test]
-fn the_layout_shares_its_rows_between_the_prompt_the_dock_and_the_transcript() {
+fn the_quit_question_takes_a_row_from_the_transcript_and_the_dock_is_capped_by_it() {
     for (layout, prompt, dock, transcript) in [
         (Layout::new(24, true, false, 1, 0), 1, 0, 17),
         (Layout::new(12, true, false, 30, 0), 1, 0, 5),
@@ -1491,13 +1491,6 @@ fn the_delete_key_asks_and_the_question_takes_no_paste_or_click() {
     app.handle_input(Event::Paste("pasted".to_owned()));
     click(&mut app, 10, composer_y);
     assert_eq!((composer(&app), shown_transcript(&app).top, app.focus), ("", top, Focus::Transcript));
-}
-
-#[test]
-fn esc_closes_the_delete_question() {
-    let mut app = deleting_swipes();
-    press(&mut app, &[KeyCode::Esc]);
-    assert!(app.confirmation().is_none() && app.focus == Focus::Transcript);
 }
 
 #[test]

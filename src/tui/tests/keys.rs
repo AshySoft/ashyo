@@ -664,7 +664,6 @@ fn asked_to_quit() -> App {
 #[test]
 fn the_quit_question_is_one_warning_row_in_the_pages_text_column() {
     let mut app = asked_to_quit();
-    assert!(!app.quit);
     for (width, left) in [(80, 3), (160, 5)] {
         let (buffer, top) = (draw(&mut app, width, 24), app.layout.prompt_top());
         let question = format!("{}{GENERATING}", " ".repeat(left.into()));

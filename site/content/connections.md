@@ -90,7 +90,7 @@ The **Account** row opens a list of the provider's accounts plus **None** and **
 
 ### API keys {#api-keys}
 
-Whatever the provider, the credential row is **API key**, reading "Saved key" or "No key". Press <kbd>Enter</kbd> and paste the key; it is typed hidden and saved straight to the account. A blank key removes it, as the row's note says. Removing the last account of a provider removes that provider's section from the file. The file holding your keys must be readable by you alone; Ashyo refuses to read it otherwise, and says so when it needs the keys, see [auth.json](@/files.md#auth).
+The credential row is **API key**, reading "Saved key" or "No key". Press <kbd>Enter</kbd> and paste the key; it is typed hidden and saved straight to the account. A blank key removes it, as the row's note says. Removing the last account of a provider removes that provider's section from the file. The file holding your keys must be readable by you alone; Ashyo refuses to read it otherwise, and says so when it needs the keys, see [auth.json](@/files.md#auth).
 
 ## Choosing a model {#model}
 

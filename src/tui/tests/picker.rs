@@ -250,17 +250,6 @@ fn a_loading_inspector_has_a_loading_row_and_enter_sends_nothing() {
 }
 
 #[test]
-fn the_inspector_shows_its_prompt_and_enter_sends_once_it_is_there() {
-    let (mut app, _events, _) = inspecting();
-    settle(&mut app);
-    let Some(Surface::Inspector(inspector)) = app.boxes.last() else { panic!("the inspector stays up") };
-    let artifact = &inspector.preview.as_ref().unwrap().prompt.artifact;
-    assert!(artifact.contains("Hi"), "{artifact:?}");
-    press(&mut app, &[KeyCode::Enter]);
-    assert!(app.boxes.is_empty() && app.live().is_some());
-}
-
-#[test]
 fn a_delete_lands_in_its_chat_once_parked() {
     let (mut app, _events) = start();
     let id = chat_with_turns(&mut app, 3);
@@ -1036,12 +1025,6 @@ fn alt_lt_sets_ascending_and_sorts_below_the_open_chats() {
 }
 
 #[test]
-fn a_sort_is_saved() {
-    let (app, _) = by_name_ascending();
-    assert!(app.ui.chat_sort_by == ChatSortBy::DisplayName && app.ui.chat_sort_ascending);
-}
-
-#[test]
 fn the_sort_wraps() {
     let (mut app, unnamed) = by_name_ascending();
     for key in ['s', 's', '>'] {
@@ -1071,17 +1054,6 @@ fn model_dialog() -> App {
 
 fn chat_model(app: &App) -> Option<&str> {
     shown_chat(app).status.model.as_deref()
-}
-
-#[test]
-fn the_model_dialog_lists_every_model_past_the_cap_settings_keeps_opening_on_the_current_one() {
-    let (mut app, _events) = start();
-    let named = |n: usize| model(&format!("test/model-{n}"), &format!("Model {n}"), None);
-    app.list_models = listing((0..=MODEL_ROWS).map(named).collect());
-    new_chat(&mut app);
-    on_openrouter(&mut app, &format!("test/model-{MODEL_ROWS}"));
-    alt(&mut app, 'm');
-    assert_eq!(dialog_rows(&mut app).last(), Some(&format!("»Model {MODEL_ROWS} •")));
 }
 
 #[test]

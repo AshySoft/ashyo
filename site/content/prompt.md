@@ -31,7 +31,7 @@ There are two kinds of generation. **Send** is what <kbd>Enter</kbd> does with t
 
 1. [Macros](@/macros.md) in your text expand, then the [context formatting](#formatting) switches apply. What you see in the transcript is this finished text.
 2. It is added to the chat as a new turn of yours, spoken by the Player. An empty send skips this step and just asks for a reply.
-3. Ashyo checks the connection has what it needs: credentials and a reachable address. If the context size is not known yet it is fetched now, and a send fails with "unknown context size" if the server cannot say.
+3. Ashyo checks the connection has what it needs: credentials and a reachable address. If the context size is not known yet it is fetched now, and a send fails with "The provider's context window is unknown and could not be retrieved. Test the connection or set a context size." if the server cannot say.
 4. The prompt is planned against the [budget](@/context.md#budget): lore is activated, items are gathered, and older history is evicted until it fits. If the inspector is on, this is where you see the prompt and press <kbd>Enter</kbd> to approve it; what you approved is sent unchanged.
 5. The reply streams into the transcript. When it is done the chat's context usage on the status bar updates, and the reply remembers which provider and model answered.
 

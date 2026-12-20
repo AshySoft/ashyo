@@ -92,7 +92,7 @@
 <ol>
 <li><a href="https://ashysoft.github.io/ashyo/macros/">Macros</a> in your text expand, then the <a href="https://ashysoft.github.io/ashyo/prompt/#formatting">context formatting</a> switches apply. What you see in the transcript is this finished text.</li>
 <li>It is added to the chat as a new turn of yours, spoken by the Player. An empty send skips this step and just asks for a reply.</li>
-<li>Ashyo checks the connection has what it needs: credentials and a reachable address. If the context size is not known yet it is fetched now, and a send fails with "unknown context size" if the server cannot say.</li>
+<li>Ashyo checks the connection has what it needs: credentials and a reachable address. If the context size is not known yet it is fetched now, and a send fails with "The provider's context window is unknown and could not be retrieved. Test the connection or set a context size." if the server cannot say.</li>
 <li>The prompt is planned against the <a href="https://ashysoft.github.io/ashyo/context/#budget">budget</a>: lore is activated, items are gathered, and older history is evicted until it fits. If the inspector is on, this is where you see the prompt and press <kbd>Enter</kbd> to approve it; what you approved is sent unchanged.</li>
 <li>The reply streams into the transcript. When it is done the chat's context usage on the status bar updates, and the reply remembers which provider and model answered.</li>
 </ol>

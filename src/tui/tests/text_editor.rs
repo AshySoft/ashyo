@@ -244,12 +244,11 @@ fn ctrl_x_with_nothing_selected_cuts_nothing() {
 }
 
 #[test]
-fn an_overflowing_text_areas_rows_reach_the_boxs_width() {
+fn a_text_areas_rows_reach_the_boxs_width() {
     let (mut app, _events) = start();
     draw(&mut app, 80, 24);
     let columns = usize::from(app.box_areas().2.width);
-    open_filler(&mut app, &format!("{}\n{}", "x".repeat(columns), "line\n".repeat(40)));
-    press(&mut app, &[KeyCode::Up; 42]);
+    open_filler(&mut app, &format!("{}\nline", "x".repeat(columns)));
     assert_eq!(box_at(&mut app, 80, 24).1.swap_remove(0), "x".repeat(columns));
 }
 

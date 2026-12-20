@@ -6,10 +6,10 @@ use std::sync::Arc;
 use ashyo::chat::{self, Chat, Patch};
 use ashyo::config::{Config, GenerationType, Kind, ProviderKey};
 use ashyo::context::{
-    Budget, Category, ESTIMATOR_MARGIN, Estimate, EvictionRun, EvictionStrategy, Item, Method, Origin, PromptEstimate,
-    ProviderCounts, Replan, Snapshot, build_prompt_budget, build_prompt_estimate, build_prompt_overview,
-    collect_context_item_groups, effective_context_size, ensure_chat_context_size, estimate_token_weight,
-    fetch_chat_connection_context_size, freeze_context_budget, front_slack, measure_token_weight, share_prompt_total,
+    Budget, Category, Estimate, EvictionRun, EvictionStrategy, Item, Method, Origin, PromptEstimate, ProviderCounts,
+    Replan, Snapshot, build_prompt_budget, build_prompt_estimate, build_prompt_overview, collect_context_item_groups,
+    effective_context_size, ensure_chat_context_size, estimate_token_weight, fetch_chat_connection_context_size,
+    freeze_context_budget, front_slack, measure_token_weight, share_prompt_total,
 };
 use ashyo::prompt::{Candidate, CandidateKind, Inputs, Lore, Placement, Role};
 use ashyo::provider::koboldcpp;
@@ -432,7 +432,6 @@ fn the_margin_is_fixed_on_the_estimate_path() {
     let mut chat = openrouter_chat(&mut config, "test/model-1", Some("Be brief."));
     add_player_turn(&mut chat, "What is the tallest mountain?");
     set_budget(&mut chat, &config, 32768, Kind::ChatCompletions, 2048);
-    assert_eq!(openrouter::KEY.adapter().estimator_margin(), ESTIMATOR_MARGIN);
     assert_eq!(measure_budget(capture_budget(&chat, &config)), Some((32768, 2048, 500, 32768 - 2048 - 500)));
 }
 

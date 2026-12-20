@@ -693,7 +693,6 @@ fn an_integer_sampler_field_keeps_only_its_digits() {
     let mut app = local_samplers();
     open_row(&mut app, "Max length");
     replace(&mut app, "300.5-");
-    paste_seven(&mut app);
     assert_eq!(edited(&mut app), "3005");
 }
 
@@ -711,11 +710,10 @@ fn a_signed_field_takes_one_leading_sign_and_no_digit_before_it() {
 }
 
 #[test]
-fn a_float_field_takes_an_integer_and_no_paste() {
+fn a_float_field_takes_an_integer() {
     let mut app = local_samplers();
     open_row(&mut app, "Temperature");
     clear(&mut app);
-    paste_seven(&mut app);
     submit(&mut app, "2");
     assert_eq!(value_of(&mut app, "Temperature", 0).0, "2.0");
 }
@@ -1040,7 +1038,7 @@ fn typing_narrows_the_model_list_under_a_search_atop_the_rows_pane() {
 }
 
 #[test]
-fn a_model_search_matching_nothing_says_so_and_enter_sets_nothing() {
+fn a_model_search_matching_nothing_says_so() {
     let mut app = model_list();
     type_text(&mut app, "AUTOx");
     assert!(list_labels(&mut app).is_empty());

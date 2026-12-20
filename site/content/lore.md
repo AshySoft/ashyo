@@ -144,7 +144,7 @@ Lore that has to be evicted to fit an over-budget prompt leaves in the reverse o
 
 ## Lore settings for the chat {#settings}
 
-The **Lore** tab of [Settings](@/settings.md#lore) holds the chat's books and these activation settings. Like every per-chat setting they can be saved into the defaults new chats start from.
+The **Lore** tab of [Settings](@/settings.md#lore) holds the chat's books and these activation settings. With no chat open, the tab edits the defaults new chats start from.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -226,6 +226,6 @@ Every field of a lore entry, in the groups the editor shows them.
 
 Lore is the part of a prompt most likely to surprise you, so every reply keeps a record of what its lore did. Mark the reply in the transcript and press <kbd>i</kbd>. The [itemization](@/context.md#itemization) shows each lore entry that made it into the prompt with the reason it fired, and lists the entries that were skipped with the reason they were not.
 
-A fired entry is labeled with its trigger: **Always included**, **Constant**, **Decorator @@activate**, or **Matched "key"** followed by where the match was found when that was another entry's content during recursion or a message reached by a widened scan, and by the secondary clause that applied. A sticky entry reads **Sticky, N more messages**. An entry that won its group says how: most keys, prioritized, weighted pick, kept by group, or sticky. One that passed its roll shows "rolled X of Y%".
+A fired entry is labeled with its trigger: **Constant**, **Decorator @@activate**, or **Matched "key"** followed by where the match was found when that was another entry's content during recursion or a message reached by a widened scan, and by the secondary clause that applied. A sticky entry reads **Sticky, N more messages**. An entry that won its group says how: most keys, prioritized, weighted pick, kept by group, or sticky. One that passed its roll shows "rolled X of Y%".
 
 A skipped entry gives one of these reasons: over budget, delayed until recursion, failed roll, lost group (naming the winner), on cooldown, or delayed. If you are debugging a book, the [prompt inspector](@/context.md#inspector) is the other tool worth knowing: turn it on with `/inspect` and every send shows you the finished prompt before it leaves.

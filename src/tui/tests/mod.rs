@@ -32,8 +32,8 @@ use uuid::Uuid;
 
 use super::app::{Action, App, Command, Failure, Focus, Generate, ListModels, Live, Report, Transcript, Until};
 use super::board::{
-    ACCOUNT_DELETION, ADD_ACCOUNT, Act, Board, Content, DELETE_ENTRY, List, MODEL_ROWS, Mode as BoardMode,
-    NAME_REQUIRED, NOTHING_TO_ADD,
+    ACCOUNT_DELETION, ADD_ACCOUNT, Act, Board, Content, DELETE_ENTRY, List, Mode as BoardMode, NAME_REQUIRED,
+    NOTHING_TO_ADD,
 };
 use super::chat;
 use super::clipboard;

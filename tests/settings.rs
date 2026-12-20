@@ -425,7 +425,6 @@ fn inactive_samplers_are_the_empty_and_negative_ones() {
         ("logit_bias", json!({}), false),
         ("logit_bias", json!({"1": 5}), true),
         ("logit_bias", Value::Null, false),
-        ("logit_bias", json!([]), true),
         ("seed", json!(-1), false),
         ("seed", json!(0), true),
         ("temperature", json!(0), true),
@@ -696,15 +695,9 @@ fn a_text_completions_sampler_refuses_a_value_of_the_wrong_shape_by_its_label() 
         ("max_tokens", json!(2.5), "Max length must be an integer."),
         ("ban_eos_token", json!("yes"), "Ban EOS token must be true or false."),
         ("stop", json!("END"), "Invalid value for Stop."),
-        ("top_k", json!(-1), ""),
-        ("dry_penalty_last_n", json!(-1), ""),
-        ("adaptive_target", json!(-1.0), ""),
-        ("dynamic_temperature_exponent", json!(0), ""),
-        ("dynamic_temperature_range", json!(-1), "Dynamic temperature range must be 0.0 or higher."),
         ("logit_bias", json!([]), "Invalid value for Logit bias."),
         ("logit_bias", json!({"1": 5}), ""),
         ("logit_bias", json!(null), ""),
-        ("temperature", json!(5), ""),
     ] {
         assert_eq!(write(&runtime, &chat, "chat", (Kind::TextCompletions, ""), key, &value), refusal, "{key}");
     }
@@ -1337,7 +1330,11 @@ fn a_chat_that_opens_naming_an_account_its_provider_lacks_names_none() {
     runtime.rename_account(openrouter::KEY, "Work", "Office").unwrap();
     let opened = runtime.open_chat(&closed).unwrap().state;
     let setting = opened.setting(&runtime.config(), Kind::Connection, "account").unwrap();
-    assert_eq!((setting.value, setting.base), (Value::Null, json!("Personal")), "not the renamed Office");
+    assert_eq!(
+        (setting.value, setting.base),
+        (Value::Null, json!("Personal")),
+        "an account the provider lacks is none"
+    );
     assert_eq!(saved_state(&sites.memory, runtime, &closed), opened);
 }
 

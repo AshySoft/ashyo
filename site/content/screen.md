@@ -127,7 +127,7 @@ The **Theme colors** row on the **Appearance** tab of Settings offers ten color 
 | Blue Graphite, Rose Graphite, Violet Graphite, Graphite | Dark. The Graphite schemes have no syntax colors, so code blocks show in plain text. |
 | Blue Mist, Rose Mist, Violet Mist, Mist | Light. The Mist schemes use the light syntax colors. |
 
-Each scheme has a Player color, a Narrator color and a system color (its accent, success and text colors). These color only the message headers in the transcript and the header of a reply as it streams; message text is always the scheme's plain text color, so your chat never turns into a rainbow.
+Each scheme has a Player color, a Narrator color and a system color (its accent, success and text colors). These color only the message headers in the transcript and the header of a reply as it streams.
 
 Each scheme also has a shadow color, one step lighter than a dark scheme's background or one step darker than a light scheme's. The composer, boxes, popups over the transcript and the side panels of a wide window all sit on it. A popup inside a box sits on a raised color, one more step away from the background.
 
