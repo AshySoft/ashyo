@@ -369,6 +369,20 @@ fn a_measured_count_keeps_the_estimated_envelope_and_shares_the_rest_among_the_b
 }
 
 #[test]
+fn backend_counts_above_a_measured_count_shrink_to_fit_it_and_the_envelope_keeps_its_estimate() {
+    let (config, chat) = standard_chat();
+    let mut counted = estimated(&chat, &config, &StubCounts { item: Some(7), ..StubCounts::default() });
+    let estimate = build_prompt_estimate(&counted);
+    let (scaffolding, sent) = (estimate.overhead.iter().sum::<i64>(), 7 * counted.plan.candidates.len() as i64);
+    counted.measured_count = Some(Estimate::measured(sent - 3, Method::TokenCount));
+    let (items, total) = share_prompt_total(&counted, &estimate);
+    let totals: Vec<i64> =
+        build_prompt_overview(&items, total).categories.iter().map(|category| category.total).collect();
+    assert_eq!((totals[0], totals.iter().sum::<i64>()), (scaffolding, sent - 3));
+    assert!(totals.iter().all(|&total| total >= 0), "{totals:?}");
+}
+
+#[test]
 fn the_overview_s_categories_sum_to_the_estimate_and_the_injections_to_their_kinds() {
     let mut config = lore_config(&json!([{"constant": true, "content": "Rain falls."}]));
     let mut chat = chat(&mut config, koboldcpp::KEY, Some(SYSTEM_PROMPT));

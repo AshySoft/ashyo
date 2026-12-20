@@ -137,11 +137,16 @@ pub fn build_prompt_estimate(snapshot: &Snapshot) -> PromptEstimate {
     PromptEstimate { total: items + overhead.iter().sum::<i64>(), overhead }
 }
 
-fn share_out(items: &mut [Candidate], rest: i64, whole: i64) {
+fn share_out(items: &mut [Candidate], rest: i64, shared: impl Fn(&Candidate) -> bool) {
+    let value = |item: &Candidate| i128::from(item.estimate.value.unwrap_or(0));
+    let whole: i128 = items.iter().filter(|item| shared(item)).map(value).sum();
+    if whole <= 0 {
+        return;
+    }
     let (mut seen, mut given) = (0_i128, 0_i64);
-    for item in items.iter_mut().filter(|item| item.estimate.method == Method::ByteClasses) {
-        seen += i128::from(item.estimate.value.unwrap_or(0));
-        let due = i64::try_from((2 * seen * i128::from(rest) + i128::from(whole)) / (2 * i128::from(whole)))
+    for item in items.iter_mut().filter(|item| shared(item)) {
+        seen += value(item);
+        let due = i64::try_from((2 * seen * i128::from(rest) + whole) / (2 * whole))
             .expect("a share lies between zero and the rest");
         item.estimate.value = Some(due - given);
         given = due;
@@ -154,15 +159,13 @@ pub fn share_prompt_total(snapshot: &Snapshot, estimate: &PromptEstimate) -> (Ve
         return (items, estimate.total);
     };
     let count = measured.value.unwrap_or(0);
-    let sum = |byte_classes: bool| -> i64 {
-        (items.iter().filter(|item| (item.estimate.method == Method::ByteClasses) == byte_classes))
-            .map(|item| item.estimate.value.unwrap_or(0))
-            .sum()
-    };
-    let (whole, exact) = (sum(true), sum(false));
-    if whole > 0 {
-        let envelope: i64 = estimate.overhead.iter().sum();
-        share_out(&mut items, (count - envelope - exact).max(0), whole);
+    let rest = (count - estimate.overhead.iter().sum::<i64>()).max(0);
+    let estimated = |item: &Candidate| item.estimate.method == Method::ByteClasses;
+    let exact: i64 = (items.iter().filter(|item| !estimated(item))).map(|item| item.estimate.value.unwrap_or(0)).sum();
+    if exact > rest {
+        share_out(&mut items, rest, |_| true);
+    } else {
+        share_out(&mut items, rest - exact, estimated);
     }
     (items, count)
 }
