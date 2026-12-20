@@ -205,7 +205,7 @@ fields! {
             show_context_marker: bool = true => Boolean "Show context marker"
                 "Mark where the last prompt's chat history began.",
             verbose: bool => Boolean "Verbose mode"
-                "Show each reply's reasoning in full. ctrl+o flips it from the chat screen.",
+                "Show each reply's reasoning in full. alt+v flips it from the chat screen.",
             reply_alert: ReplyAlert = ReplyAlert::WhenUnfocused => Enum
                 "Reply alert" "Notify the desktop when a reply finishes or fails.",
         }

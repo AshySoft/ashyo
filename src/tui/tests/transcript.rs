@@ -2706,7 +2706,7 @@ fn thought_chat(app: &mut App) -> String {
 }
 
 #[test]
-fn ctrl_o_flips_verbose_mode_from_either_pane_and_saves_it() {
+fn alt_v_flips_verbose_mode_from_either_pane_and_saves_it_and_ctrl_o_does_nothing() {
     let (mut app, _events) = start();
     thought_chat(&mut app);
     let flipped = |app: &App| {
@@ -2714,9 +2714,11 @@ fn ctrl_o_flips_verbose_mode_from_either_pane_and_saves_it() {
         (open, app.flashed().map(str::to_owned), app.runtime.config().ui.verbose)
     };
     ctrl(&mut app, 'o');
+    assert_eq!(flipped(&app), (0, None, false), "ctrl+o does nothing");
+    alt(&mut app, 'v');
     assert_eq!(flipped(&app), (3, Some("verbose on".to_owned()), true), "from the composer");
     to_transcript(&mut app);
-    ctrl(&mut app, 'o');
+    alt(&mut app, 'v');
     assert_eq!(flipped(&app), (0, Some("verbose off".to_owned()), false), "and from the transcript");
 }
 
@@ -2917,13 +2919,13 @@ fn first_match_on_top(app: &mut App) {
 }
 
 #[test]
-fn ctrl_o_searches_again_at_once_and_jumps_to_the_first_match_under_the_composer_as_it_stands() {
+fn alt_v_searches_again_at_once_and_jumps_to_the_first_match_under_the_composer_as_it_stands() {
     let (mut app, _events) = start();
     needle_near_the_end(&mut app);
     press(&mut app, &[KeyCode::Char('n')]);
     app.focus = Focus::Composer;
     app.handle_input(Event::Paste("1\n2\n3\n4\n5".to_owned()));
-    ctrl(&mut app, 'o');
+    alt(&mut app, 'v');
     first_match_on_top(&mut app);
 }
 

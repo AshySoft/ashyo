@@ -127,7 +127,7 @@ impl App {
         if control(&key, 'q') {
             return if self.live().is_some() { self.perform(Action::Stop) } else { self.quit() };
         }
-        if control(&key, 'o') && self.boxes.is_empty() {
+        if key.code == KeyCode::Char('v') && key.modifiers == KeyModifiers::ALT && self.boxes.is_empty() {
             return self.flip_verbose();
         }
         if self.selection_key(&key) {

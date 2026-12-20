@@ -81,7 +81,7 @@ Models that think before they answer send that thinking separately, and Ashyo ke
 
 **Verbose mode** folds or shows the reasoning of every reply at once, and no single reply can be folded apart from the rest. With it off, which is how Ashyo starts out, each reply shows only its line. With it on, each reply shows its reasoning in full under the line.
 
-Press <kbd>Ctrl+O</kbd> from the composer or the transcript to flip Verbose mode, and the status bar says "verbose on" or "verbose off" for three seconds. The flip is saved as the **Verbose mode** row on the Appearance tab, so the next start keeps it.
+Press <kbd>Alt+V</kbd> from the composer or the transcript to flip Verbose mode, and the status bar says "verbose on" or "verbose off" for three seconds. The flip is saved as the **Verbose mode** row on the Appearance tab, so the next start keeps it.
 
 ## Streaming {#streaming}
 
@@ -123,7 +123,7 @@ With the transcript focused, press <kbd>/</kbd>. A "🔍 query" line appears ove
 
 The search ignores case, including accented and non-Latin letters, and looks at the text as it is shown rather than the raw markdown. The current match is bold in the accent color and the others are drawn in the search colors; the status bar reads "3/17", or "no matches". <kbd>n</kbd> and <kbd>N</kbd> step to the next and previous match, one at a time even when a line holds several, wrapping around and scrolling the match into view; if the chat has changed since you searched, they search again first. A reply being swiped is skipped, as are blank text and the text of a message you are editing, and highlights stop at the "…" of a cut line.
 
-While [Verbose mode](#reasoning) is on, the search also covers the reasoning shown above each reply, and the matches in a reply's reasoning come before the matches in its text. While it is off, reasoning is never searched, and the "Thought" line never matches in either mode. If you flip Verbose mode while a search stands, with <kbd>Ctrl+O</kbd> or the **Verbose mode** row on the Appearance tab, the search runs again at once and jumps to the first match in the transcript. A chat you had switched away from runs its search again the next time you show it, opening on its first match.
+While [Verbose mode](#reasoning) is on, the search also covers the reasoning shown above each reply, and the matches in a reply's reasoning come before the matches in its text. While it is off, reasoning is never searched, and the "Thought" line never matches in either mode. If you flip Verbose mode while a search stands, with <kbd>Alt+V</kbd> or the **Verbose mode** row on the Appearance tab, the search runs again at once and jumps to the first match in the transcript. A chat you had switched away from runs its search again the next time you show it, opening on its first match.
 
 ## Copying from the transcript {#copying}
 

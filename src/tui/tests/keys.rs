@@ -897,29 +897,29 @@ fn ctrl_q_asks_first_while_a_chat_behind_the_shown_one_generates() {
 }
 
 #[test]
-fn ctrl_o_flips_verbose_mode_over_the_search_line_and_a_delete_question() {
+fn alt_v_flips_verbose_mode_over_the_search_line_and_a_delete_question() {
     let (mut app, _events) = start();
     chat_with_turns(&mut app, 1);
     to_transcript(&mut app);
     press(&mut app, &[KeyCode::Char('/')]);
-    ctrl(&mut app, 'o');
+    alt(&mut app, 'v');
     assert!(app.ui.verbose && app.search.as_ref().is_some_and(|search| search.text().is_empty()), "the search line");
     press(&mut app, &[KeyCode::Esc, KeyCode::Delete]);
-    ctrl(&mut app, 'o');
+    alt(&mut app, 'v');
     assert!(!app.ui.verbose && app.confirmation().is_some(), "and the question stay open");
 }
 
 #[test]
-fn ctrl_o_does_nothing_under_a_box_or_the_quit_question() {
+fn alt_v_does_nothing_under_a_box_or_the_quit_question() {
     let (mut app, _events) = start();
     chat_with_turns(&mut app, 1);
     set_live(&mut app, Generate::Send(String::new()));
     alt(&mut app, 'c');
-    ctrl(&mut app, 'o');
+    alt(&mut app, 'v');
     assert!(!app.ui.verbose, "a box keeps it");
     press(&mut app, &[KeyCode::Esc]);
     command(&mut app, "/quit");
-    ctrl(&mut app, 'o');
+    alt(&mut app, 'v');
     assert!(!app.ui.verbose && app.quit_prompt, "so does the quit question");
 }
 

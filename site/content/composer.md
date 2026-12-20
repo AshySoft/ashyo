@@ -143,7 +143,7 @@ Keys always go to the part of the screen that has focus: the composer or the tra
 <kbd>Ctrl+Q</kbd>
 : Stops the shown chat's reply while one is generating. When the shown chat has no reply generating, it quits as `/quit` does, so pressing it twice during a reply stops the reply and then asks whether to quit. It works anywhere in Ashyo: the composer, the transcript, its search and every box and popup. Only the quit question itself ignores it. With a box open, the question shows in the box's footer in place of its keys.
 
-<kbd>Ctrl+O</kbd>
+<kbd>Alt+V</kbd>
 : Flips **Verbose mode**, which unfolds or folds every reply's [reasoning](@/transcript.md#reasoning), and saves it. It works from the composer, the transcript, its search and a delete question, and does nothing while a box or the quit question is open.
 
 <kbd>Esc</kbd>

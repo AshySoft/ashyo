@@ -15,7 +15,7 @@ These work whether the composer or the transcript has focus, as long as no box i
 |---|---|
 | <kbd>Ctrl+↑</kbd> / <kbd>Ctrl+↓</kbd> | Move focus to the transcript or the composer. |
 | <kbd>Ctrl+Q</kbd> | Stop the shown chat's reply, or quit as `/quit` does when it has none generating. Unlike the other keys here, it also works from the transcript search and inside any box or popup. |
-| <kbd>Ctrl+O</kbd> | Flip [Verbose mode](@/transcript.md#reasoning) and save it, also from the transcript search or a delete question. |
+| <kbd>Alt+V</kbd> | Flip [Verbose mode](@/transcript.md#reasoning) and save it, also from the transcript search or a delete question. |
 | <kbd>Alt+C</kbd> | Open the chat picker. |
 | <kbd>Alt+M</kbd> | Open the model dialog, from the composer only. |
 | <kbd>Alt+N</kbd> | Start a new chat, from the composer only. |
