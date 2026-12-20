@@ -49,7 +49,7 @@ fn a_boxs_footer_is_a_blank_shadow_row_over_its_keys_under_the_content() {
     assert_eq!(below, window.bottom() - 2, "the footer's two rows end the window");
     assert_eq!(
         [cells(&buffer, below, window.x, window.right()), cells(&buffer, below + 1, window.x, window.right())],
-        [" ".repeat(56), "enter: open, alt+n: new, alt+i: import, tab: actions, e…".to_owned()]
+        [" ".repeat(56), "enter: open, alt+n: new, alt+i: import, ctrl+s: setting…".to_owned()]
     );
     assert_eq!((buffer[(window.x, below)].bg, fg_at(&buffer, window.x, below + 1)), (P.shadow, P.muted));
 }
@@ -624,7 +624,7 @@ fn the_picker_is_up_at_start_over_a_screen_of_only_messages() {
 fn an_empty_picker_has_no_actions_and_enter_creates_nothing() {
     let (mut app, _events) = launch();
     press(&mut app, &[KeyCode::Tab]);
-    assert!(popup(&app).is_none() && footer(&mut app) == "alt+n: new, alt+i: import, esc: close");
+    assert!(popup(&app).is_none() && footer(&mut app) == "alt+n: new, alt+i: import, ctrl+s: settings, esc: close");
     type_text(&mut app, "q");
     assert!(!app.quit, "the box owns the keys");
     press(&mut app, &[KeyCode::Enter]);
@@ -660,7 +660,7 @@ fn the_picker_lists_the_chats_newest_modified_first() {
     let footer = footer(&mut app);
     assert_eq!(
         (title.as_str(), footer.as_str()),
-        ("Chats — Modified ↓", "enter: open, alt+n: new, alt+i: import, tab: actions, esc: close")
+        ("Chats — Modified ↓", "enter: open, alt+n: new, alt+i: import, ctrl+s: settings, tab: actions, esc: close")
     );
     assert_eq!(rows[..3], ["»Tea party", " Garden tea", " Picnic"]);
 }
@@ -731,13 +731,32 @@ fn typed_letters_narrow_nothing_in_the_picker_and_esc_closes_it() {
 }
 
 #[test]
-fn alt_c_opens_the_picker_from_the_transcript_too_and_ctrl_s_does_nothing() {
+fn alt_c_opens_the_picker_from_the_transcript_too() {
+    let (mut app, _events) = start();
+    new_chat(&mut app);
+    to_transcript(&mut app);
+    alt(&mut app, 'c');
+    assert!(matches!(app.boxes[..], [Surface::Picker(_)]));
+}
+
+#[test]
+fn ctrl_s_opens_settings_from_either_pane() {
     let (mut app, _events) = start();
     new_chat(&mut app);
     ctrl(&mut app, 's');
-    assert!(app.boxes.is_empty(), "ctrl+s does nothing");
+    assert!(box_title(&mut app).starts_with("Settings"), "from the composer");
+    press(&mut app, &[KeyCode::Esc]);
     to_transcript(&mut app);
-    alt(&mut app, 'c');
+    ctrl(&mut app, 's');
+    assert!(box_title(&mut app).starts_with("Settings"), "and from the transcript");
+}
+
+#[test]
+fn ctrl_s_in_the_picker_opens_settings_over_it_and_esc_comes_back_to_it() {
+    let (mut app, _events) = launch();
+    ctrl(&mut app, 's');
+    assert!(matches!(app.boxes[..], [Surface::Picker(_), Surface::Board(_)]));
+    press(&mut app, &[KeyCode::Esc]);
     assert!(matches!(app.boxes[..], [Surface::Picker(_)]));
 }
 
@@ -752,7 +771,10 @@ fn alt_c_leaves_the_picker_open() {
 fn a_chat_never_saved_has_no_actions() {
     let Pinned { mut app, .. } = pinned();
     press(&mut app, &[KeyCode::Tab]);
-    assert!(popup(&app).is_none() && footer(&mut app) == "enter: open, alt+n: new, alt+i: import, esc: close");
+    assert!(
+        popup(&app).is_none()
+            && footer(&mut app) == "enter: open, alt+n: new, alt+i: import, ctrl+s: settings, esc: close"
+    );
 }
 
 fn on_tea_party(app: &mut App) {

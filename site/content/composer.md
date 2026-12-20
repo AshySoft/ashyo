@@ -125,7 +125,7 @@ A command is a line starting with `/`. Commands that act on a chat need one open
 | `/unhide <n,n-m>` | Unhides messages by number, putting them back in the prompt. Waits while busy. |
 | `/send [from=player\|narrator\|system] <text>` | Adds a message without asking for a reply: from you as the Player by default or with `from=player`, from the Narrator with `from=narrator`, or a system message with `from=system`. `from=` counts only as the first word after `/send`, and a space or a new line may follow it. The value must be one of the three exactly, in lowercase; anything else, a bare `from=` included, is refused with "usage: /send \[from=player\|narrator\|system\] &lt;text>" and adds nothing. To send text that itself starts with `from=`, write `/send from=player from=…`. A message added with `from=narrator` cannot be [swiped](@/swipes.md#swipes). Waits while busy. |
 | `/inspect` | Turns the [prompt inspector](@/context.md#inspector) on or off for this chat. In the completion dock its description reads "Inspector: on" or "Inspector: off" to show the current state. |
-| `/settings` | Opens [Settings](@/settings.md). |
+| `/settings` | Opens [Settings](@/settings.md), the same as <kbd>Ctrl+S</kbd>. |
 | `/library` | Opens the [Library](@/library.md). |
 | `/log` | Opens the [log viewer](@/files.md#log-viewer). |
 | `/quit` | Asks first, then saves every chat and exits, the same as <kbd>Ctrl+Q</kbd> when the shown chat has no reply generating. See [the quit question](@/screen.md#notice-line). |
@@ -151,6 +151,9 @@ Keys always go to the part of the screen that has focus: the composer or the tra
 
 <kbd>Alt+C</kbd>
 : Opens the [chat picker](@/chats.md#picker).
+
+<kbd>Ctrl+S</kbd>
+: Opens [Settings](@/settings.md), as `/settings` does.
 
 <kbd>Alt+M</kbd>
 : Opens the [model dialog](#model-dock) when the composer has focus, leaving what you have typed in place.

@@ -17,6 +17,7 @@ These work whether the composer or the transcript has focus, as long as no box i
 | <kbd>Ctrl+Q</kbd> | Stop the shown chat's reply, or quit as `/quit` does when it has none generating. Unlike the other keys here, it also works from the transcript search and inside any box or popup. |
 | <kbd>Alt+V</kbd> | Flip [Verbose mode](@/transcript.md#reasoning) and save it, also from the transcript search or a delete question. |
 | <kbd>Alt+C</kbd> | Open the chat picker. |
+| <kbd>Ctrl+S</kbd> | Open [Settings](@/settings.md). |
 | <kbd>Alt+M</kbd> | Open the model dialog, from the composer only. |
 | <kbd>Alt+N</kbd> | Start a new chat, from the composer only. |
 | <kbd>PageUp</kbd> / <kbd>PageDown</kbd> | Scroll the transcript by a screen, or extend a transcript range by a screen. They never scroll the composer. |
@@ -166,6 +167,7 @@ Explained in [The chat picker](@/chats.md#picker).
 | <kbd>Tab</kbd> | Actions for a saved chat: Details, Rename, Export…, Delete. |
 | <kbd>Alt+N</kbd> | Start a new chat and close the picker. |
 | <kbd>Alt+I</kbd> | Import a transcript. |
+| <kbd>Ctrl+S</kbd> | Open Settings over the picker; <kbd>Esc</kbd> there comes back to it. |
 | <kbd>Alt+S</kbd> | Cycle the sort key (Name, Created, Modified, Turns, Duration, Size). |
 | <kbd>Alt+&lt;</kbd> / <kbd>Alt+></kbd> | Sort ascending or descending. |
 | <kbd>Esc</kbd> | Close the picker. In Details, go back. |

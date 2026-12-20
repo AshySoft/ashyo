@@ -65,7 +65,7 @@ Press <kbd>Esc</kbd> to leave Settings. You land in the chat picker, which is em
 <div class="callout">
 <span class="label">Tip</span>
 
-You can come back to Settings any time with `/settings`. With a chat open, the Settings screen edits that chat; with no chat open it edits the defaults new chats start from. See [Settings and presets](@/settings.md).
+You can come back to Settings any time with `/settings` or <kbd>Ctrl+S</kbd>. With a chat open, the Settings screen edits that chat; with no chat open it edits the defaults new chats start from. See [Settings and presets](@/settings.md).
 
 </div>
 

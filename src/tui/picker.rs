@@ -251,6 +251,7 @@ impl Picker {
             }
             KeyCode::Char('i') if key.modifiers == KeyModifiers::ALT => return Command::Do(Action::ImportTranscript),
             KeyCode::Char('n') if key.modifiers == KeyModifiers::ALT => return Command::Do(Action::CreateChat),
+            KeyCode::Char('s') if key.modifiers == KeyModifiers::CONTROL => return Command::Do(Action::OpenSettings),
             KeyCode::Tab if key.modifiers.is_empty() && self.saved() => {
                 self.mode = Mode::Popup(Box::new(Picker::menu()), Step::Menu);
             }
@@ -302,9 +303,11 @@ impl Pane for Picker {
 
     fn footer(&self) -> Footer {
         Footer::keys(match &self.mode {
-            Mode::Rows if self.saved() => "enter: open, alt+n: new, alt+i: import, tab: actions, esc: close",
-            Mode::Rows if self.chosen().is_none() => "alt+n: new, alt+i: import, esc: close",
-            Mode::Rows => "enter: open, alt+n: new, alt+i: import, esc: close",
+            Mode::Rows if self.saved() => {
+                "enter: open, alt+n: new, alt+i: import, ctrl+s: settings, tab: actions, esc: close"
+            }
+            Mode::Rows if self.chosen().is_none() => "alt+n: new, alt+i: import, ctrl+s: settings, esc: close",
+            Mode::Rows => "enter: open, alt+n: new, alt+i: import, ctrl+s: settings, esc: close",
             Mode::Details(_) => "esc: back",
             Mode::Popup(popup, _) => popup.keys(),
         })

@@ -160,7 +160,7 @@
 <tr><td><code>/unhide &lt;n,n-m&gt;</code></td><td>Unhides messages by number, putting them back in the prompt. Waits while busy.</td></tr>
 <tr><td><code>/send [from=player|narrator|system] &lt;text&gt;</code></td><td>Adds a message without asking for a reply: from you as the Player by default or with <code>from=player</code>, from the Narrator with <code>from=narrator</code>, or a system message with <code>from=system</code>. <code>from=</code> counts only as the first word after <code>/send</code>, and a space or a new line may follow it. The value must be one of the three exactly, in lowercase; anything else, a bare <code>from=</code> included, is refused with "usage: /send [from=player|narrator|system] &lt;text&gt;" and adds nothing. To send text that itself starts with <code>from=</code>, write <code>/send from=player from=…</code>. A message added with <code>from=narrator</code> cannot be <a href="https://ashysoft.github.io/ashyo/swipes/#swipes">swiped</a>. Waits while busy.</td></tr>
 <tr><td><code>/inspect</code></td><td>Turns the <a href="https://ashysoft.github.io/ashyo/context/#inspector">prompt inspector</a> on or off for this chat. In the completion dock its description reads "Inspector: on" or "Inspector: off" to show the current state.</td></tr>
-<tr><td><code>/settings</code></td><td>Opens <a href="https://ashysoft.github.io/ashyo/settings/">Settings</a>.</td></tr>
+<tr><td><code>/settings</code></td><td>Opens <a href="https://ashysoft.github.io/ashyo/settings/">Settings</a>, the same as <kbd>Ctrl+S</kbd>.</td></tr>
 <tr><td><code>/library</code></td><td>Opens the <a href="https://ashysoft.github.io/ashyo/library/">Library</a>.</td></tr>
 <tr><td><code>/log</code></td><td>Opens the <a href="https://ashysoft.github.io/ashyo/files/#log-viewer">log viewer</a>.</td></tr>
 <tr><td><code>/quit</code></td><td>Asks first, then saves every chat and exits, the same as <kbd>Ctrl+Q</kbd> when the shown chat has no reply generating. See <a href="https://ashysoft.github.io/ashyo/screen/#notice-line">the quit question</a>.</td></tr>
@@ -179,6 +179,8 @@
 <dd>Does one thing in each place: in the transcript it clears the selected range, and in the composer, pressed twice within 300 ms, it puts the text aside in the <a href="https://ashysoft.github.io/ashyo/composer/#history">input history</a>. It leaves a selection in the composer alone, which clears when you move the cursor or type.</dd>
 <dt><kbd>Alt+C</kbd></dt>
 <dd>Opens the <a href="https://ashysoft.github.io/ashyo/chats/#picker">chat picker</a>.</dd>
+<dt><kbd>Ctrl+S</kbd></dt>
+<dd>Opens <a href="https://ashysoft.github.io/ashyo/settings/">Settings</a>, as <code>/settings</code> does.</dd>
 <dt><kbd>Alt+M</kbd></dt>
 <dd>Opens the <a href="https://ashysoft.github.io/ashyo/composer/#model-dock">model dialog</a> when the composer has focus, leaving what you have typed in place.</dd>
 <dt><kbd>Alt+N</kbd></dt>
