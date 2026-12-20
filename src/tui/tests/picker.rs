@@ -695,25 +695,25 @@ fn esc_closes_the_picker() {
 }
 
 #[test]
-fn ctrl_s_opens_settings_from_the_composer_and_ctrl_l_the_library_from_the_transcript() {
+fn ctrl_s_opens_settings_from_the_composer_and_alt_l_the_library_from_the_transcript() {
     let (mut app, _events) = start();
     new_chat(&mut app);
     ctrl(&mut app, 's');
     assert!(box_title(&mut app).starts_with("Settings"));
     press(&mut app, &[KeyCode::Esc]);
     to_transcript(&mut app);
-    ctrl(&mut app, 'l');
+    alt(&mut app, 'l');
     assert_eq!(box_title(&mut app), "Library");
 }
 
 #[test]
-fn ctrl_s_and_ctrl_l_in_the_picker_open_over_it_and_esc_comes_back_to_it() {
+fn ctrl_s_and_alt_l_in_the_picker_open_over_it_and_esc_comes_back_to_it() {
     let (mut app, _events) = launch();
-    for (key, title) in [('s', "Settings"), ('l', "Library")] {
-        ctrl(&mut app, key);
-        assert!(box_title(&mut app).starts_with(title) && app.boxes.len() == 2, "ctrl+{key}");
+    for (modifiers, key, title) in [(KeyModifiers::CONTROL, 's', "Settings"), (KeyModifiers::ALT, 'l', "Library")] {
+        chord(&mut app, KeyCode::Char(key), modifiers);
+        assert!(box_title(&mut app).starts_with(title) && app.boxes.len() == 2, "{modifiers:?}+{key}");
         press(&mut app, &[KeyCode::Esc]);
-        assert!(matches!(app.boxes[..], [Surface::Picker(_)]), "esc after ctrl+{key}");
+        assert!(matches!(app.boxes[..], [Surface::Picker(_)]), "esc after {modifiers:?}+{key}");
     }
 }
 

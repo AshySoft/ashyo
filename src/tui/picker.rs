@@ -251,7 +251,7 @@ impl Picker {
             KeyCode::Char('i') if key.modifiers == KeyModifiers::ALT => return Command::Do(Action::ImportTranscript),
             KeyCode::Char('n') if key.modifiers == KeyModifiers::ALT => return Command::Do(Action::CreateChat),
             KeyCode::Char('s') if key.modifiers == KeyModifiers::CONTROL => return Command::Do(Action::OpenSettings),
-            KeyCode::Char('l') if key.modifiers == KeyModifiers::CONTROL => return Command::Do(Action::OpenLibrary),
+            KeyCode::Char('l') if key.modifiers == KeyModifiers::ALT => return Command::Do(Action::OpenLibrary),
             KeyCode::Tab if key.modifiers.is_empty() && self.saved() => {
                 self.mode = Mode::Popup(Box::new(Picker::menu()), Step::Menu);
             }
