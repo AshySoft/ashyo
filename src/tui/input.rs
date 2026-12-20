@@ -189,7 +189,6 @@ impl App {
         }
         match self.focus {
             Focus::Transcript => self.transcript_key(key),
-            Focus::Prompt => {}
             Focus::Composer => self.composer_key(key),
         }
     }
@@ -222,10 +221,7 @@ impl App {
     fn quit_prompt_key(&mut self, key: KeyEvent) {
         match key.code {
             KeyCode::Char('y') if key.modifiers.is_empty() => self.leave(),
-            KeyCode::Char('n') | KeyCode::Esc if key.modifiers.is_empty() => {
-                self.quit_prompt = false;
-                self.set_focus(Focus::Composer);
-            }
+            KeyCode::Char('n') | KeyCode::Esc if key.modifiers.is_empty() => self.quit_prompt = false,
             _ => {}
         }
     }
@@ -618,8 +614,7 @@ impl App {
     }
 
     fn quit(&mut self) {
-        self.quit_prompt = true;
-        self.set_focus(Focus::Prompt);
+        (self.quit_prompt, self.dock) = (true, None);
     }
 
     fn held(&self, text: &str) -> bool {
@@ -745,8 +740,6 @@ impl App {
                 }
                 self.drag = Some(Drag::Transcript);
             }
-        } else if y < layout.refusal_top() {
-            self.set_focus(Focus::Prompt);
         } else if (layout.composer_top()..layout.status_top()).contains(&y) {
             self.set_focus(Focus::Composer);
             let top = layout.text_top();

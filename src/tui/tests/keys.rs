@@ -522,20 +522,6 @@ fn a_click_focuses_the_composer_or_the_transcript_and_the_status_row_nothing() {
     }
 }
 
-#[test]
-fn a_click_moves_the_focus_between_the_composer_and_the_quit_question() {
-    let mut app = two_turns();
-    set_live(&mut app, Generate::Send(String::new()));
-    command(&mut app, "/quit");
-    assert_eq!(app.focus, Focus::Prompt);
-    draw(&mut app, 80, 24);
-    let (composer_y, prompt_y) = (app.layout.text_top(), app.layout.prompt_top());
-    click(&mut app, 10, composer_y);
-    assert_eq!(app.focus, Focus::Composer);
-    click(&mut app, 10, prompt_y);
-    assert_eq!(app.focus, Focus::Prompt);
-}
-
 fn docked() -> App {
     let (mut app, _events) = start();
     chat_with_turns(&mut app, 1);
@@ -718,7 +704,7 @@ fn asked_to_quit() -> App {
 #[test]
 fn the_quit_question_is_one_warning_row_in_the_pages_text_column_with_no_rule_or_keys() {
     let mut app = asked_to_quit();
-    assert!(!app.quit && app.focus == Focus::Prompt);
+    assert!(!app.quit && app.focus == Focus::Composer);
     for (width, left) in [(80, 3), (160, 5)] {
         let (buffer, top) = (draw(&mut app, width, 24), app.layout.prompt_top());
         let asked = (row(&buffer, top), row(&buffer, top + 1), fg_at(&buffer, left, top));
@@ -737,18 +723,27 @@ fn the_quit_question_owns_every_key() {
 }
 
 #[test]
-fn n_to_the_quit_question_keeps_the_generation_and_gives_the_focus_back() {
+fn n_to_the_quit_question_keeps_the_generation() {
     let mut app = asked_to_quit();
     press(&mut app, &[KeyCode::Char('n')]);
-    assert!(!app.quit_prompt && app.focus == Focus::Composer);
-    assert!(app.live().is_some());
+    assert!(!app.quit_prompt && app.live().is_some());
 }
 
 #[test]
-fn esc_to_the_quit_question_keeps_working() {
-    let mut app = asked_to_quit();
+fn esc_to_the_quit_question_keeps_working_with_the_focus_where_it_was() {
+    let (mut app, _events) = start();
+    chat_with_turns(&mut app, 1);
+    to_transcript(&mut app);
+    ctrl(&mut app, 'q');
     press(&mut app, &[KeyCode::Esc]);
-    assert!(!app.quit_prompt);
+    assert_eq!((app.quit_prompt, app.focus), (false, Focus::Transcript));
+}
+
+#[test]
+fn ctrl_q_closes_the_command_list() {
+    let mut app = docked();
+    ctrl(&mut app, 'q');
+    assert!(app.quit_prompt && app.dock.is_none());
 }
 
 #[test]

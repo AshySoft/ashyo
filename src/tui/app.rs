@@ -84,7 +84,6 @@ impl From<runtime::Error> for Failure {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Focus {
     Transcript,
-    Prompt,
     Composer,
 }
 
