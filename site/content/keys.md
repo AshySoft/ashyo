@@ -18,6 +18,7 @@ These work whether the composer or the transcript has focus, as long as no box i
 | <kbd>Ctrl+O</kbd> | Flip [Verbose mode](@/transcript.md#reasoning) and save it, also from the transcript search or a delete question. |
 | <kbd>Ctrl+S</kbd> | Open the chat picker. |
 | <kbd>Alt+M</kbd> | Open the model dialog, from the composer only. |
+| <kbd>Alt+N</kbd> | Start a new chat, from the composer only. |
 | <kbd>PageUp</kbd> / <kbd>PageDown</kbd> | Scroll the transcript by a screen, or extend a transcript range by a screen. They never scroll the composer. |
 | <kbd>Ctrl+Home</kbd> / <kbd>Ctrl+End</kbd> | From the composer, jump the transcript to its top or bottom. Elsewhere they do nothing. |
 | <kbd>Ctrl+V</kbd> | Paste from the system clipboard into the composer. |

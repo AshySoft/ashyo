@@ -1314,6 +1314,27 @@ fn a_model_pick_without_a_chat_is_refused() {
     assert_eq!(failure(&mut app).as_deref(), Some(NO_CHAT));
 }
 
+#[test]
+fn alt_n_in_the_composer_starts_a_new_chat_leaving_the_draft_with_the_chat_it_was_typed_in() {
+    let (mut app, _events) = start();
+    alt(&mut app, 'n');
+    let first = shown_chat(&app).id.clone();
+    type_text(&mut app, "draft");
+    alt(&mut app, 'n');
+    assert_eq!((shown_chat(&app).id != first, composer(&app), app.parked.len()), (true, "", 1));
+    open_chat(&mut app, &first);
+    assert_eq!(composer(&app), "draft", "the chat left keeps it");
+}
+
+#[test]
+fn alt_n_does_nothing_from_the_transcript() {
+    let (mut app, _events) = start();
+    let first = new_chat(&mut app);
+    to_transcript(&mut app);
+    alt(&mut app, 'n');
+    assert_eq!((shown_chat(&app).id.as_str(), app.parked.len()), (first.as_str(), 0));
+}
+
 fn send(app: &mut App) {
     command(app, "Hi");
     wait_until(app, |app| app.live().is_none());

@@ -168,8 +168,12 @@ impl App {
         if control(&key, 's') {
             return self.open_picker();
         }
-        if key.code == KeyCode::Char('m') && key.modifiers == KeyModifiers::ALT {
-            return self.request_model_picker();
+        if key.modifiers == KeyModifiers::ALT && self.focus == Focus::Composer {
+            match key.code {
+                KeyCode::Char('m') => return self.perform(Action::PickModel(Target::Connection("model"))),
+                KeyCode::Char('n') => return self.perform(Action::CreateChat),
+                _ => {}
+            }
         }
         match key.code {
             KeyCode::Up if chord => return self.step_focus(-1),
@@ -399,12 +403,6 @@ impl App {
     fn derive_dock(&mut self) {
         let inspector = self.chat().is_some_and(|chat| chat.inspector);
         self.dock = Dock::derive(self.composer.text(), inspector).filter(|_| self.focus == Focus::Composer);
-    }
-
-    fn request_model_picker(&mut self) {
-        if self.focus == Focus::Composer {
-            self.perform(Action::PickModel(Target::Connection("model")));
-        }
     }
 
     fn history_key(&mut self, up: bool) -> bool {
