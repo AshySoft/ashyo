@@ -27,8 +27,8 @@ pub struct LoadView {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ContextUsage {
-    pub used: Option<i64>,
-    pub size: Option<i64>,
+    pub used: i64,
+    pub limit: i64,
 }
 
 #[derive(Debug, Clone, PartialEq)]

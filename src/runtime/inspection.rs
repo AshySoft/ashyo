@@ -5,8 +5,8 @@ use uuid::Uuid;
 use crate::chat::{self, Chat, Message, Store, Timestamp, Turn};
 use crate::config::GenerationType;
 use crate::context::{
-    self, ContextMarker, Estimator, Itemization, ItemizedPrompt, Snapshot, build_prompt_estimate,
-    decode_context_record, effective_context_size,
+    self, ContextMarker, Estimator, Itemization, ItemizedPrompt, Snapshot, build_prompt_budget, build_prompt_estimate,
+    decode_context_record,
 };
 use crate::report::Chain;
 use crate::view::ContextUsage;
@@ -25,14 +25,12 @@ pub struct Preview {
     pub draft: Option<Turn>,
 }
 
-pub(super) fn prompt_total(snapshot: &Snapshot) -> i64 {
-    match snapshot.measured_count {
-        Some(measured) => measured.value.unwrap_or(0),
-        None => build_prompt_estimate(snapshot).total,
-    }
+pub(super) fn prompt_usage(snapshot: &Snapshot) -> Option<(i64, i64)> {
+    let budget = build_prompt_budget(snapshot, &build_prompt_estimate(snapshot))?;
+    Some((budget.used, budget.limit))
 }
 
-pub(super) fn recorded_prompt_total(chat: &Chat, store: &Store) -> Result<Option<i64>> {
+pub(super) fn recorded_prompt_usage(chat: &Chat, store: &Store) -> Result<Option<(i64, i64)>> {
     let Some(stored) = store.records()? else {
         return Ok(None);
     };
@@ -44,7 +42,7 @@ pub(super) fn recorded_prompt_total(chat: &Chat, store: &Store) -> Result<Option
         if stored.referenced(id, &record)?
             && let Some(snapshot) = decode_context_record(&stored, chat, &record)?
         {
-            return Ok(Some(prompt_total(&snapshot)));
+            return Ok(prompt_usage(&snapshot));
         }
     }
     Ok(None)
@@ -148,10 +146,8 @@ impl Runtime {
         });
     }
 
-    pub fn context_usage(&self, chat_id: &str) -> Result<ContextUsage> {
-        let config = self.config();
-        let (used, size) =
-            self.with_chat(chat_id, |chat| (chat.prompt_total, effective_context_size(chat, &config)))?;
-        Ok(ContextUsage { used, size: size? })
+    pub fn context_usage(&self, chat_id: &str) -> Result<Option<ContextUsage>> {
+        let usage = self.with_chat(chat_id, |chat| chat.prompt_usage)?;
+        Ok(usage.map(|(used, limit)| ContextUsage { used, limit }))
     }
 }

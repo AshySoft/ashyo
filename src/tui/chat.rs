@@ -1094,7 +1094,7 @@ impl Chat {
     pub fn refresh(&mut self, runtime: &Runtime) -> runtime::Result<()> {
         self.refresh_marker(runtime);
         let ChatStatus { narrator, model, name } = runtime.chat_status(&self.id)?;
-        self.status = Status { model, name, usage: runtime.context_usage(&self.id).ok() };
+        self.status = Status { model, name, usage: runtime.context_usage(&self.id).ok().flatten() };
         self.narrator = narrator;
         Ok(())
     }

@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use ashyo::chat::{self, Bundle, Chat, Message, Meta, Patch, Role};
 use ashyo::config::{ColorScheme, Config, GenerationType, Kind};
-use ashyo::context::{EvictionRun, EvictionStrategy};
+use ashyo::context::{EvictionRun, EvictionStrategy, freeze_context_budget};
 use ashyo::prompt::CandidateKind;
 use ashyo::provider::{koboldcpp, openrouter};
 use ashyo::runtime::{Answer, CatalogEntry, Direction, Error, Runtime, StreamEvent, TurnChange};
@@ -523,7 +523,8 @@ fn connect(runtime: &Runtime, id: &str) {
 pub(crate) fn record_reply(runtime: &Runtime, id: &str, content: &str) -> Uuid {
     let config = runtime.config();
     let chat = runtime.open_chat(id).unwrap();
-    let snapshot = estimated(&chat, &config, &NoCounts);
+    let mut snapshot = estimated(&chat, &config, &NoCounts);
+    snapshot.budget = freeze_context_budget(&chat, &config, &snapshot.inputs).unwrap();
     let message_id = add_model_turn(runtime, id, content);
     runtime.with_chat(id, |chat| chat.keep_snapshot(message_id, snapshot)).unwrap();
     message_id

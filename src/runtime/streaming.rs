@@ -19,7 +19,7 @@ use crate::transport::{self, Request, Stop};
 use crate::view::{ChatView, TurnView};
 
 use super::generation::GenerationState;
-use super::inspection::{Generate, Preview, prompt_total};
+use super::inspection::{Generate, Preview, prompt_usage};
 use super::provider::{counted, stored_count};
 use super::{Answer, Connection, Error, Result, Runtime, Shared, typed, view_turn};
 
@@ -460,7 +460,7 @@ impl<'a> Connection<'a> {
             Ok(())
         });
         let runtime = self.runtime;
-        let total = generated.is_ok().then(|| prompt_total(&snapshot));
+        let usage = generated.is_ok().then(|| prompt_usage(&snapshot)).flatten();
         let mut shared = runtime.lock();
         if request.stop_requested() && shared.open_chat(chat_id).is_none() {
             info!("Generation in chat {chat_id} stopped: the chat was deleted or discarded; {summary}");
@@ -491,7 +491,7 @@ impl<'a> Connection<'a> {
         if let Some(chat) = shared.open_chat(chat_id)
             && matches!(event, StreamEvent::Finished { .. } | StreamEvent::Stopped { .. })
         {
-            chat.prompt_total = total;
+            chat.prompt_usage = usage;
         }
         shared.publish(event);
     }

@@ -477,7 +477,7 @@ impl Runtime {
             result => result?,
         };
         chat.source = self.source.clone();
-        chat.prompt_total = inspection::recorded_prompt_total(&chat, &store)?;
+        chat.prompt_usage = inspection::recorded_prompt_usage(&chat, &store)?;
         let view = viewed.then(|| ChatView::new(&chat));
         let opening = loop {
             let mut guard = self.lock();
@@ -539,7 +539,7 @@ impl Runtime {
         let id = chat.id.clone();
         let pending = chat.unwritten() || shared.writing.contains(&id);
         if pending {
-            chat.prompt_total = None;
+            chat.prompt_usage = None;
             let name = Runtime::chat_name(shared, &chat);
             let entry = catalog::entry(&*self.storage, chat.meta(), &name, shared.catalog.get(&id));
             shared.catalog.insert(id.clone(), entry);

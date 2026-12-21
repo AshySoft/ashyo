@@ -15,14 +15,14 @@ Three numbers decide how much of a prompt fits:
 - **Generation reserve.** Room kept free for the reply. It is the **Max length** or **Max tokens** sampler, see [Samplers](@/samplers.md#reserve).
 - **Estimator margin.** A fixed 500 tokens of slack when the provider cannot count tokens exactly, so an estimate that runs slightly short does not overflow the model. With KoboldCPP and llama.cpp, which count exactly, the margin is 0.
 
-The **effective budget** is the context size minus the reserve minus the margin, and the whole prompt must fit inside it. Lore has a budget of its own carved out of the same window, a percentage you set on the **Lore** tab, see [Lore books](@/lore.md#budget). All of this appears as the **Budget** block in a reply's [itemization](#itemization): a bar showing how full the window was, then rows for **Context size**, **Generation reserve**, **Estimator margin**, **Effective budget**, **Lore budget** as "used of allowed" and **Remaining**, with "Over budget" in red when the prompt did not fit. Where a provider reports the real count of the prompt it read, the bar shows that measured figure rather than the estimate.
+The **effective budget** is the context size minus the reserve minus the margin, and the whole prompt must fit inside it. Lore has a budget of its own carved out of the same window, a percentage you set on the **Lore** tab, see [Lore books](@/lore.md#budget). All of this appears as the **Budget** block in a reply's [itemization](#itemization): a bar showing how much of its budget the prompt filled, with that share as a percentage rounded down, then rows for **Context size**, **Generation reserve**, **Estimator margin**, **Effective budget**, **Lore budget** as "used of allowed" and **Remaining**, with "Over budget" in red when the prompt did not fit. Where a provider reports the real count of the prompt it read, the bar shows that measured figure rather than the estimate.
 
 A send needs a context size. If none is known, Ashyo asks the provider for one first, and when that fails too the send is refused: "The provider's context window is unknown and could not be retrieved. Test the connection or set a context size." The one place a prompt is planned without a size is the [inspector](#inspector) preview, and then nothing is evicted.
 
 <div class="callout">
 <span class="label">Tip</span>
 
-Once the chat has a reply, the status bar's right end shows its usage as "used (pct%)": the tokens in use and their share of the context size. It is the quickest way to notice a chat is about to start losing history. See [The screen](@/screen.md#status-bar).
+Once the chat has a reply, the status bar's right end shows its usage as "used (pct%)": the tokens the last prompt used and their share of the budget it had to fit in, the same share its itemization's bar shows. It is the quickest way to notice a chat is about to start losing history. See [The screen](@/screen.md#status-bar).
 
 </div>
 

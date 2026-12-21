@@ -101,11 +101,9 @@ pub fn line(
         }
         named = chat.status.name.as_ref().map_or(0, String::len);
         right.extend(chat.status.name.clone());
-        if let Some((used, size)) =
-            chat.status.usage.and_then(|usage| usage.used.zip(usage.size)).filter(|&(_, size)| size > 0)
-        {
-            let used = used.max(0);
-            right.push(format!("{} ({}%)", count(used), percent_of(used, size).floor() as i64));
+        if let Some(usage) = chat.status.usage.filter(|usage| usage.limit > 0) {
+            let used = usage.used.max(0);
+            right.push(format!("{} ({}%)", count(used), percent_of(used, usage.limit).floor() as i64));
         }
     }
     left.extend(flash.map(|text| plain(text.to_owned())));

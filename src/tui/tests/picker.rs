@@ -298,8 +298,9 @@ fn opening_tea() -> (App, String, Gate) {
     (app, id, gate)
 }
 
-fn context_size(app: &App) -> Option<i64> {
-    app.chat().and_then(|chat| chat.status.usage).and_then(|usage| usage.size)
+fn context_size(app: &App, id: &str) -> Option<i64> {
+    let config = app.runtime.config();
+    app.runtime.with_chat(id, |chat| context::effective_context_size(chat, &config).unwrap()).unwrap()
 }
 
 #[test]
@@ -308,7 +309,7 @@ fn an_opened_chat_takes_keys_while_it_connects() {
     app.runtime.flush();
     app.wait(Until::Loaded(&id));
     type_text(&mut app, "!");
-    assert!(shown_chat(&app).id == id && context_size(&app).is_none() && composer(&app) == "!");
+    assert!(shown_chat(&app).id == id && context_size(&app, &id).is_none() && composer(&app) == "!");
     gate.open();
 }
 
@@ -318,7 +319,7 @@ fn an_opened_chats_connection_lands_once_it_answers() {
     app.runtime.flush();
     app.wait(Until::Loaded(&id));
     gate.open();
-    wait_until(&mut app, |app| context_size(app) == Some(13312));
+    wait_until(&mut app, |app| context_size(app, &id) == Some(13312));
 }
 
 fn showing() -> (App, String) {

@@ -181,7 +181,7 @@ fn a_narrow_overview_cuts_a_label_at_half_its_row_and_wraps_a_value_in_its_own_c
 
 #[test]
 fn the_overviews_bar_fills_the_share_of_the_limit_the_count_is_held_to_over_a_border_gray_rail_reddening_near_it() {
-    let [(bar, low, rail), (_, high, _)] = [1200, 4000].map(|used| {
+    let [(bar, low, rail), (_, high, _)] = [1219, 4000].map(|used| {
         let (mut app, _events) = start();
         let mut prompt = synthetic_prompt();
         prompt.budget.as_mut().unwrap().used = used;

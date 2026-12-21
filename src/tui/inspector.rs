@@ -389,7 +389,7 @@ fn overview(prompt: &ItemizedPrompt, pace: Pace, width: usize) -> Vec<Line<'stat
         && budget.limit > 0
     {
         let percent = percent_of(budget.used, budget.limit);
-        let label = format!(" {percent:.0}%");
+        let label = format!(" {:.0}%", percent.floor());
         let cells = width.saturating_sub(format::width(&label)).min(BAR_CELLS);
         let fill = percent.clamp(0.0, 100.0) / 100.0 * cells as f64;
         let full = fill as usize;

@@ -304,8 +304,8 @@ fn a_finished_send_leaves_the_chat_idle_with_its_usage_and_a_record_of_the_send(
     let Sent { runtime, id, .. } = sent();
     let message = tail_model_message(&runtime, &id);
     assert_idle(&runtime, &id);
-    let total = itemize(&runtime, &id, message.id).prompt.map(|prompt| prompt.overview.total);
-    assert_eq!(runtime.context_usage(&id).unwrap(), ContextUsage { used: total, size: Some(8192) });
+    let budget = itemize(&runtime, &id, message.id).prompt.and_then(|prompt| prompt.budget).unwrap();
+    assert_eq!(runtime.context_usage(&id).unwrap(), Some(ContextUsage { used: budget.used, limit: budget.limit }));
     assert_eq!(read_record(&runtime, &id, message.id).unwrap()["request_type"], "send");
 }
 
@@ -444,15 +444,10 @@ fn a_discarded_swipe_carries_the_swiped_turn_as_it_stands() {
 }
 
 #[test]
-fn a_chat_without_a_record_has_no_usage_and_its_providers_window_as_its_size() {
-    let runtime = scratch::runtime();
-    staging::stage(&runtime, json!({}));
-    let id = runtime.create_chat();
-    let usage = runtime.context_usage(&id).unwrap();
-    assert_eq!((usage.used, usage.size), (None, None));
+fn a_chat_without_a_record_has_no_usage() {
+    let runtime = staged();
     let id = brief_koboldcpp_chat(&runtime);
-    let usage = runtime.context_usage(&id).unwrap();
-    assert_eq!((usage.used, usage.size), (None, Some(8192)));
+    assert_eq!(runtime.context_usage(&id).unwrap(), None);
 }
 
 struct Usages {
@@ -471,8 +466,10 @@ fn usages() -> Usages {
     let first = record_reply(&runtime, &id, "Hi.");
     let asked = add_player_turn(&runtime, &id, "And again, at more length than before.");
     let second = record_reply(&runtime, &id, "Hi.");
-    let total = |message: Uuid| itemize(&runtime, &id, message).prompt.map(|prompt| prompt.overview.total);
-    let [earlier, latest] = [total(first), total(second)].map(|used| ContextUsage { used, size: Some(8192) });
+    let [earlier, latest] = [first, second].map(|message| {
+        let budget = itemize(&runtime, &id, message).prompt.and_then(|prompt| prompt.budget).unwrap();
+        ContextUsage { used: budget.used, limit: budget.limit }
+    });
     runtime.close_chat(&id).unwrap();
     runtime.flush();
     Usages { runtime, id, asked, second, earlier, latest }
@@ -485,7 +482,7 @@ fn a_closed_chat_has_no_usage_and_a_reopened_one_reads_its_last_prompt_from_its_
     assert!(runtime.context_usage(&id).is_err());
     runtime.open_chat(&id).unwrap();
     assert!(live_chat(&runtime, &id).prompt_snapshots.is_empty());
-    assert_eq!(runtime.context_usage(&id).unwrap(), latest);
+    assert_eq!(runtime.context_usage(&id).unwrap(), Some(latest));
 }
 
 const NAMED: &str = "UPDATE message SET record = (SELECT record FROM message WHERE id = ?2) WHERE id = ?1";
@@ -499,7 +496,7 @@ fn a_record_counts_while_a_message_besides_its_own_names_it() {
     database.execute(NAMED, [asked.as_bytes(), second.as_bytes()]).unwrap();
     database.execute(CLEARED, [second.as_bytes()]).unwrap();
     runtime.open_chat(&id).unwrap();
-    assert_eq!(runtime.context_usage(&id).unwrap(), latest);
+    assert_eq!(runtime.context_usage(&id).unwrap(), Some(latest));
 }
 
 #[test]
@@ -507,7 +504,7 @@ fn a_record_no_message_names_is_skipped_for_an_older_one() {
     let Usages { runtime, id, second, earlier, .. } = usages();
     connection(&runtime, &id).execute(CLEARED, [second.as_bytes()]).unwrap();
     runtime.open_chat(&id).unwrap();
-    assert_eq!(runtime.context_usage(&id).unwrap(), earlier);
+    assert_eq!(runtime.context_usage(&id).unwrap(), Some(earlier));
 }
 
 #[test]
@@ -515,7 +512,7 @@ fn the_usage_is_held_from_the_load_and_its_records_not_read_again() {
     let Usages { runtime, id, latest, .. } = usages();
     runtime.open_chat(&id).unwrap();
     connection(&runtime, &id).execute("UPDATE record SET data = 'not a record'", []).unwrap();
-    assert_eq!(runtime.context_usage(&id).unwrap(), latest);
+    assert_eq!(runtime.context_usage(&id).unwrap(), Some(latest));
 }
 
 #[test]

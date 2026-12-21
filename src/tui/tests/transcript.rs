@@ -344,9 +344,9 @@ fn edged(left: &str, right: &str) -> String {
 }
 
 #[test]
-fn the_status_line_reads_the_model_alone_at_its_right_edge_until_both_counts_exist() {
+fn the_status_line_reads_the_model_alone_at_its_right_edge_until_a_prompt_is_counted() {
     let mut app = picnic();
-    assert_eq!(shown_chat(&app).status.usage, Some(ContextUsage { used: None, size: Some(8192) }));
+    assert_eq!(shown_chat(&app).status.usage, None);
     assert_eq!(row(&draw(&mut app, 80, 24), 22), edged("Picnic", "Z.ai: GLM 4.6"));
 }
 
@@ -359,7 +359,7 @@ fn the_status_line_notes_the_inspector_in_the_warning_role() {
 }
 
 fn gauged(app: &mut App) {
-    shown_chat_mut(app).status.usage = Some(ContextUsage { used: Some(3100), size: Some(8192) });
+    shown_chat_mut(app).status.usage = Some(ContextUsage { used: 3100, limit: 8192 });
 }
 
 #[test]
