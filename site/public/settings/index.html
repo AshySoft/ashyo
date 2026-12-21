@@ -75,13 +75,13 @@
 <h1>Settings and presets</h1>
 <p class="lead">Settings is where you decide how a chat talks to its model and what it says: the connection, the samplers, the pieces of the prompt, who is talking and which lore books are in play. Every chat carries its own copy of these choices, and the <a href="https://ashysoft.github.io/ashyo/library/">Library</a> holds the presets they start from. This page explains how the two fit together, then walks every tab.</p>
 <h2 id="how-settings-work"><a class="zola-anchor" href="#how-settings-work" aria-label="Anchor link for: how-settings-work">How settings work</a></h2>
-<p>Type <code>/settings</code> or press <kbd>Ctrl+S</kbd> to open the screen, from the chat screen or the <a href="https://ashysoft.github.io/ashyo/chats/#picker">chat picker</a>. Its title reads <strong>Settings</strong> followed by the version, and the pane on the left lists the tabs: <strong>General</strong>, <strong>Appearance</strong>, <strong>Connection</strong>, <strong>Samplers</strong>, <strong>Prompt</strong>, <strong>Participants</strong> and <strong>Lore</strong>. The Samplers tab appears once a provider is chosen, because the samplers on offer depend on the protocol that provider speaks.</p>
+<p>Type <code>/settings</code> or press <kbd>Ctrl+S</kbd> to open the screen, from the chat screen or the <a href="https://ashysoft.github.io/ashyo/chats/#picker">chat picker</a>. Its title reads <strong>Settings</strong> followed by the version, and the pane on the left lists the tabs: <strong>General</strong>, <strong>Connection</strong>, <strong>Samplers</strong>, <strong>Prompt</strong>, <strong>Participants</strong> and <strong>Lore</strong>. The Samplers tab appears once a provider is chosen, because the samplers on offer depend on the protocol that provider speaks.</p>
 <p>What you are editing depends on where you opened it from:</p>
 <ul>
 <li><strong>With a chat open</strong>, Settings edits that chat and nothing else. Two chats can use different models, system prompts and lore books at the same time.</li>
 <li><strong>With no chat open</strong>, Settings edits the defaults that every new chat starts from. This is what you see on first run, when Ashyo opens the Connection tab with the notice "Set up a connection to start chatting." in its footer.</li>
 </ul>
-<p>General and Appearance are different: they are about the app, not about a chat, so they are global and take effect the moment you change them.</p>
+<p>General is different: it is about the app, not about a chat, so it is global and takes effect the moment you change it.</p>
 <p>The Connection, Samplers and Prompt tabs show a status line reading "No unsaved changes." or "N unsaved changes." That count is the number of values you have changed away from the selected preset. The chat remembers them, so nothing is lost when you leave; "unsaved" means they have not been written back into the preset yet. See <a href="https://ashysoft.github.io/ashyo/settings/#presets">Presets</a>.</p>
 <p>Changing a chat's settings refreshes its connection details in the background.</p>
 <h2 id="overrides"><a class="zola-anchor" href="#overrides" aria-label="Anchor link for: overrides">Overrides</a></h2>
@@ -111,14 +111,10 @@
 <p>If you pick a different preset while you still have unsaved changes, Ashyo asks what to do with them: <strong>Discard and switch</strong>, <strong>Save then switch</strong>, or <strong>Cancel</strong>. Save then switch is offered only when there is a preset selected to save into.</p>
 <p>Open chats stay in step with the Library. Renaming a preset or a lore book updates every open chat that selects it. A chat that is not open is left as it is until it next opens: then a preset it names that has since been renamed or deleted falls back to that kind's default, lore books no longer in the Library are dropped from its list, and an account its provider no longer has becomes none.</p>
 <h2 id="general"><a class="zola-anchor" href="#general" aria-label="Anchor link for: general">General</a></h2>
-<p>Two rows, both global and applied at once.</p>
-<ul>
-<li><strong>Close idle chats after.</strong> Whole hours, 4 by default. A chat you have left open in the background is closed quietly once it has been idle this long, which frees its memory. 0 keeps every chat open. See <a href="https://ashysoft.github.io/ashyo/chats/#open-chats">Open chats</a>.</li>
-<li><strong>Log level.</strong> One of off, error, warn, info (the default), debug and trace. The help text says it all: "Choose how much Ashyo records in ashyo.log and the log viewer. Off records nothing." See <a href="https://ashysoft.github.io/ashyo/files/#log-level">Log level</a>.</li>
-</ul>
-<h2 id="appearance"><a class="zola-anchor" href="#appearance" aria-label="Anchor link for: appearance">Appearance</a></h2>
-<p>Everything about how chats look and sort. Each change applies on the spot, to every open chat.</p>
+<p>Everything about the app as a whole, from how long chats stay open to how they look. Each change applies on the spot, to every open chat.</p>
 <table><thead><tr><th>Row</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+<tr><td><strong>Close idle chats after</strong></td><td>4</td><td>Whole hours. A chat you have left open in the background is closed quietly once it has been idle this long, which frees its memory. 0 keeps every chat open. See <a href="https://ashysoft.github.io/ashyo/chats/#open-chats">Open chats</a>.</td></tr>
+<tr><td><strong>Log level</strong></td><td>info</td><td>One of off, error, warn, info, debug and trace: how much Ashyo records in ashyo.log and the log viewer. Off records nothing. See <a href="https://ashysoft.github.io/ashyo/files/#log-level">Log level</a>.</td></tr>
 <tr><td><strong>Theme colors</strong></td><td>Ashyo Dark</td><td>One of ten schemes: Ashyo Dark, Ashyo Light, Graphite, Mist, and Blue, Rose or Violet variants of Graphite (dark) and Mist (light). The list previews each scheme live as you move through it. See <a href="https://ashysoft.github.io/ashyo/screen/#themes">Themes</a>.</td></tr>
 <tr><td><strong>Show message timestamps</strong></td><td>on</td><td>The time in each message header.</td></tr>
 <tr><td><strong>Verbose mode</strong></td><td>off</td><td>Shows each reply's reasoning in full. <kbd>Alt+V</kbd> flips it from the chat screen and saves it here. See <a href="https://ashysoft.github.io/ashyo/transcript/#reasoning">Reasoning</a>.</td></tr>

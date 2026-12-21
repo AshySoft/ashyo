@@ -3352,7 +3352,7 @@ fn a_scheme_change_keeps_every_height() {
     let before = shown(&mut app);
     app.ui.color_scheme = ColorScheme::RoseGraphite;
     assert_eq!(shown(&mut app), before, "no height moves");
-    open_settings(&mut app, Category::Appearance);
+    open_settings(&mut app, Category::General);
     select_row(&mut app, "Theme colors", 0);
     press(&mut app, &[KeyCode::Enter, KeyCode::Down]);
     assert!(board(&mut app).previewed_scheme().is_some_and(|scheme| scheme != ColorScheme::RoseGraphite));

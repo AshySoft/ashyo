@@ -9,14 +9,14 @@ group = "Participants and prompts"
 
 ## How settings work {#how-settings-work}
 
-Type `/settings` or press <kbd>Ctrl+S</kbd> to open the screen, from the chat screen or the [chat picker](@/chats.md#picker). Its title reads **Settings** followed by the version, and the pane on the left lists the tabs: **General**, **Appearance**, **Connection**, **Samplers**, **Prompt**, **Participants** and **Lore**. The Samplers tab appears once a provider is chosen, because the samplers on offer depend on the protocol that provider speaks.
+Type `/settings` or press <kbd>Ctrl+S</kbd> to open the screen, from the chat screen or the [chat picker](@/chats.md#picker). Its title reads **Settings** followed by the version, and the pane on the left lists the tabs: **General**, **Connection**, **Samplers**, **Prompt**, **Participants** and **Lore**. The Samplers tab appears once a provider is chosen, because the samplers on offer depend on the protocol that provider speaks.
 
 What you are editing depends on where you opened it from:
 
 - **With a chat open**, Settings edits that chat and nothing else. Two chats can use different models, system prompts and lore books at the same time.
 - **With no chat open**, Settings edits the defaults that every new chat starts from. This is what you see on first run, when Ashyo opens the Connection tab with the notice "Set up a connection to start chatting." in its footer.
 
-General and Appearance are different: they are about the app, not about a chat, so they are global and take effect the moment you change them.
+General is different: it is about the app, not about a chat, so it is global and takes effect the moment you change it.
 
 The Connection, Samplers and Prompt tabs show a status line reading "No unsaved changes." or "N unsaved changes." That count is the number of values you have changed away from the selected preset. The chat remembers them, so nothing is lost when you leave; "unsaved" means they have not been written back into the preset yet. See [Presets](#presets).
 
@@ -58,17 +58,12 @@ Open chats stay in step with the Library. Renaming a preset or a lore book updat
 
 ## General {#general}
 
-Two rows, both global and applied at once.
-
-- **Close idle chats after.** Whole hours, 4 by default. A chat you have left open in the background is closed quietly once it has been idle this long, which frees its memory. 0 keeps every chat open. See [Open chats](@/chats.md#open-chats).
-- **Log level.** One of off, error, warn, info (the default), debug and trace. The help text says it all: "Choose how much Ashyo records in ashyo.log and the log viewer. Off records nothing." See [Log level](@/files.md#log-level).
-
-## Appearance {#appearance}
-
-Everything about how chats look and sort. Each change applies on the spot, to every open chat.
+Everything about the app as a whole, from how long chats stay open to how they look. Each change applies on the spot, to every open chat.
 
 | Row | Default | What it does |
 |---|---|---|
+| **Close idle chats after** | 4 | Whole hours. A chat you have left open in the background is closed quietly once it has been idle this long, which frees its memory. 0 keeps every chat open. See [Open chats](@/chats.md#open-chats). |
+| **Log level** | info | One of off, error, warn, info, debug and trace: how much Ashyo records in ashyo.log and the log viewer. Off records nothing. See [Log level](@/files.md#log-level). |
 | **Theme colors** | Ashyo Dark | One of ten schemes: Ashyo Dark, Ashyo Light, Graphite, Mist, and Blue, Rose or Violet variants of Graphite (dark) and Mist (light). The list previews each scheme live as you move through it. See [Themes](@/screen.md#themes). |
 | **Show message timestamps** | on | The time in each message header. |
 | **Verbose mode** | off | Shows each reply's reasoning in full. <kbd>Alt+V</kbd> flips it from the chat screen and saves it here. See [Reasoning](@/transcript.md#reasoning). |

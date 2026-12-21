@@ -27,7 +27,7 @@ To work on several messages at once, use the commands in the composer, which tak
 
 ## Message cards {#message-cards}
 
-Every message is a card: a header line, a blank row, the text, and another blank row after it. The header carries what you have asked for on the **Appearance** tab of Settings.
+Every message is a card: a header line, a blank row, the text, and another blank row after it. The header carries what you have asked for on the **General** tab of Settings.
 
 ```
 Seraphina · #12 · 2026-10-17 10:42am · edited
@@ -57,7 +57,7 @@ Models that think before they answer send that thinking separately, and Ashyo ke
 
 To open or fold a single reply's reasoning, click its "Thought" line, which lights up while the mouse pointer is over it. The line stays where it is and the reasoning opens below it. A reply you open or fold this way stays so until you flip Verbose mode, which sets every reply back to match it, or until you close the chat. A "Thinking…" line still streaming does not respond to a click.
 
-Press <kbd>Alt+V</kbd> from the composer, a message you are editing or a search to flip Verbose mode, and the status bar says "verbose on" or "verbose off" for three seconds. The flip is saved as the **Verbose mode** row on the Appearance tab, so the next start keeps it.
+Press <kbd>Alt+V</kbd> from the composer, a message you are editing or a search to flip Verbose mode, and the status bar says "verbose on" or "verbose off" for three seconds. The flip is saved as the **Verbose mode** row on the General tab, so the next start keeps it.
 
 ## Streaming {#streaming}
 

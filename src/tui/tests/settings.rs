@@ -109,7 +109,7 @@ fn the_settings_box_lists_the_categories_beside_the_rows_named_left_valued_right
     let (mut app, _) = settings_box();
     let (title, rows) = picker_box(&mut app);
     assert_eq!(title, SETTINGS);
-    assert!(rows[0].starts_with("»General       │ ") && rows[1].starts_with(" Appearance    │"), "{rows:?}");
+    assert!(rows[0].starts_with("»General       │ ") && rows[1].starts_with(" Connection    │"), "{rows:?}");
     let idle = right_pane(&rows[0]).unwrap().trim_end();
     assert!(idle.starts_with(" Close idle chats after ") && idle.ends_with(" 4"), "no fill off focus: {idle:?}");
 }
@@ -135,14 +135,14 @@ fn the_samplers_category_is_inert_and_stepped_over_without_a_protocol() {
     let (mut app, _) = settings_box();
     let buffer = draw(&mut app, 120, 30);
     let (_, _, window) = app.box_areas();
-    assert_eq!(fg_at(&buffer, window.x + 1, window.y + 3), P.muted);
-    press(&mut app, &[KeyCode::Down, KeyCode::Down, KeyCode::Down]);
+    assert_eq!(fg_at(&buffer, window.x + 1, window.y + 2), P.muted);
+    press(&mut app, &[KeyCode::Down, KeyCode::Down]);
     assert_eq!(settings_category(&mut app), Category::Prompt);
 }
 
 fn connection_rows() -> App {
     let (mut app, _) = settings_box();
-    press(&mut app, &[KeyCode::Down, KeyCode::Down]);
+    press(&mut app, &[KeyCode::Down]);
     app
 }
 
@@ -162,9 +162,9 @@ fn right_moves_the_highlight_to_the_rows_and_the_lists_grow_into_a_missing_note(
     let (mut app, _) = settings_box();
     draw(&mut app, 120, 30);
     let lists = app.box_content().height;
-    press(&mut app, &[KeyCode::Down, KeyCode::Down, KeyCode::Right]);
+    press(&mut app, &[KeyCode::Down, KeyCode::Right]);
     let rows = picker_box(&mut app).1;
-    assert!(rows[2].starts_with(" Connection    │") && rows[3].contains("│ »  Preset"), "{rows:?}");
+    assert!(rows[1].starts_with(" Connection    │") && rows[3].contains("│ »  Preset"), "{rows:?}");
     assert_eq!((footer_rows(&mut app), app.box_content().height), (Vec::new(), lists + 3));
 }
 
@@ -1425,17 +1425,17 @@ fn the_lore_tab_lists_the_books_over_the_activation_settings() {
     assert_eq!(set, ("5".to_owned(), "[ ]".to_owned()));
 }
 
-fn appearance() -> App {
+fn general() -> App {
     let (mut app, _events) = start();
     reply_chat(&mut app, "Hello.");
-    open_settings(&mut app, Category::Appearance);
+    open_settings(&mut app, Category::General);
     app
 }
 
 #[test]
-fn the_appearance_rows_have_no_status_row_and_a_boolean_flips_on_enter() {
-    let mut app = appearance();
-    assert!(settings(&mut app).changes_in(Category::Appearance).is_none());
+fn the_general_rows_have_no_status_row_and_a_boolean_flips_on_enter() {
+    let mut app = general();
+    assert!(settings(&mut app).changes_in(Category::General).is_none());
     assert_eq!(value_of(&mut app, "Show message timestamps", 0).0, "[x]");
     open_row(&mut app, "Show message timestamps");
     assert_eq!(value_of(&mut app, "Show message timestamps", 0).0, "[ ]");
@@ -1550,7 +1550,7 @@ fn every_scheme_s_on_accent_reads_on_its_accent() {
 fn schemes() -> App {
     let (mut app, _events) = start();
     reply_chat(&mut app, "A [link](https://example.com).");
-    open_settings(&mut app, Category::Appearance);
+    open_settings(&mut app, Category::General);
     open_row(&mut app, "Theme colors");
     app
 }

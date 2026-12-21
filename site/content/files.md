@@ -23,7 +23,7 @@ To back Ashyo up, copy the two folders. To move to another machine, copy them th
 
 ## The settings file {#config-file}
 
-`ashyo.json` holds your whole [Library](@/library.md), every preset and lore book, together with the app-wide settings from the General and Appearance tabs, the defaults new chats start from, and a few values that have no row on screen. Ashyo writes it every time you change something, so there is no save step and nothing to lose if the power goes.
+`ashyo.json` holds your whole [Library](@/library.md), every preset and lore book, together with the app-wide settings from the General tab, the defaults new chats start from, and a few values that have no row on screen. Ashyo writes it every time you change something, so there is no save step and nothing to lose if the power goes.
 
 The file is sparse: only values that differ from Ashyo's defaults and built-ins are written, and a built-in item you never changed does not appear at all. A missing file simply means the built-in defaults, which is why a first run opens Settings.
 

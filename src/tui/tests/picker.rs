@@ -1373,9 +1373,9 @@ fn openrouter_prices_show_left_of_the_context_in_the_dialog_and_the_model_row() 
         priced_model_row(&mut app, 120),
         [
             " General       │  Model One  test/model-1               $3/$15 per M   262144 context",
-            " Appearance    │  Auto Router  openrouter/auto                        2000000 context",
-            " Connection    │ »Model Three •  test/model-3                   free",
-            " Samplers      │  Model Four  test/model-4          $0.5/$1.25 per M     8192 context",
+            " Connection    │  Auto Router  openrouter/auto                        2000000 context",
+            " Samplers      │ »Model Three •  test/model-3                   free",
+            " Prompt        │  Model Four  test/model-4          $0.5/$1.25 per M     8192 context",
         ],
         "the Model row lists them alike"
     );
@@ -1398,9 +1398,9 @@ fn a_model_list_too_narrow_for_the_price_and_the_context_drops_the_context() {
         priced_model_row(&mut app, 80),
         [
             " General       │  Model One  test/model-1  $3/$15 per M",
-            " Appearance    │  Auto Router  openrouter/auto",
-            " Connection    │ »Model Three •  test/model-3      free",
-            " Samplers      │  Model Four  test/m…  $0.5/$1.25 per M",
+            " Connection    │  Auto Router  openrouter/auto",
+            " Samplers      │ »Model Three •  test/model-3      free",
+            " Prompt        │  Model Four  test/m…  $0.5/$1.25 per M",
         ],
         "and of an 80-column Model row, each name keeping what its own price leaves"
     );
@@ -1442,7 +1442,7 @@ fn every_boxs_rows_reach_its_two_blank_columns_whether_or_not_they_scroll() {
             command(&mut app, open);
         }
         let keys: &[KeyCode] = match open {
-            "/settings" => &[KeyCode::Down, KeyCode::Down, KeyCode::Right],
+            "/settings" => &[KeyCode::Down, KeyCode::Right],
             "itemization" => &[KeyCode::Tab, KeyCode::Down, KeyCode::Enter],
             _ => &[],
         };

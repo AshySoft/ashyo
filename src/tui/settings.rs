@@ -37,7 +37,6 @@ pub const FIRST_RUN: &str = "Set up a connection to start chatting.";
 #[derive(Debug, Clone, Copy, PartialEq, Eq, IntoStaticStr)]
 pub enum Category {
     General,
-    Appearance,
     Connection,
     Samplers,
     Prompt,
@@ -45,9 +44,8 @@ pub enum Category {
     Lore,
 }
 
-pub const CATEGORIES: [Category; 7] = [
+pub const CATEGORIES: [Category; 6] = [
     Category::General,
-    Category::Appearance,
     Category::Connection,
     Category::Samplers,
     Category::Prompt,
@@ -121,7 +119,7 @@ impl Content for Settings {
 
     fn sections(&self, index: usize) -> Vec<Section> {
         match CATEGORIES[index] {
-            category @ (Category::General | Category::Appearance) => vec![Section::top(self.ui_rows(category))],
+            Category::General => vec![Section::top(self.ui_rows())],
             Category::Connection => self.connection_sections(),
             Category::Samplers => self.sampler_sections(),
             Category::Prompt => self.prompt_sections(),
@@ -251,16 +249,15 @@ impl Settings {
     pub fn changes_in(&self, category: Category) -> Option<usize> {
         let s = &self.view;
         Some(match category {
-            Category::General | Category::Appearance | Category::Participants | Category::Lore => return None,
+            Category::General | Category::Participants | Category::Lore => return None,
             Category::Connection => self.changes(Kind::Connection),
             Category::Samplers => (s.connection_protocol).map_or(0, |protocol| self.changes(Kind::samplers(protocol))),
             Category::Prompt => self.changes(Kind::SystemPrompt),
         })
     }
 
-    fn ui_rows(&self, category: Category) -> Vec<Row> {
+    fn ui_rows(&self) -> Vec<Row> {
         (self.ui.iter())
-            .filter(|spec| spec.category == Some(category.name()))
             .map(|spec| {
                 let options = field::choices(&spec.options);
                 let row = Row::of(Target::Ui(spec.key), spec, &spec.value.value, &spec.value.display, options);

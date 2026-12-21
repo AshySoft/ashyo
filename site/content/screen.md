@@ -123,7 +123,7 @@ Some boxes have a **tab strip** under the title: the itemization and the log vie
 
 ## Colors {#themes}
 
-The **Theme colors** row on the **Appearance** tab of Settings offers ten color schemes. While you browse the list the whole screen previews each scheme live. The Settings box shows the scheme at full strength, and the screen behind it shows the scheme dimmed, as behind any box.
+The **Theme colors** row on the **General** tab of Settings offers ten color schemes. While you browse the list the whole screen previews each scheme live. The Settings box shows the scheme at full strength, and the screen behind it shows the scheme dimmed, as behind any box.
 
 | Scheme | Background |
 |---|---|
@@ -177,7 +177,7 @@ Some terminals block clipboard access through OSC 52 by default for safety. If "
 
 ## Reply alerts {#alerts}
 
-Ashyo can tell you when a reply is in, so you can leave it generating and switch to something else. The **Reply alert** row on the Appearance tab of Settings has three values: **Off**, **When unfocused** (the default, which fires only while your terminal window does not have focus) and **Always**. Alerts go out as desktop notifications titled "Ashyo" through `notify-send`; if that is not installed, Ashyo rings the terminal bell instead.
+Ashyo can tell you when a reply is in, so you can leave it generating and switch to something else. The **Reply alert** row on the General tab of Settings has three values: **Off**, **When unfocused** (the default, which fires only while your terminal window does not have focus) and **Always**. Alerts go out as desktop notifications titled "Ashyo" through `notify-send`; if that is not installed, Ashyo rings the terminal bell instead.
 
 Ashyo learns about focus from your terminal, which reports each time its window gains or loses focus. Ashyo counts its window as focused from the moment it starts, since you have just launched it, and only a report that the window lost focus makes it count as unfocused. So a terminal that never reports focus never raises an alert under **When unfocused**; with such a terminal, pick **Always** instead.
 
