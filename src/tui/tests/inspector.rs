@@ -130,6 +130,24 @@ fn consecutive(screen: &[String], texts: &[&str]) -> bool {
     texts.windows(2).all(|pair| at(pair[1]) == at(pair[0]) + 1)
 }
 
+fn paced(pace: Pace) -> Vec<String> {
+    let (mut app, _events) = start();
+    let inspected = context::Itemization { prompt: Some(synthetic_prompt()), moved: false, pace };
+    app.boxes = vec![Surface::Itemization(Box::new(Itemization::new(inspected)))];
+    let rows = box_at(&mut app, 160, 50).1;
+    let generated = rows.iter().position(|row| row.starts_with("Generated")).unwrap();
+    rows[generated + 1..].iter().take_while(|row| !row.is_empty()).cloned().collect()
+}
+
+#[test]
+fn the_overview_gives_a_replys_pace_after_generated_leaving_out_a_figure_not_known() {
+    let full = paced(Pace { first_token: Some(0.75), seconds: Some(1.75), rate: Some(23.0 / 1.75) });
+    let rate = set("Token rate", 21, "13.1 t/s");
+    assert_eq!(full, [set("Time to first token", 21, "0.75s"), set("Generation time", 21, "1.75s"), rate]);
+    let sparse = paced(Pace { seconds: Some(0.5), ..Pace::default() });
+    assert_eq!(sparse, [set("Generation time", 17, "0.50s")]);
+}
+
 #[test]
 fn the_overviews_budget_rows_and_skipped_lore_rows_run_together() {
     let screen = rows(&draw(&mut recorded("the prompt"), 160, 60));

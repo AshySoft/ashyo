@@ -626,7 +626,6 @@ impl App {
             KeyCode::Char('c') => return self.goto_context_marker(),
             KeyCode::Left if !live => chat.swipe_marked(Direction::Left),
             KeyCode::Right if !live => chat.swipe_marked(Direction::Right),
-            KeyCode::Char('t') => return chat.toggle_timing(),
             KeyCode::Char('e') | KeyCode::Delete if forking => return self.fail(Failure::refusal(FORKING)),
             KeyCode::Char('e') if !live => return self.edit_marked(),
             KeyCode::Char('i') => chat.itemize_selected(),

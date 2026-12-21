@@ -19,28 +19,13 @@ pub fn zone() -> TimeZone {
 }
 
 const DATE_TIME: &str = "%Y-%m-%d %I:%M%P";
-const DATE_TIME_SECONDS: &str = "%Y-%m-%d %I:%M:%S%P";
-
-fn date_time(timestamp: Timestamp, format: &str) -> String {
-    timestamp.jiff().to_zoned(zone()).strftime(format).to_string()
-}
 
 pub fn time(timestamp: Timestamp) -> String {
-    date_time(timestamp, DATE_TIME)
+    timestamp.jiff().to_zoned(zone()).strftime(DATE_TIME).to_string()
 }
 
-pub fn timestamp(timestamp: Option<Timestamp>) -> String {
-    match timestamp {
-        Some(timestamp) => date_time(timestamp, DATE_TIME_SECONDS),
-        None => "unknown".to_owned(),
-    }
-}
-
-pub fn seconds(seconds: Option<f64>) -> String {
-    match seconds {
-        Some(seconds) => format!("{seconds:.2}s"),
-        None => "0s".to_owned(),
-    }
+pub fn seconds(seconds: f64) -> String {
+    format!("{seconds:.2}s")
 }
 
 pub fn maybe_time(timestamp: Option<Timestamp>) -> String {
@@ -215,7 +200,7 @@ mod tests {
     fn a_date_time_reads_as_an_iso_date_and_a_zero_padded_12_hour_clock() {
         set_zone(TimeZone::UTC);
         assert_eq!(time(at("2026-10-02T03:24:07Z")), "2026-10-02 03:24am");
-        assert_eq!(timestamp(Some(at("2026-10-02T15:24:07Z"))), "2026-10-02 03:24:07pm");
+        assert_eq!(time(at("2026-10-02T15:24:07Z")), "2026-10-02 03:24pm");
     }
 
     #[test]

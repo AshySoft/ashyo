@@ -192,7 +192,7 @@ The notification reads "*speaker* replied in *chat*", or "*speaker* sent an empt
 Ashyo writes dates, times, durations and sizes the same way whatever your locale:
 
 - **Dates** are written year, month and day in numbers, as `YYYY-MM-DD`.
-- **Times** are 12-hour with am and pm, with seconds where they matter. A time Ashyo does not know reads "unknown", and a missing time or a zero duration reads "—".
+- **Times** are 12-hour with am and pm. A missing time or a zero duration reads "—".
 - **Durations** start at the largest non-zero unit and pad nothing: "42s", "1h 5m 3s", "1d 0h 0m 4s". Short timings are given in seconds with two decimals.
 - **Sizes** use B, KiB, MiB and GiB with one decimal. Token counts on the status bar shorten to "12.3K" and "1.25M", in thousands and millions rather than binary units; the [itemization](@/context.md#itemization) writes them in full with a comma every three digits, as in "12,345".
 

@@ -85,7 +85,6 @@ With the transcript focused. Explained in [Marking messages](@/transcript.md#mar
 | <kbd>Shift+↑</kbd> / <kbd>Shift+↓</kbd> | Select a range from the mark. |
 | <kbd>Home</kbd> / <kbd>End</kbd> | Scroll to either end, or extend a range to it. |
 | <kbd>PageUp</kbd> / <kbd>PageDown</kbd> | Scroll by a screen, or extend a range by a screen. |
-| <kbd>t</kbd> | Show or hide the marked reply's timing lines. |
 | <kbd>e</kbd> | Edit the marked message in place. |
 | <kbd>i</kbd> | Open the marked reply's prompt itemization. |
 | <kbd>Ctrl+C</kbd>, <kbd>Ctrl+Shift+C</kbd> | Copy the marked message or range. |

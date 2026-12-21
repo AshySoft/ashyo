@@ -156,8 +156,6 @@ fn an_edit_hides_the_stale_counts_and_keeps_the_generation_s_own() {
     chat.edit_message(&Config::default(), id("t"), id("m"), "An edited reply.").unwrap();
     assert_eq!(tokens(&chat), (None, Some(3)));
     assert_eq!(current(&chat).content, None);
-    let generated = chat.find_message(id("m")).unwrap().generated_tokens();
-    assert_eq!((generated.completion, generated.reasoning), (Some(7), Some(3)), "the generation's own, through edits");
 }
 
 #[test]

@@ -8,11 +8,11 @@ use std::sync::mpsc;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use ashyo::chat::{Message, Patch, Timing};
+use ashyo::chat::{Message, Patch};
 use ashyo::config::{ChatSortBy, ColorScheme, GenerationType, Kind, PromptPostProcessing, Protocol};
 use ashyo::context::{
     self, Budget, Estimate, Eviction, EvictionRun, Item, ItemizedPrompt, Method, Origin, Overview, OverviewCategory,
-    OverviewChild, OverviewKey, Plan, Presentation, PromptBudget, Snapshot,
+    OverviewChild, OverviewKey, Pace, Plan, Presentation, PromptBudget, Snapshot,
 };
 use ashyo::prompt::{Candidate, CandidateKind, Inputs, Role};
 use ashyo::provider::ModelProvider;
@@ -987,7 +987,7 @@ fn itemization(app: &mut App) -> &mut Itemization {
 }
 
 fn itemized(prompt: ItemizedPrompt, moved: bool) -> Surface {
-    let itemization = context::Itemization { prompt: Some(prompt), moved };
+    let itemization = context::Itemization { prompt: Some(prompt), moved, pace: Pace::default() };
     Surface::Itemization(Box::new(Itemization::new(itemization)))
 }
 
@@ -1151,11 +1151,9 @@ fn reach(buffer: &Buffer, text: &str, last: bool) -> (u16, u16) {
 
 #[derive(Clone, Copy, Default)]
 struct Figures {
-    content_tokens: Option<u32>,
-    completion_tokens: u32,
-    reasoning_tokens: u32,
-    generation_duration: f64,
-    received: Option<f64>,
+    content: Option<u32>,
+    completion: u32,
+    reasoning: u32,
 }
 
 fn queued() -> ashyo::chat::Timestamp {
@@ -1167,17 +1165,10 @@ fn add_figured_turn(app: &App, id: &str, figures: Figures) {
         let mut message = Message::model(chat);
         message.content = Arc::new("Answer.".into());
         message.time_created = queued();
-        message.content_tokens = figures.content_tokens;
+        message.content_tokens = figures.content;
         let model = message.reply_mut();
-        model.completion_tokens = figures.completion_tokens;
-        model.reasoning_tokens = figures.reasoning_tokens;
-        model.timing = Timing {
-            generation_duration: figures.generation_duration,
-            reply_received_time: figures.received.map(|seconds| {
-                ashyo::chat::Timestamp::from_jiff(queued().jiff() + jiff::SignedDuration::from_secs_f64(seconds))
-                    .unwrap()
-            }),
-        };
+        model.completion_tokens = figures.completion;
+        model.reasoning_tokens = figures.reasoning;
         message
     });
 }

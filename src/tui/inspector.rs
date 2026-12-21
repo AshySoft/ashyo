@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use ashyo::context::{self, EvictionStrategy, ItemizedPrompt, Overview, SkipReason};
+use ashyo::context::{self, EvictionStrategy, ItemizedPrompt, Overview, Pace, SkipReason};
 use ashyo::runtime::{self, Answer, Preview, Runtime};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::buffer::Buffer;
@@ -176,7 +176,7 @@ impl Itemization {
         };
         let (mut headers, mut rows) = (Vec::new(), Vec::new());
         match self.view {
-            View::Overview => lines.extend(overview(prompt, width)),
+            View::Overview => lines.extend(overview(prompt, self.inspected.pace, width)),
             View::Breakdown => headers = self.breakdown(prompt, width, &mut lines),
             View::Prompt => rows = wrap_ranges(&prompt.artifact, width),
         }
@@ -349,7 +349,7 @@ fn table(entries: Vec<Entry>, width: usize) -> Vec<Line<'static>> {
 }
 
 #[expect(clippy::cast_precision_loss)]
-fn overview(prompt: &ItemizedPrompt, width: usize) -> Vec<Line<'static>> {
+fn overview(prompt: &ItemizedPrompt, pace: Pace, width: usize) -> Vec<Line<'static>> {
     let snapshot = &prompt.snapshot;
     let inputs = &snapshot.inputs;
     let model = inputs.model.clone().unwrap_or_default();
@@ -365,6 +365,9 @@ fn overview(prompt: &ItemizedPrompt, width: usize) -> Vec<Line<'static>> {
         ("Player", inputs.player.clone()),
         ("Narrator", inputs.narrator.clone()),
         ("Generated", format::time(snapshot.time_created)),
+        ("Time to first token", pace.first_token.map(format::seconds).unwrap_or_default()),
+        ("Generation time", pace.seconds.map(format::seconds).unwrap_or_default()),
+        ("Token rate", pace.rate.map(|rate| format!("{rate:.1} t/s")).unwrap_or_default()),
     ];
     let facts =
         meta.into_iter().filter(|(_, value)| !value.is_empty()).map(|(label, value)| row(label, value)).collect();

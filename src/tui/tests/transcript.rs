@@ -2478,13 +2478,7 @@ fn each_chat_recalls_only_what_was_sent_while_it_showed() {
 #[test]
 fn the_card_header_follows_its_switches_and_its_token_figures() {
     let (mut app, _events) = start();
-    let figures = Figures {
-        content_tokens: Some(12),
-        completion_tokens: 20,
-        reasoning_tokens: 3,
-        generation_duration: 1.75,
-        received: None,
-    };
+    let figures = Figures { content: Some(12), completion: 20, reasoning: 3 };
     figured_chat(&mut app, figures);
     let (name, time) = participant_and_time(&app);
     for (flip, expected, why) in [
@@ -2502,10 +2496,10 @@ fn the_card_header_follows_its_switches_and_its_token_figures() {
         assert_eq!(header(&app), expected, "{why}");
     }
     for (figures, count, why) in [
-        (Figures { content_tokens: Some(0), ..figures }, " · 3t", "a content count of zero is a count"),
-        (Figures { content_tokens: None, ..figures }, " · 23t", "uncounted content"),
-        (Figures { content_tokens: None, completion_tokens: 0, ..figures }, "", "neither above zero, nothing shown"),
-        (Figures { content_tokens: Some(7), ..Figures::default() }, " · 7t", "content alone"),
+        (Figures { content: Some(0), ..figures }, " · 3t", "a content count of zero is a count"),
+        (Figures { content: None, ..figures }, " · 23t", "uncounted content"),
+        (Figures { content: None, completion: 0, ..figures }, "", "neither above zero, nothing shown"),
+        (Figures { content: Some(7), ..Figures::default() }, " · 7t", "content alone"),
     ] {
         figured_chat(&mut app, figures);
         let name = participant_and_time(&app).0;
@@ -2513,113 +2507,16 @@ fn the_card_header_follows_its_switches_and_its_token_figures() {
     }
 }
 
-fn toggle_timing(app: &mut App, at: usize) {
-    mark(app, at);
-    press(app, &[KeyCode::Char('t')]);
-}
-
-fn timings(app: &App) -> Vec<String> {
-    card_rows(app).into_iter().filter_map(|row| Some(row.split_once("Generation time: ")?.1.to_owned())).collect()
-}
-
-fn timed(figures: Figures) -> App {
+#[test]
+fn a_streaming_swipe_shows_no_token_count_of_the_alternate_it_replaces() {
     let (mut app, _events) = start();
-    figured_chat(&mut app, figures);
-    app
-}
-
-const FULL: Figures = Figures {
-    content_tokens: Some(12),
-    completion_tokens: 20,
-    reasoning_tokens: 3,
-    generation_duration: 1.75,
-    received: Some(0.75),
-};
-
-const SPARSE: Figures = Figures {
-    content_tokens: Some(12),
-    completion_tokens: 0,
-    reasoning_tokens: 0,
-    generation_duration: 0.5,
-    received: None,
-};
-
-#[test]
-fn t_draws_the_timing_lines_under_the_marked_messages_header_and_t_again_hides_them() {
-    let mut app = timed(FULL);
-    assert_eq!(card_rows(&app)[1], "Answer.", "hidden by default");
-    toggle_timing(&mut app, 0);
-    let queued_at = super::format::timestamp(Some(queued()));
-    let model = shown_chat(&app).turns[0].active().reply.as_deref().unwrap();
-    let received_at = super::format::timestamp(model.timing.reply_received_time);
-    let lines = [
-        format!("Generation queued: {queued_at}"),
-        format!("Reply received: {received_at}"),
-        "Time to first token: 0.75s".to_owned(),
-        "Generation time: 1.75s".to_owned(),
-        "Token rate: 13.1 t/s".to_owned(),
-        "Answer.".to_owned(),
-    ];
-    assert_eq!(card_rows(&app)[1..7], lines, "the rate the completion and reasoning tokens over the generation time");
-    toggle_timing(&mut app, 0);
-    assert_eq!(card_rows(&app)[1], "Answer.");
-}
-
-#[test]
-fn sparse_timing_reads_unknown_and_zero_and_drops_the_rate() {
-    let mut app = timed(SPARSE);
-    toggle_timing(&mut app, 0);
-    let queued_at = super::format::timestamp(Some(queued()));
-    let lines = [
-        format!("Generation queued: {queued_at}"),
-        "Reply received: unknown".to_owned(),
-        "Time to first token: 0s".to_owned(),
-        "Generation time: 0.50s".to_owned(),
-        "Answer.".to_owned(),
-    ];
-    assert_eq!(card_rows(&app)[1..6], lines);
-}
-
-#[test]
-fn a_reply_received_before_its_queueing_reads_zero_to_first_token() {
-    let mut app = timed(Figures { received: Some(-2.0), ..SPARSE });
-    toggle_timing(&mut app, 0);
-    assert_eq!(card_rows(&app)[3], "Time to first token: 0s");
-}
-
-#[test]
-fn t_on_a_reply_with_no_duration_does_nothing_silently() {
-    let mut app = timed(Figures::default());
-    let revised = shown_chat(&app).revised();
-    toggle_timing(&mut app, 0);
-    assert_eq!((shown_chat(&app).revised(), failure(&mut app)), (revised, None));
-}
-
-#[test]
-fn each_alternate_keeps_its_timing_choice_and_a_new_swipe_streams_and_finishes_with_it_hidden() {
-    use ashyo::runtime::Direction::{Left, Right};
-    let (mut app, _events) = start();
-    let id = figured_chat(&mut app, Figures { completion_tokens: 20, generation_duration: 1.5, ..Figures::default() });
-    toggle_timing(&mut app, 0);
+    let id = figured_chat(&mut app, Figures { completion: 20, ..Figures::default() });
     let turn = shown_chat(&app).turns[0].id;
     set_live(&mut app, Generate::Swipe(turn));
     app.handle_event(delta(&id, "Again."));
     app.ui.show_message_token_count = true;
     let rows = card_rows(&app);
-    let figured = rows.iter().filter(|row| row.contains("Generation") || row.contains(" · 20t")).count();
-    assert_eq!(figured, 0, "the swipe streams with no figure of the alternate it replaces: {rows:#?}");
-    let swiped = app.runtime.with_chat(&id, |chat| {
-        let mut message = model_message(chat, "Again.");
-        message.reply_mut().timing.generation_duration = 2.0;
-        chat.append_message(turn, message)
-    });
-    swiped.unwrap().unwrap();
-    app.handle_event(turn_event!(Stopped, &id, tail_view(&app, &id)));
-    assert!(timings(&app).is_empty(), "finished, the new alternate hides its timing");
-    cycle(&mut app, 0, Left);
-    assert_eq!(timings(&app), ["1.50s"], "the earlier alternate shows its timing again");
-    cycle(&mut app, 0, Right);
-    assert!(timings(&app).is_empty(), "and the new one still hides its own");
+    assert!(!rows.iter().any(|row| row.contains(" · 20t")), "{rows:#?}");
 }
 
 #[test]
@@ -2669,32 +2566,18 @@ fn the_send_command_adds_nothing_while_a_reply_generates_keeping_the_text() {
 }
 
 #[test]
-fn a_replys_timing_reasoning_body_and_swipe_counter_start_at_the_pages_edge_the_reasoning_two_further() {
+fn a_replys_reasoning_body_and_swipe_counter_start_at_the_pages_edge_the_reasoning_two_further() {
     let (mut app, _events) = start();
     app.ui.verbose = true;
     chat_of(&mut app, &[Model("Here's a story.", "Hmm.")]);
-    said(&mut shown_chat_mut(&mut app).turns[0]).reply_mut().timing.generation_duration = 1.5;
-    toggle_timing(&mut app, 0);
-    let lines: Vec<(usize, String)> = (card_rows(&app)[1..12].iter())
+    let lines: Vec<(usize, String)> = (card_rows(&app)[1..8].iter())
         .map(|line| {
             let text = line.trim_start();
             (line.len() - text.len(), text.split(' ').next().unwrap().to_owned())
         })
         .collect();
     let at = |column: usize, word: &str| (column, word.to_owned());
-    let expected = [
-        at(0, "Generation"),
-        at(0, "Reply"),
-        at(0, "Time"),
-        at(0, "Generation"),
-        at(0, ""),
-        at(0, "▼"),
-        at(2, "Hmm."),
-        at(0, ""),
-        at(0, "Here's"),
-        at(0, ""),
-        at(0, "‹"),
-    ];
+    let expected = [at(0, ""), at(0, "▼"), at(2, "Hmm."), at(0, ""), at(0, "Here's"), at(0, ""), at(0, "‹")];
     assert_eq!(lines, expected);
 }
 
@@ -2876,12 +2759,6 @@ fn a_reply_ends_on_its_upright_thought_line_unless_text_or_an_edit_field_follows
     assert_eq!(around(&app), ("|▶ Thought|| ".to_owned(), Style::new().fg(P.muted), true), "an edit field");
 }
 
-fn cycle(app: &mut App, at: usize, direction: ashyo::runtime::Direction) {
-    let turn = shown_chat(app).turns[at].id;
-    app.perform(Action::CycleTurn(turn, direction));
-    settle(app);
-}
-
 #[test]
 fn a_selection_holds_its_text_as_heights_above_settle() {
     let (mut app, _events) = start();
@@ -2916,19 +2793,15 @@ fn a_search_matches_message_content_never_its_card() {
         message.time_created = queued();
         let model = message.reply_mut();
         model.reasoning = Arc::new("Pondering deeply.".into());
-        model.completion_tokens = 20;
-        model.timing.generation_duration = 5.0;
         message
     });
     add_player_turn(&app, &id, "The last word.");
     open_chat(&mut app, &id);
     app.perform(Action::SetTurnsHidden(vec![figured.id], true));
     draw(&mut app, 80, 24);
-    let at = shown_chat(&app).place(figured.id).unwrap();
-    toggle_timing(&mut app, at);
     to_transcript(&mut app);
     let time = super::format::time(queued());
-    let card = ["Narrator", &time, "hidden", "#12 ", "Generation queued", "Thought"];
+    let card = ["Narrator", &time, "hidden", "#12 ", "Thought"];
     let drawn = |app: &App| {
         let rows = all_rows(app);
         rows.iter().map(|row| super::format::spans_text(&row.line.spans)).collect::<Vec<_>>().join("\n")
@@ -3552,7 +3425,6 @@ fn every_change_leaves_the_layout_a_whole_layout_would() {
     let id = app.runtime.create_chat();
     for n in 0..40 {
         match n % 3 {
-            _ if n == 16 => add_figured_turn(&app, &id, Figures { generation_duration: 1.0, ..Figures::default() }),
             0 => drop(add_player_turn(&app, &id, &format!("Turn {n} asks.\n\nAt length."))),
             1 => drop(add_model_turn(&app, &id, &format!("Turn {n} answers."), "")),
             _ => drop(add_model_turn(&app, &id, &format!("Turn {n} thinks it over."), &format!("Turn {n} reasons."))),
@@ -3577,8 +3449,6 @@ fn every_change_leaves_the_layout_a_whole_layout_would() {
     step(&mut app, "a move down by one", &|app| app.perform(Action::MoveTurns(vec![moved], 10)));
     let failure = Report::Failure("It failed.".to_owned());
     step(&mut app, "a failure note", &|app| app.report(failure.clone()));
-    let timed = |app: &mut App| toggle_timing(app, shown_chat(app).place(turn_id(app, "Answer.")).unwrap());
-    step(&mut app, "one block's timing lines", &timed);
     let newest = shown_chat(&app).turns.back().unwrap().id;
     step(&mut app, "deleting the newest", &|app| app.perform(Action::DeleteTurns(vec![newest])));
     let (top, low) = (turn_id(&app, "Turn 1 "), turn_id(&app, "Turn 30 "));
@@ -3662,7 +3532,7 @@ fn a_streaming_block_keeps_the_laid_out_height_as_its_reasoning_arrives() {
 fn held_window() -> App {
     let (mut app, _events) = start();
     let id = app.runtime.create_chat();
-    add_figured_turn(&app, &id, Figures { completion_tokens: 20, generation_duration: 2.0, ..Figures::default() });
+    add_figured_turn(&app, &id, Figures::default());
     add_long_turns(&app, &id, 0..200);
     open_chat(&mut app, &id);
     draw(&mut app, 80, 24);
@@ -3676,16 +3546,11 @@ fn window_top(app: &mut App, width: u16) -> (u16, bool) {
 }
 
 #[test]
-fn the_window_holds_its_rows_through_a_flag_change_and_timing_lines_above() {
+fn the_window_holds_its_rows_through_a_flag_change() {
     let mut app = held_window();
     assert_eq!(window_top(&mut app, 80), (0, true), "the card's first row at the top");
     app.ui.show_message_indices = false;
     assert_eq!(window_top(&mut app, 80), (0, true), "a flag changed");
-    let chat = shown_chat_mut(&mut app);
-    chat.mark = Some(0);
-    chat.toggle_timing();
-    chat.mark = Some(101);
-    assert_eq!(window_top(&mut app, 80), (0, true), "the timing lines under the first header");
 }
 
 #[test]

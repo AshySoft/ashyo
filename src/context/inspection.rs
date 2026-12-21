@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use uuid::Uuid;
 
-use crate::chat::{Chat, Records, Result, Turn};
+use crate::chat::{Chat, Message, Records, Result, Turn};
 use crate::config::Protocol;
 use crate::prompt::Candidate;
 
@@ -64,21 +64,46 @@ impl ItemizedPrompt {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Pace {
+    pub first_token: Option<f64>,
+    pub seconds: Option<f64>,
+    pub rate: Option<f64>,
+}
+
+impl Pace {
+    pub fn of(message: &Message) -> Pace {
+        let Some(reply) = message.reply.as_deref() else {
+            return Pace::default();
+        };
+        let queued = message.time_created.jiff();
+        let first_token = (reply.timing.reply_received_time)
+            .map(|received| received.jiff().duration_since(queued).as_secs_f64().max(0.0));
+        let seconds = Some(reply.timing.generation_duration).filter(|&seconds| seconds > 0.0);
+        let tokens = Some(reply.completion_tokens).filter(|&tokens| tokens > 0);
+        let rate = tokens
+            .zip(seconds)
+            .map(|(tokens, seconds)| (f64::from(tokens) + f64::from(reply.reasoning_tokens)) / seconds);
+        Pace { first_token, seconds, rate }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Itemization {
     pub prompt: Option<ItemizedPrompt>,
     pub moved: bool,
+    pub pace: Pace,
 }
 
 pub fn read_message_itemization(records: Option<&Records>, chat: &Chat, message_id: Uuid) -> Result<Itemization> {
+    let message = chat.find_message(message_id).ok();
     let itemization = |snapshot: Option<&Snapshot>| Itemization {
         prompt: snapshot.map(|snapshot| ItemizedPrompt::numbered(snapshot, &chat.numbers())),
-        moved: chat.find_message(message_id).is_ok_and(|message| message.moved),
+        moved: message.is_some_and(|message| message.moved),
+        pace: message.map(Pace::of).unwrap_or_default(),
     };
-    let held = match chat.find_message(message_id) {
-        Ok(message) if message.reply.is_some() => chat.prompt_snapshots.get(&message_id).map(|snapshot| &**snapshot),
-        _ => None,
-    };
+    let held = message.filter(|message| message.reply.is_some()).and_then(|_| chat.prompt_snapshots.get(&message_id));
+    let held = held.map(|snapshot| &**snapshot);
     if let Some(snapshot) = held.filter(|_| chat.unsaved.holds_record(message_id)) {
         return Ok(itemization(Some(snapshot)));
     }
@@ -188,5 +213,26 @@ mod tests {
         let headers: Vec<String> =
             itemization.prompt.unwrap().items.into_iter().map(|item| item.presentation.header).collect();
         assert_eq!(headers, ["Turn 2 · Player", "Turn · Player", "Turn 1 · Player"]);
+    }
+
+    fn pace(received: Option<f64>, seconds: f64, completion: u32) -> (Option<f64>, Option<f64>, Option<f64>) {
+        let mut message = Message::model(&Chat::new(None));
+        let queued = message.time_created.jiff();
+        let reply = message.reply_mut();
+        let after = |seconds| crate::chat::Timestamp::from_jiff(queued + jiff::SignedDuration::from_secs_f64(seconds));
+        reply.timing.reply_received_time = received.and_then(after);
+        reply.timing.generation_duration = seconds;
+        (reply.completion_tokens, reply.reasoning_tokens) = (completion, 3);
+        let Pace { first_token, seconds, rate } = Pace::of(&message);
+        (first_token, seconds, rate)
+    }
+
+    #[test]
+    fn a_replys_pace_is_its_first_chunks_wait_its_generation_time_and_its_tokens_over_that_time() {
+        assert_eq!(pace(Some(0.75), 1.75, 20), (Some(0.75), Some(1.75), Some(23.0 / 1.75)));
+        assert_eq!(pace(Some(-2.0), 0.0, 20), (Some(0.0), None, None), "received before queueing, no generation time");
+        assert_eq!(pace(None, 0.5, 0), (None, Some(0.5), None), "no first chunk, no completion tokens");
+        let most = f64::from(u32::MAX) + 3.0;
+        assert_eq!(pace(None, 1.0, u32::MAX), (None, Some(1.0), Some(most)), "counts summed past u32");
     }
 }

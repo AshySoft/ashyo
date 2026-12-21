@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::thread;
 use std::time::Instant;
 
-use ashyo::chat::{Message, Role, Timestamp, Tokens};
+use ashyo::chat::{Message, Role, Tokens};
 use ashyo::config::Ui;
 use ashyo::runtime::{self, Direction, Runtime, TurnChange};
 use ashyo::transcript;
@@ -775,7 +775,7 @@ impl Batch {
         let laid = (self.turns.iter())
             .map(|turn| {
                 let said = turn.active().id;
-                let card = card_size(turn, &look, false, (None, false, ui.verbose), |(_, reasoning), text, indent| {
+                let card = card_size(turn, &look, (None, false, ui.verbose), |(_, reasoning), text, indent| {
                     let profile = Arc::new(Profile::new(0, text));
                     let height = profile.estimate(shape.width.saturating_sub(indent));
                     bodies.push((said, reasoning, height, Arc::clone(&profile)));
@@ -795,16 +795,12 @@ fn spaced((height, size): Height, rows: usize) -> Height {
 fn card_size(
     turn: &TurnView,
     look: &Look,
-    timed: bool,
     (edit, swipe, opened): (Option<&Edit>, bool, bool),
     mut body: impl FnMut(Which, &str, usize) -> (usize, Arc<Profile>),
 ) -> Height {
     let message = turn.active();
     let model = message.reply.as_deref();
     let mut rows = 1;
-    if timed && positive(message.duration()).is_some() {
-        rows += 4 + usize::from(generation_tokens(message.generated_tokens()).is_some());
-    }
     let id = Some(message.id);
     let reasoning = model.map_or("", |model| model.reasoning.as_str());
     let mut height = 0;
@@ -1014,7 +1010,7 @@ fn rendered<'a>(rendering: &'a mut Option<Rendering>, wrapped: &mut Option<Wrapp
 }
 
 fn shown(message: &Message) -> impl PartialEq + '_ {
-    let model = message.reply.as_deref().map(|model| (&model.reasoning, model.timing));
+    let model = message.reply.as_deref().map(|model| &model.reasoning);
     let said = (message.role, &message.participant, message.time_created, message.time_modified, &message.content);
     (said, message.current_tokens(), model)
 }
@@ -1052,7 +1048,6 @@ pub struct Chat {
     pub mark: Option<usize>,
     pub anchor: Option<usize>,
     pub inspector: bool,
-    timed: HashSet<Uuid>,
     pub edit: Option<Edit>,
     marker: Option<Uuid>,
     pub pending: Option<(u64, TurnChange)>,
@@ -1396,25 +1391,6 @@ impl Chat {
             return Vec::new();
         };
         self.turns.range(first..=last).map(|turn| turn.id).collect()
-    }
-
-    pub fn toggle_timing(&mut self) {
-        let Some((at, _)) = self.selection().filter(|&(first, last)| first == last) else {
-            return;
-        };
-        let turn = &self.turns[at];
-        let message = turn.active();
-        if self.streams(turn.id) || positive(message.duration()).is_none() {
-            return;
-        }
-        if !self.timed.remove(&message.id) {
-            self.timed.insert(message.id);
-        }
-        self.change(Change::Turn(at));
-    }
-
-    fn timed(&self, turn: &TurnView) -> bool {
-        self.timed.contains(&turn.active().id)
     }
 
     fn swipeable(&self) -> Option<&TurnView> {
@@ -2012,9 +1988,7 @@ impl Chat {
         let swipe = self.swipeable().is_some_and(|tail| tail.id == turn.id);
         let shape = self.shape(turn.id, look);
         let opened = self.opened(turn.active().id, look.ui.verbose);
-        card_size(turn, look, self.timed(turn), (edit, swipe, opened), |which, text, indent| {
-            self.body_height(which, shape, text, indent)
-        })
+        card_size(turn, look, (edit, swipe, opened), |which, text, indent| self.body_height(which, shape, text, indent))
     }
 
     fn render(&self, rows: &mut Rows, said: Said, shape: Shape, indent: usize) {
@@ -2092,16 +2066,6 @@ impl Chat {
             header.push(Span::styled(format!("{}edited", apart(&header)), fg(P.muted)));
         }
         rows.push(Line::from(header));
-        if swiping.is_none()
-            && self.timed(turn)
-            && let Some(seconds) = positive(message.duration())
-        {
-            let received = model.and_then(|model| model.timing.reply_received_time);
-            let generated = generation_tokens(message.generated_tokens());
-            for line in timing_lines(message.time_created, received, seconds, generated) {
-                rows.push(Line::styled(line, fg(P.dim)));
-            }
-        }
         let streaming = swiping.is_some_and(|live| live.received);
         let id = swiping.is_none().then_some(message.id);
         let shape = self.shape(turn.id, look);
@@ -2150,38 +2114,9 @@ fn apart(header: &[Span]) -> &'static str {
     if header.is_empty() { "" } else { " · " }
 }
 
-fn positive(seconds: f64) -> Option<f64> {
-    (seconds > 0.0).then_some(seconds)
-}
-
-fn generation_tokens(tokens: Tokens) -> Option<u64> {
-    let completion = tokens.completion.filter(|&completion| completion > 0)?;
-    Some(u64::from(completion) + u64::from(tokens.reasoning.unwrap_or(0)))
-}
-
 fn token_count(tokens: Tokens) -> Option<u64> {
-    match tokens.content {
-        Some(content) => Some(u64::from(content) + u64::from(tokens.reasoning.unwrap_or(0))),
-        None => generation_tokens(tokens),
-    }
-}
-
-fn timing_lines(queued: Timestamp, received: Option<Timestamp>, seconds: f64, tokens: Option<u64>) -> Vec<String> {
-    let first_token = received
-        .map(|received| received.jiff().duration_since(queued.jiff()).as_secs_f64())
-        .filter(|&seconds| seconds >= 0.0);
-    let mut lines = vec![
-        format!("Generation queued: {}", format::timestamp(Some(queued))),
-        format!("Reply received: {}", format::timestamp(received)),
-        format!("Time to first token: {}", format::seconds(first_token)),
-        format!("Generation time: {}", format::seconds(Some(seconds))),
-    ];
-    if let Some(tokens) = tokens {
-        #[expect(clippy::cast_precision_loss)]
-        let rate = tokens as f64 / seconds;
-        lines.push(format!("Token rate: {rate:.1} t/s"));
-    }
-    lines
+    let counted = tokens.content.or(tokens.completion.filter(|&completion| completion > 0))?;
+    Some(u64::from(counted) + u64::from(tokens.reasoning.unwrap_or(0)))
 }
 
 #[derive(Clone, Copy)]
