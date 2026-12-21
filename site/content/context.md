@@ -54,7 +54,7 @@ When you want to see exactly what is about to leave, turn on the inspector with 
 
 ## Prompt itemization {#itemization}
 
-After the fact, any reply can show you the prompt it came from. [Mark](@/transcript.md#mark) the reply in the transcript and press <kbd>i</kbd>. It works on one reply at a time, once the chat has finished loading, and even while a reply generates. A **Prompt itemization** box opens with three tabs you step through with <kbd>Tab</kbd> and <kbd>Shift+Tab</kbd> or pick with a click: **Overview**, **Breakdown** and **Prompt as sent**. Tabs that have nothing to show are muted.
+After the fact, any reply can show you the prompt it came from. [Mark](@/transcript.md#mark) the reply in the transcript and press <kbd>i</kbd>. It works on one reply at a time, once the chat has finished loading, and even while a reply generates. A **Prompt itemization** box opens with three tabs you step through with <kbd>Tab</kbd> or <kbd>→</kbd> and back with <kbd>Shift+Tab</kbd> or <kbd>←</kbd>, or pick with a click: **Overview**, **Breakdown** and **Prompt as sent**. Tabs that have nothing to show are muted.
 
 A reply moved after it was generated gets the note "Moved after it was generated. This is the context it was generated from, not its context now." at the top of each tab. A message with no recorded prompt shows "Nothing to show for this message." Turn numbers follow where each message sits now, and a message deleted since shows none.
 

@@ -82,7 +82,7 @@ Each level is drawn in its own color from your [theme](@/screen.md#themes): erro
 
 ### Level tabs {#log-viewer-tabs}
 
-Tabs across the top of the box name the levels: **Error**, **Warn**, **Info**, **Debug** and **Trace**. Each tab shows its own level and every more severe one, so **Info** shows errors, warnings and information, and **Trace** shows everything. The viewer opens on the tab matching your **Log level**. <kbd>Tab</kbd> steps to the next tab and <kbd>Shift+Tab</kbd> to the previous one, wrapping between **Trace** and **Error**, and a click on a tab name switches straight to it. A tab with nothing to show says "No records at this level yet."
+Tabs across the top of the box name the levels: **Error**, **Warn**, **Info**, **Debug** and **Trace**. Each tab shows its own level and every more severe one, so **Info** shows errors, warnings and information, and **Trace** shows everything. The viewer opens on the tab matching your **Log level**. <kbd>Tab</kbd> or <kbd>→</kbd> steps to the next tab and <kbd>Shift+Tab</kbd> or <kbd>←</kbd> to the previous one, wrapping between **Trace** and **Error**, and a click on a tab name switches straight to it. A tab with nothing to show says "No records at this level yet."
 
 ### Scrolling and copying {#log-viewer-scrolling}
 

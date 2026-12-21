@@ -286,6 +286,17 @@ fn shift_tab_steps_to_the_previous_view_skipping_a_muted_tab_and_wrapping() {
     assert_eq!(itemization(&mut app).view, ItemizationView::Overview);
 }
 
+#[test]
+fn right_and_left_step_the_tabs_as_tab_and_shift_tab_do() {
+    let mut app = recorded("the prompt");
+    let mut views = Vec::new();
+    for code in [KeyCode::Left, KeyCode::Right, KeyCode::Right] {
+        press(&mut app, &[code]);
+        views.push(itemization(&mut app).view);
+    }
+    assert_eq!(views, [ItemizationView::Prompt, ItemizationView::Overview, ItemizationView::Breakdown]);
+}
+
 fn bar(band: &str) -> (String, String) {
     (" Overview   Breakdown   Prompt as sent".to_owned(), band.to_owned())
 }

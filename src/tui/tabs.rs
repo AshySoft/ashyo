@@ -57,7 +57,8 @@ pub fn draw(buffer: &mut Buffer, row: Rect, tabs: &[(&str, bool)], current: usiz
 pub fn step(tabs: &[(&str, bool)], current: usize, key: KeyEvent) -> Option<usize> {
     let mut others = (1..tabs.len()).map(|n| (current + n) % tabs.len()).filter(|&at| tabs[at].1);
     match key.code {
-        KeyCode::Tab if key.modifiers.is_empty() => others.next(),
+        KeyCode::Tab | KeyCode::Right if key.modifiers.is_empty() => others.next(),
+        KeyCode::Left if key.modifiers.is_empty() => others.next_back(),
         KeyCode::BackTab if key.modifiers == KeyModifiers::SHIFT => others.next_back(),
         _ => None,
     }

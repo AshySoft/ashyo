@@ -138,7 +138,7 @@ Explained in [Boxes](@/screen.md#boxes). Each box adds its own keys below.
 | Key | Does |
 |---|---|
 | <kbd>Esc</kbd> | Step back: close an open entry, clear a filter or search, then close the box. |
-| <kbd>Tab</kbd> / <kbd>Shift+Tab</kbd> | Next or previous tab in a box with a tab strip (itemization, log viewer), wrapping and skipping unavailable tabs. |
+| <kbd>Tab</kbd> / <kbd>Shift+Tab</kbd>, <kbd>→</kbd> / <kbd>←</kbd> | Next or previous tab in a box with a tab strip (itemization, log viewer), wrapping and skipping unavailable tabs. |
 | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>PageUp</kbd> <kbd>PageDown</kbd> <kbd>Home</kbd> <kbd>End</kbd> | Scroll a read-only pane or move in a list. |
 | <kbd>Ctrl+A</kbd> | Select all in a read-only text pane. |
 | <kbd>Ctrl+C</kbd>, <kbd>Ctrl+Shift+C</kbd> | Copy the selection in a text pane and clear it. |
@@ -243,7 +243,7 @@ Explained in [The log viewer](@/files.md#log-viewer).
 
 | Key | Does |
 |---|---|
-| <kbd>Tab</kbd> / <kbd>Shift+Tab</kbd> | Next or previous level tab, wrapping between Trace and Error. |
+| <kbd>Tab</kbd> / <kbd>Shift+Tab</kbd>, <kbd>→</kbd> / <kbd>←</kbd> | Next or previous level tab, wrapping between Trace and Error. |
 | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>PageUp</kbd> <kbd>PageDown</kbd> <kbd>Home</kbd> | Scroll back through the records. |
 | <kbd>End</kbd> | Go to the newest record and follow new ones again. |
 | <kbd>Ctrl+A</kbd> | Select every record on the tab. |
@@ -258,7 +258,7 @@ Explained in [The prompt inspector](@/context.md#inspector) and [Itemization](@/
 |---|---|
 | <kbd>Enter</kbd> | Inspector: send the prompt as shown. Itemization's Breakdown tab: expand the selected row. |
 | <kbd>Esc</kbd> | Inspector: cancel the send. Itemization: close. |
-| <kbd>Tab</kbd> / <kbd>Shift+Tab</kbd> | Itemization: step forward or back through Overview, Breakdown and Prompt as sent. |
+| <kbd>Tab</kbd> / <kbd>Shift+Tab</kbd>, <kbd>→</kbd> / <kbd>←</kbd> | Itemization: step forward or back through Overview, Breakdown and Prompt as sent. |
 | <kbd>↑</kbd> / <kbd>↓</kbd> | Breakdown: select a row. Elsewhere, scroll. |
 | <kbd>Ctrl+A</kbd> | Prompt as sent: select all. |
 | mouse drag | Prompt as sent: select; <kbd>Ctrl+C</kbd> copies. |
