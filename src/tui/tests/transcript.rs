@@ -467,6 +467,15 @@ fn copied_search() -> (App, String) {
 }
 
 #[test]
+fn the_status_line_reads_editing_in_the_text_color_while_a_message_is_edited() {
+    let (mut app, base) = five_turns();
+    button(&mut app, Glyph::Edit, 0);
+    let buffer = draw(&mut app, 120, 24);
+    let line = row(&buffer, 22);
+    assert_eq!((fg_at(&buffer, column_of(&line, "editing"), 22), line), (P.text, format!("{base} · editing")));
+}
+
+#[test]
 fn the_status_lines_matches_and_copy_read_in_the_text_color() {
     let (mut app, base) = copied_search();
     let buffer = draw(&mut app, 120, 24);

@@ -90,6 +90,9 @@ pub fn line(
         if chat.inspector {
             left.push(vec![Span::styled("inspect", fg(P.warning))]);
         }
+        if chat.edit.is_some() {
+            left.push(plain("editing".to_owned()));
+        }
         if !transcript.query.is_empty() {
             left.push(plain(match transcript.matches.len() {
                 0 => "no matches".to_owned(),

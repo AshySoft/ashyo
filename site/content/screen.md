@@ -56,6 +56,7 @@ The status bar tells you where you are and how full the model's context is. Read
 
 - The **chat name** in a dim gray. A chat you have not named shows its file name without the `.db` ending.
 - "inspect" in the warning color when the [prompt inspector](@/context.md#inspector) is on for this chat.
+- "editing" while you [edit a message](@/transcript.md#inline-editing) in place.
 - "3/17" or "no matches" while a [search](@/transcript.md#search) has run.
 - Short confirmations that stay for three seconds: "copied", "deleted N messages", "saved preset", and "verbose on" or "verbose off" when you flip [Verbose mode](@/transcript.md#reasoning). When no chat is shown, these appear alone.
 
