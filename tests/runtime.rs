@@ -685,8 +685,8 @@ fn a_failed_sweep_is_logged_once() {
 fn an_invalid_ui_value_is_refused_at_its_path_and_kept_out() {
     let (memory, runtime) = scratch::prepared();
     let cases = [
-        (json!({"show_message_indices": false, "color_scheme": "red"}), "config.ui.color_scheme"),
-        (json!({"show_message_indices": false, "message_font_size": "large"}), "config.ui.message_font_size"),
+        (json!({"show_message_timestamps": false, "color_scheme": "red"}), "config.ui.color_scheme"),
+        (json!({"show_message_timestamps": false, "message_font_size": "large"}), "config.ui.message_font_size"),
     ];
     for (change, path) in cases {
         let (Error::Config(error) | Error::InvalidValue { source: error, .. }) =
@@ -704,7 +704,7 @@ fn an_invalid_ui_value_is_refused_at_its_path_and_kept_out() {
 fn a_ui_update_whose_config_cannot_be_written_is_not_kept() {
     let (memory, runtime) = scratch::prepared();
     memory.fail(Name::Config, Some("blocked"));
-    let error = runtime.update_ui(&map(json!({"show_message_indices": false}))).unwrap_err();
+    let error = runtime.update_ui(&map(json!({"show_message_timestamps": false}))).unwrap_err();
     assert!(matches!(error, Error::Config(_)), "{error}");
     assert_eq!(runtime.config().to_value(), Config::default().to_value());
     assert!(!memory.exists(Name::Config));
@@ -713,10 +713,10 @@ fn a_ui_update_whose_config_cannot_be_written_is_not_kept() {
 #[test]
 fn a_saved_ui_update_is_kept() {
     let (memory, runtime) = scratch::prepared();
-    runtime.update_ui(&map(json!({"color_scheme": "rose_mist", "show_message_indices": false}))).unwrap();
+    runtime.update_ui(&map(json!({"color_scheme": "rose_mist", "show_message_timestamps": false}))).unwrap();
     let mut expected = Config::default();
     expected.ui.color_scheme = ColorScheme::RoseMist;
-    expected.ui.show_message_indices = false;
+    expected.ui.show_message_timestamps = false;
     assert_eq!(runtime.config().to_value(), expected.to_value());
     assert_eq!(Config::load(&memory).unwrap(), expected);
 }

@@ -1757,14 +1757,12 @@ impl Chat {
         }
     }
 
-    fn named(ui: &Ui, name: &str, style: Style, number: usize) -> Vec<Span<'static>> {
+    fn named(name: &str, style: Style, number: usize) -> Vec<Span<'static>> {
         let mut header = Vec::new();
         if !name.is_empty() {
             header.push(Span::styled(name.to_owned(), style));
         }
-        if ui.show_message_indices {
-            header.push(Span::styled(format!("{}#{number}", apart(&header)), fg(P.muted)));
-        }
+        header.push(Span::styled(format!("{}#{number}", apart(&header)), fg(P.muted)));
         header
     }
 
@@ -1844,7 +1842,7 @@ impl Chat {
             let card = Card { turn, number: block.number, swiping: Some(live), look };
             return self.card(rows, &card);
         }
-        rows.push(Line::from(Self::named(look.ui, &self.narrator, bold(P.narrator), block.number)));
+        rows.push(Line::from(Self::named(&self.narrator, bold(P.narrator), block.number)));
         rows.push(Line::default());
         let text = live_text(live, look.now);
         let said = Said { which: (None, false), text: &text, streaming: live.received };
@@ -1947,7 +1945,7 @@ impl Chat {
         let message = turn.active();
         let edit = self.edit.as_ref().filter(|edit| edit.turn == turn.id);
         let role_style = bold(message.role.pick([P.player, P.narrator, P.system]));
-        let mut header = Self::named(ui, &message.participant, role_style, number);
+        let mut header = Self::named(&message.participant, role_style, number);
         if ui.show_message_timestamps {
             let time = format::time(message.time_modified.unwrap_or(message.time_created));
             header.push(Span::styled(format!("{}{time}", apart(&header)), fg(P.muted)));

@@ -129,7 +129,6 @@ fn the_ui_preferences_round_trip_and_write_only_what_differs() {
         "log_level": "debug", "lore_entry_sort_ascending": false,
         "lore_entry_sort_by": "insertion_order",
         "reply_alert": "always",
-        "show_message_indices": false,
         "show_message_timestamps": false, "show_message_token_count": true, "verbose": true
     }});
     let config = load(&every.clone()).unwrap();
@@ -138,7 +137,7 @@ fn the_ui_preferences_round_trip_and_write_only_what_differs() {
     config.ui.show_message_token_count = true;
     assert_eq!(config.to_value(), json!({"version": 0, "ui": {"show_message_token_count": true}}));
     assert_eq!(
-        round_trip(&json!({"ui": {"color_scheme": "ashyo_dark", "show_message_indices": true}})),
+        round_trip(&json!({"ui": {"color_scheme": "ashyo_dark", "show_message_timestamps": true}})),
         json!({"version": 0})
     );
 }

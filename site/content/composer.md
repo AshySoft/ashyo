@@ -135,7 +135,7 @@ A command that takes no argument refuses one, a command that takes text refuses 
 
 ## Message numbers {#message-numbers}
 
-With **Show message indices** on (the default), every message header shows its number after the speaker's name, counting the chat's messages from 1. `/copy`, `/delete`, `/hide`, `/unhide` and `/move` take these numbers, and `/fork` takes a single one. A list may hold single numbers and ranges separated by commas, and a range may run backwards, so `3,7-9,12-10` means messages 3, 7, 8, 9, 10, 11 and 12. Duplicates are merged. A number in a list past the end is refused with "no message #N; the chat has K messages". While a long chat is still loading, the numbers already account for the messages not loaded yet.
+Every message header shows its number after the speaker's name, counting the chat's messages from 1. `/copy`, `/delete`, `/hide`, `/unhide` and `/move` take these numbers, and `/fork` takes a single one. A list may hold single numbers and ranges separated by commas, and a range may run backwards, so `3,7-9,12-10` means messages 3, 7, 8, 9, 10, 11 and 12. Duplicates are merged. A number in a list past the end is refused with "no message #N; the chat has K messages". While a long chat is still loading, the numbers already account for the messages not loaded yet.
 
 ## Focus and global keys {#focus}
 

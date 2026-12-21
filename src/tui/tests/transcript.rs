@@ -2280,14 +2280,12 @@ fn the_card_header_follows_its_switches_and_its_token_figures() {
     figured_chat(&mut app, figures);
     let (name, time) = participant_and_time(&app);
     for (flip, expected, why) in [
-        (None, format!("{name} · #1 · {time}"), "the defaults: indices and timestamps on, the count off"),
+        (None, format!("{name} · #1 · {time}"), "the defaults: the timestamp on, the count off"),
         (Some("count"), format!("{name} · #1 · {time} · 15t"), "the token count"),
-        (Some("indices"), format!("{name} · {time} · 15t"), "no index"),
-        (Some("timestamps"), format!("{name} · 15t"), "no time"),
+        (Some("timestamps"), format!("{name} · #1 · 15t"), "no time"),
     ] {
         match flip {
             Some("count") => app.ui.show_message_token_count = true,
-            Some("indices") => app.ui.show_message_indices = false,
             Some("timestamps") => app.ui.show_message_timestamps = false,
             _ => {}
         }
@@ -2300,7 +2298,7 @@ fn the_card_header_follows_its_switches_and_its_token_figures() {
         (Figures { content: Some(7), ..Figures::default() }, " · 7t", "content alone"),
     ] {
         figured_chat(&mut app, figures);
-        let name = participant_and_time(&app).0;
+        let name = format!("{} · #1", participant_and_time(&app).0);
         assert_eq!(header(&app).strip_prefix(&name), Some(count), "{why}");
     }
 }
@@ -3477,7 +3475,7 @@ fn window_top(app: &mut App, width: u16) -> (u16, bool) {
 fn the_window_holds_its_rows_through_a_flag_change() {
     let mut app = held_window();
     assert_eq!(window_top(&mut app, 80), (0, true), "the card's first row at the top");
-    app.ui.show_message_indices = false;
+    app.ui.show_message_timestamps = false;
     assert_eq!(window_top(&mut app, 80), (0, true), "a flag changed");
 }
 
@@ -3612,9 +3610,9 @@ fn a_narrower_window_grows_every_estimate_as_its_lines_wrap() {
     let wide = total(&mut app, 80);
     let narrow = total(&mut app, 40);
     assert!(narrow >= wide + 100, "every estimate grows a row as the line wraps: {wide} then {narrow}");
-    app.ui.show_message_indices = false;
+    app.ui.show_message_timestamps = false;
     total(&mut app, 40);
-    app.ui.show_message_indices = true;
+    app.ui.show_message_timestamps = true;
     assert_eq!(total(&mut app, 40), narrow, "the estimates a resize gives are those every text read again gives");
 }
 
