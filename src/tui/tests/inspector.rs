@@ -147,7 +147,7 @@ fn the_overview_gives_a_replys_pace_after_generated_leaving_out_a_figure_not_kno
 
 #[test]
 fn the_overviews_budget_rows_and_skipped_lore_rows_run_together() {
-    let screen = rows(&draw(&mut recorded("the prompt"), 160, 60));
+    let screen = rows(&draw(&mut recorded("the prompt"), 240, 60));
     let budget =
         [set("Effective budget", 38, "4,000"), set("Lore budget", 38, "340 of 1,920"), set("Remaining", 38, "3,200")];
     assert!(consecutive(&screen, &budget.each_ref().map(String::as_str)), "{screen:#?}");
@@ -168,7 +168,7 @@ fn the_overviews_budget_rows_and_skipped_lore_rows_run_together() {
 
 #[test]
 fn a_narrow_overview_cuts_a_label_at_half_its_row_and_wraps_a_value_in_its_own_column() {
-    let narrow = draw(&mut recorded("the prompt"), 59, 60);
+    let narrow = draw(&mut recorded("the prompt"), 88, 60);
     let y = row_of(&narrow, "Lore · Wyverns");
     let [first, next] = [y, y + 1].map(|y| row(&narrow, y));
     assert_eq!(column_of(&next, "budget (1,920"), column_of(&first, "Over the lore"));
@@ -232,8 +232,8 @@ fn up_and_down_fill_the_next_breakdown_row_over_the_rows_already_built() {
 fn an_opened_lore_rows_trigger_line_wraps() {
     let mut app = breakdown();
     press(&mut app, &[KeyCode::Down, KeyCode::Down, KeyCode::Down, KeyCode::Enter]);
-    assert_shows(&mut app, "Lore book “World” · Eviction: On overflow · Matched “rain”, rolled 23 of 30%");
-    let narrow = draw(&mut app, 78, 50);
+    row_of(&draw(&mut app, 240, 50), "Lore book “World” · Eviction: On overflow · Matched “rain”, rolled 23 of 30%");
+    let narrow = draw(&mut app, 117, 50);
     let trigger = row_of(&narrow, "   Lore book “World” · Eviction: On overflow ·");
     assert_eq!(row_of(&narrow, "   Matched “rain”, rolled 23 of 30%"), trigger + 1);
 }
@@ -338,9 +338,9 @@ fn every_itemization_tab_starts_its_content_a_blank_row_under_the_tab_strip() {
 fn tab_moves_the_band_and_a_narrow_bar_keeps_the_current_tab_in_view() {
     let mut app = recorded("the prompt");
     press(&mut app, &[KeyCode::Tab]);
-    assert_eq!(tab_bar(&mut app, 120, 30), bar(" Breakdown "));
+    assert_eq!(tab_bar(&mut app, 180, 30), bar(" Breakdown "));
     press(&mut app, &[KeyCode::Tab]);
-    assert_eq!(tab_bar(&mut app, 30, 20), (" Prompt as sent".to_owned(), " Prompt as sent ".to_owned()));
+    assert_eq!(tab_bar(&mut app, 45, 20), (" Prompt as sent".to_owned(), " Prompt as sent ".to_owned()));
 }
 
 #[test]
@@ -392,7 +392,7 @@ fn the_breakdowns_previews_start_2_past_the_widest_label_held_to_half_the_row_an
 #[test]
 fn a_breakdown_too_narrow_for_its_previews_cuts_every_label_4_columns_before_its_whole_counts() {
     let mut app = breakdown();
-    let narrow = draw(&mut app, 38, 50);
+    let narrow = draw(&mut app, 57, 50);
     let window = app.box_content();
     let rows = (window.y..window.bottom()).map(|y| cells(&narrow, y, window.x, window.right()));
     let items: Vec<String> = rows.filter(|row| row.ends_with("tokens ")).collect();
@@ -413,9 +413,9 @@ fn a_moved_replys_itemization_notes_its_context_is_from_before_the_move() {
     app.boxes = vec![itemized(synthetic_prompt(), false)];
     assert_hides(&mut app, "Moved after it was generated.");
     app.boxes = vec![itemized(synthetic_prompt(), true)];
-    let buffer = draw(&mut app, 160, 60);
+    let buffer = draw(&mut app, 240, 60);
     let window = app.box_content();
-    assert_eq!(box_at(&mut app, 160, 60).1[1..5], ["", NOTE, "", "Request    Send"]);
+    assert_eq!(box_at(&mut app, 240, 60).1[1..5], ["", NOTE, "", "Request    Send"]);
     assert_eq!(fg_at(&buffer, window.x, window.y + 2), P.muted);
 }
 
@@ -523,10 +523,10 @@ fn a_drag_in_the_itemization_scrolls_and_selects_past_the_window() {
         text
     }));
     for key in [KeyCode::Tab, KeyCode::Down, KeyCode::Enter, KeyCode::Enter, KeyCode::Tab] {
-        draw(&mut app, 120, 40);
+        draw(&mut app, 180, 40);
         press(&mut app, &[key]);
     }
-    draw(&mut app, 100, 40);
+    draw(&mut app, 150, 40);
     let window = app.box_areas().2;
     let (x, y) = (window.x + 2, window.y + 8);
     click(&mut app, x, y);

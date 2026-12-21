@@ -9,11 +9,11 @@ fn boxed() -> (App, Buffer) {
 }
 
 #[test]
-fn a_box_is_three_quarters_of_the_window_centered_on_it_filled_with_the_shadow() {
+fn a_box_is_half_the_window_wide_three_quarters_tall_centered_on_it_filled_with_the_shadow() {
     let (app, buffer) = boxed();
-    assert_eq!(app.box_areas().0, Rect::new(10, 3, 60, 18));
+    assert_eq!(app.box_areas().0, Rect::new(20, 3, 40, 18));
     let (shadow, dimmed) = (palette(ColorScheme::AshyoDark).shadow, Color::Rgb(5, 6, 7));
-    let shaded = [(9, 3), (10, 3), (69, 3), (10, 20), (69, 20), (70, 3)].map(|at| buffer[at].bg);
+    let shaded = [(19, 3), (20, 3), (59, 3), (20, 20), (59, 20), (60, 3)].map(|at| buffer[at].bg);
     assert_eq!(
         shaded,
         [dimmed, shadow, shadow, shadow, shadow, dimmed],
@@ -25,24 +25,17 @@ fn a_box_is_three_quarters_of_the_window_centered_on_it_filled_with_the_shadow()
 fn a_box_pads_its_text_inside_two_columns_of_its_shadow() {
     let (mut app, _) = boxed();
     let (_, title, window) = app.box_areas();
-    assert_eq!((title.x, title.y, window.y), (12, 4, 6));
+    assert_eq!((title.x, title.y, window.y), (22, 4, 6));
     let (wide, shadow) = (draw(&mut app, 240, 30), palette(ColorScheme::AshyoDark).shadow);
-    let edge = ([30, 31].map(|x| wide[(x, 5)].bg), cells(&wide, 5, 30, 33));
+    let edge = ([60, 61].map(|x| wide[(x, 5)].bg), cells(&wide, 5, 60, 63));
     assert_eq!(edge, ([shadow, shadow], "  S".to_owned()));
-}
-
-#[test]
-fn the_chat_picker_is_half_the_windows_width() {
-    let (mut app, _events) = start();
-    draw(&mut app, 80, 24);
-    assert_eq!(app.box_areas().0, Rect::new(20, 3, 40, 18));
 }
 
 #[test]
 fn a_boxs_title_is_its_name_in_bold() {
     let (_, buffer) = boxed();
-    assert_eq!(cells(&buffer, 4, 10, 70), format!("  Settings{}", " ".repeat(50)));
-    assert!(buffer[(12, 4)].modifier.contains(Modifier::BOLD));
+    assert_eq!(cells(&buffer, 4, 20, 60), format!("  Settings{}", " ".repeat(30)));
+    assert!(buffer[(22, 4)].modifier.contains(Modifier::BOLD));
 }
 
 #[test]
@@ -796,7 +789,7 @@ fn pinned() -> Pinned {
 fn the_open_chats_are_pinned_above_a_rule_the_last_shown_first() {
     let Pinned { mut app, unnamed, .. } = pinned();
     assert_eq!(picker_rows(&mut app)[..3], [unnamed.as_str(), "Garden tea", "─"]);
-    assert_eq!(left_pane(&picker_box(&mut app).1[2]), format!(" {}", "─".repeat(15)));
+    assert_eq!(left_pane(&picker_box(&mut app).1[2]), format!(" {}", "─".repeat(25)));
 }
 
 #[test]
@@ -917,7 +910,7 @@ fn the_details_wrap_the_last_message_to_the_panes_width() {
     app.runtime.flush();
     relisted(&mut app);
     let rows = drawn_rows(&mut app);
-    assert_eq!(rows[9..12], ["Will you have some tea with us", "before the hatter starts another", "song?"]);
+    assert_eq!(rows[9..12], ["Will you have some tea with us before the hatter starts", "another song?", ""]);
 }
 
 #[test]
@@ -1416,7 +1409,7 @@ fn openrouter_prices_show_left_of_the_context_in_the_dialog_and_the_model_row() 
         "dollars per million tokens in and out, free at zero, none for a router, the context at the edge"
     );
     assert_eq!(
-        priced_model_row(&mut app, 120),
+        priced_model_row(&mut app, 180),
         [
             " General       │  Model One  test/model-1               $3/$15 per M   262144 context",
             " Connection    │  Auto Router  openrouter/auto                        2000000 context",
@@ -1431,7 +1424,7 @@ fn openrouter_prices_show_left_of_the_context_in_the_dialog_and_the_model_row() 
 fn a_model_list_too_narrow_for_the_price_and_the_context_drops_the_context() {
     let mut app = priced_dialog();
     assert_eq!(
-        box_at(&mut app, 64, 24).1[..4],
+        box_at(&mut app, 96, 24).1[..4],
         [
             " Model One                     $3/$15 per M",
             " Auto Router",
@@ -1441,7 +1434,7 @@ fn a_model_list_too_narrow_for_the_price_and_the_context_drops_the_context() {
         "the price takes the right edge of a dialog too narrow for both"
     );
     assert_eq!(
-        priced_model_row(&mut app, 80),
+        priced_model_row(&mut app, 120),
         [
             " General       │  Model One  test/model-1  $3/$15 per M",
             " Connection    │  Auto Router  openrouter/auto",

@@ -236,7 +236,7 @@ fn picker_rows(app: &mut App) -> Vec<String> {
 }
 
 fn picker_box(app: &mut App) -> (String, Vec<String>) {
-    box_at(app, 120, 30)
+    box_at(app, 180, 30)
 }
 
 fn box_at(app: &mut App, width: u16, height: u16) -> (String, Vec<String>) {
@@ -360,7 +360,7 @@ fn click(app: &mut App, x: u16, y: u16) {
 }
 
 fn text_at(app: &mut App, shown: &str) -> (u16, u16) {
-    let buffer = draw(app, 120, 30);
+    let buffer = draw(app, 180, 30);
     let y = row_of(&buffer, shown);
     let line = row(&buffer, y);
     (width(&line[..line.find(shown).unwrap()]) as u16, y)
@@ -643,7 +643,7 @@ fn box_title(app: &mut App) -> String {
 }
 
 fn footer_rows(app: &mut App) -> Vec<String> {
-    let (buffer, content, window) = (draw(app, 120, 30), app.box_content(), app.box_areas().2);
+    let (buffer, content, window) = (draw(app, 180, 30), app.box_content(), app.box_areas().2);
     (content.bottom()..window.bottom()).map(|y| cells(&buffer, y, window.x, window.right()).trim_end().into()).collect()
 }
 
@@ -1038,7 +1038,7 @@ fn listed_providers() -> Vec<ModelProvider> {
 
 fn dialog_rows(app: &mut App) -> Vec<String> {
     settle(app);
-    box_at(app, 80, 24).1.into_iter().filter(|row| !row.is_empty()).collect()
+    box_at(app, 120, 24).1.into_iter().filter(|row| !row.is_empty()).collect()
 }
 
 fn koboldcpp_backend(path: &str, _: &str) -> (u16, String) {

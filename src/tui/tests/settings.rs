@@ -83,7 +83,7 @@ fn a_notice_takes_the_first_start_lines_place_in_the_footer_before_the_rows_note
     app.report(Report::Notice(wrapped.join(" ")));
     assert_eq!(footer_rows(&mut app)[1..], ["No saved presets.".to_owned(), wrapped.join(" ")], "under the note");
     assert_eq!(app.aside(), None, "nothing on the notice line under the box");
-    let smallest = draw(&mut app, 80, 12);
+    let smallest = draw(&mut app, 120, 12);
     assert_eq!([7, 8].map(|y| row(&smallest, y).trim().to_owned()), wrapped, "the two rows under the note's one row");
     press(&mut app, &[KeyCode::F(5)]);
     assert_eq!(footer_rows(&mut app)[1..3], ["No saved presets.", FIRST_RUN]);
@@ -117,7 +117,7 @@ fn the_settings_box_lists_the_categories_beside_the_rows_named_left_valued_right
 #[test]
 fn a_narrow_settings_box_puts_its_divider_at_half_the_content() {
     let (mut app, _) = settings_box();
-    let buffer = draw(&mut app, 36, 30);
+    let buffer = draw(&mut app, 54, 30);
     let (_, _, window) = app.box_areas();
     assert_eq!((window.x..window.right()).find(|&x| buffer[(x, window.y)].symbol() == "│"), Some(window.x + 11));
 }
