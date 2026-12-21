@@ -318,27 +318,46 @@ impl Pane for Itemization {
     }
 }
 
-fn hanging(text: &str, muted: usize, width: usize) -> Vec<Line<'static>> {
-    let hang = text.len() - text.trim_start_matches(' ').len() + 2;
-    let first = wrap_ranges(text, width).swap_remove(0);
-    let rest = text.len() - text[first.end..].trim_start_matches(' ').len();
-    let more = wrap_ranges(&text[rest..], width.saturating_sub(hang)).into_iter().filter(|range| !range.is_empty());
-    (std::iter::once(first).chain(more.map(|range| range.start + rest..range.end + rest)).enumerate())
-        .map(|(index, range)| {
-            let cut = muted.clamp(range.start, range.end);
-            let indent = " ".repeat(if index == 0 { 0 } else { hang });
-            let label = Span::styled(text[range.start..cut].to_owned(), fg(P.muted));
-            Line::from(vec![Span::raw(indent), label, Span::raw(text[cut..range.end].to_owned())])
-        })
-        .collect()
+enum Entry {
+    Row(String, String, Style),
+    Lines(Vec<Line<'static>>),
+}
+
+fn row(label: impl Into<String>, value: String) -> Entry {
+    Entry::Row(label.into(), value, Style::new())
+}
+
+fn bold_row(label: impl Into<String>, value: String) -> Entry {
+    Entry::Row(label.into(), value, Style::new().add_modifier(Modifier::BOLD))
+}
+
+fn table(entries: Vec<Entry>, width: usize) -> Vec<Line<'static>> {
+    let labels = entries.iter().map(|entry| match entry {
+        Entry::Row(label, ..) => format::width(label),
+        Entry::Lines(_) => 0,
+    });
+    let labels = labels.max().unwrap_or(0).min(width / 2);
+    let mut lines = Vec::new();
+    for entry in entries {
+        match entry {
+            Entry::Lines(more) => lines.extend(more),
+            Entry::Row(label, value, style) => {
+                let label = format::truncate(&label, labels);
+                let mut head = format!("{label}{}", " ".repeat(labels + 2 - format::width(&label)));
+                for value in wrap(&value, width.saturating_sub(labels + 2)) {
+                    let head = std::mem::replace(&mut head, " ".repeat(labels + 2));
+                    lines.push(Line::from(vec![Span::styled(head, fg(P.muted)), Span::raw(value)]).style(style));
+                }
+            }
+        }
+    }
+    lines
 }
 
 #[expect(clippy::cast_precision_loss)]
 fn overview(prompt: &ItemizedPrompt, width: usize) -> Vec<Line<'static>> {
-    let row = |label: &str, value: String| hanging(&format!("{label}: {value}"), label.len() + 2, width);
     let snapshot = &prompt.snapshot;
     let inputs = &snapshot.inputs;
-    let mut lines = Vec::new();
     let model = inputs.model.clone().unwrap_or_default();
     let served_model = snapshot.served_model.clone().unwrap_or_default();
     let meta = [
@@ -353,27 +372,22 @@ fn overview(prompt: &ItemizedPrompt, width: usize) -> Vec<Line<'static>> {
         ("Narrator", inputs.narrator.clone()),
         ("Generated", format::time(snapshot.time_created)),
     ];
-    for (label, value) in meta {
-        if !value.is_empty() {
-            lines.extend(row(label, value));
-        }
-    }
+    let facts =
+        meta.into_iter().filter(|(_, value)| !value.is_empty()).map(|(label, value)| row(label, value)).collect();
     let overview = &prompt.overview;
-    lines.push(Line::default());
+    let mut categories = Vec::new();
     for category in &overview.categories {
         let label = match category.count {
             Some(count) if count > 0 => format!("{} ({})", category.key.label(), grouped(count)),
             _ => category.key.label().to_owned(),
         };
         let share = percent_of(category.total, overview.total);
-        lines.extend(row(&label, format!("{} ({share:.0}%)", tokens(category.total))));
+        categories.push(row(label, format!("{} ({share:.0}%)", tokens(category.total))));
         for child in &category.children {
-            lines.extend(row(&format!("  {}", child.kind.overview_label()), grouped(child.total)));
+            categories.push(row(format!("  {}", child.kind.overview_label()), grouped(child.total)));
         }
     }
-    lines.push(Line::default());
-    lines.push(Line::styled("Budget", bold(P.text)));
-    let bolded = |line: Line<'static>| line.style(Style::new().add_modifier(Modifier::BOLD));
+    let mut budgeted = vec![Entry::Lines(vec![Line::styled("Budget", bold(P.text))])];
     if let Some(budget) = &prompt.budget
         && budget.limit > 0
     {
@@ -399,9 +413,9 @@ fn overview(prompt: &ItemizedPrompt, width: usize) -> Vec<Line<'static>> {
         }
         spans.push(Span::styled("░".repeat(rail), fg(P.border).bg(P.border)));
         spans.push(Span::raw(label));
-        lines.push(Line::from(spans));
+        budgeted.push(Entry::Lines(vec![Line::from(spans)]));
     }
-    lines.extend(row(Overview::LABEL, grouped(overview.total)).into_iter().map(bolded));
+    budgeted.push(bold_row(Overview::LABEL, grouped(overview.total)));
     if let Some(budget) = &prompt.budget {
         let rows = budget.rows();
         for (index, budget_row) in rows.iter().enumerate() {
@@ -409,11 +423,10 @@ fn overview(prompt: &ItemizedPrompt, width: usize) -> Vec<Line<'static>> {
                 Some(of) => format!("{} of {}", grouped(budget_row.value), grouped(of)),
                 None => grouped(budget_row.value),
             };
-            let last = index + 1 == rows.len();
-            lines.extend(row(budget_row.label, value).into_iter().map(|line| if last { bolded(line) } else { line }));
+            budgeted.push(if index + 1 == rows.len() { bold_row } else { row }(budget_row.label, value));
         }
         if budget.over {
-            lines.push(Line::styled("Over budget", bold(P.error)));
+            budgeted.push(Entry::Lines(vec![Line::styled("Over budget", bold(P.error))]));
         }
     }
     for run in &snapshot.plan.rejected {
@@ -421,16 +434,21 @@ fn overview(prompt: &ItemizedPrompt, width: usize) -> Vec<Line<'static>> {
             EvictionStrategy::LastListedFirst => "Evicted lore entries",
             EvictionStrategy::OldestFirst => "Evicted messages",
         };
-        let label = format!("{heading} ({})", grouped(run.count));
-        lines.extend(row(&label, tokens(run.estimate_sum)));
-        lines.extend(hanging(&format!("  {}", run.strategy.label()), usize::MAX, width));
+        budgeted.push(row(format!("{heading} ({})", grouped(run.count)), tokens(run.estimate_sum)));
+        let label = run.strategy.label();
+        let first = wrap_ranges(label, width.saturating_sub(2)).swap_remove(0);
+        let rest =
+            wrap(label[first.end..].trim_start(), width.saturating_sub(4)).into_iter().filter(|line| !line.is_empty());
+        let explained = std::iter::once(format!("  {}", &label[first])).chain(rest.map(|line| format!("    {line}")));
+        budgeted.push(Entry::Lines(explained.map(|line| Line::styled(line, fg(P.muted))).collect()));
         for entry in &run.entries {
-            lines.extend(row(&format!("  {}", entry.header), tokens(entry.estimate)));
+            budgeted.push(row(format!("  {}", entry.header), tokens(entry.estimate)));
         }
     }
     let skipped = &snapshot.lore.skipped;
     if !skipped.is_empty() {
-        lines.push(Line::styled(format!("Skipped lore entries ({})", grouped(skipped.len())), fg(P.muted)));
+        let heading = format!("Skipped lore entries ({})", grouped(skipped.len()));
+        budgeted.push(Entry::Lines(vec![Line::styled(heading, fg(P.muted))]));
         for entry in skipped {
             let reason = match &entry.reason {
                 SkipReason::OverBudget { budget } => format!("Over the lore budget ({})", tokens(budget)),
@@ -445,8 +463,13 @@ fn overview(prompt: &ItemizedPrompt, width: usize) -> Vec<Line<'static>> {
                     format!("Delayed until the chat holds {} messages", grouped(messages))
                 }
             };
-            lines.extend(row(&format!("  {}", entry.header()), reason));
+            budgeted.push(row(format!("  {}", entry.header()), reason));
         }
+    }
+    let mut lines = table(facts, width);
+    for block in [categories, budgeted] {
+        lines.push(Line::default());
+        lines.extend(table(block, width));
     }
     lines
 }

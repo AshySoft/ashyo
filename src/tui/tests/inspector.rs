@@ -105,21 +105,25 @@ fn recorded(artifact: &str) -> App {
     app
 }
 
+fn set(label: &str, column: usize, value: &str) -> String {
+    format!("{label}{}{value}", " ".repeat(column - width(label)))
+}
+
 #[test]
-fn a_recorded_itemizations_overview_lists_its_counts_and_evictions() {
+fn a_recorded_itemizations_overview_lists_its_counts_and_evictions_each_block_in_its_own_columns() {
     let mut app = recorded("the prompt");
     for text in [
-        "Recorded",
-        "Request: Send",
-        "Chat history (1,000): 1,000 tokens (83%)",
-        "  Lore: 200",
-        "Total tokens in prompt: 1,200",
-        "Evicted messages (2): 1,500 tokens",
-        "  Evicted oldest-first to fit the context budget.",
-        "Evicted lore entries (1): 1 token",
-        "  Evicted last-listed first to fit the context budget.",
+        "Recorded".to_owned(),
+        set("Request", 11, "Send"),
+        set("Chat history (1,000)", 22, "1,000 tokens (83%)"),
+        set("  Lore", 22, "200"),
+        set("Total tokens in prompt", 38, "1,200"),
+        set("Evicted messages (2)", 38, "1,500 tokens"),
+        "  Evicted oldest-first to fit the context budget.".to_owned(),
+        set("Evicted lore entries (1)", 38, "1 token"),
+        "  Evicted last-listed first to fit the context budget.".to_owned(),
     ] {
-        assert_shows(&mut app, text);
+        assert_shows(&mut app, &text);
     }
 }
 
@@ -131,34 +135,32 @@ fn consecutive(screen: &[String], texts: &[&str]) -> bool {
 #[test]
 fn the_overviews_budget_rows_and_skipped_lore_rows_run_together() {
     let screen = rows(&draw(&mut recorded("the prompt"), 160, 60));
-    assert!(
-        consecutive(&screen, &["Effective budget: 4,000", "Lore budget: 340 of 1,920", "Remaining: 3,200"]),
-        "{screen:#?}"
-    );
+    let budget =
+        [set("Effective budget", 38, "4,000"), set("Lore budget", 38, "340 of 1,920"), set("Remaining", 38, "3,200")];
+    assert!(consecutive(&screen, &budget.each_ref().map(String::as_str)), "{screen:#?}");
     let skipped = [
-        "  Lore from top 0 (system) · Dragons: 1 token",
-        "Skipped lore entries (7)",
-        "  Lore · Wyverns: Over the lore budget (1,920 tokens)",
-        "  Lore · Bells: Delayed until recursion",
-        "  Lore · Ships: Delayed until recursion level 2",
-        "  Lore · Fog: Failed its roll: 71 of 30%",
-        "  Lore · Mist: Lost group “Weather” to “Rain”",
-        "  Lore · Ember: On cooldown, 1,000 more messages",
-        "  Lore · Gale: Delayed until the chat holds 10 messages",
+        set("  Lore from top 0 (system) · Dragons", 38, "1 token"),
+        "Skipped lore entries (7)".to_owned(),
+        set("  Lore · Wyverns", 38, "Over the lore budget (1,920 tokens)"),
+        set("  Lore · Bells", 38, "Delayed until recursion"),
+        set("  Lore · Ships", 38, "Delayed until recursion level 2"),
+        set("  Lore · Fog", 38, "Failed its roll: 71 of 30%"),
+        set("  Lore · Mist", 38, "Lost group “Weather” to “Rain”"),
+        set("  Lore · Ember", 38, "On cooldown, 1,000 more messages"),
+        set("  Lore · Gale", 38, "Delayed until the chat holds 10 messages"),
     ];
+    let skipped = skipped.each_ref().map(String::as_str);
     assert!(consecutive(&screen, &skipped), "after the evicted lore rows, with no token total: {screen:#?}");
 }
 
 #[test]
-fn an_overview_row_as_wide_as_the_box_stays_whole_and_a_wider_one_hangs_its_wrap() {
+fn a_narrow_overview_cuts_a_label_at_half_its_row_and_wraps_a_value_in_its_own_column() {
     let narrow = draw(&mut recorded("the prompt"), 59, 60);
-    assert_eq!(row_of(&narrow, "Chat history (1,000):"), row_of(&narrow, "1,000 tokens (83%)"));
-    for (first, next) in [
-        ("  Lore · Wyverns: Over the lore budget", "    (1,920 tokens)"),
-        ("  Evicted oldest-first to fit the", "    context budget."),
-    ] {
-        assert_eq!(row_of(&narrow, next), row_of(&narrow, first) + 1, "{first:?}");
-    }
+    let y = row_of(&narrow, "Lore · Wyverns");
+    let [first, next] = [y, y + 1].map(|y| row(&narrow, y));
+    assert_eq!(column_of(&next, "budget (1,920"), column_of(&first, "Over the lore"));
+    assert!(rows(&narrow).iter().any(|line| line.ends_with("Evicted lore entrie…  1 token")));
+    assert_eq!(row_of(&narrow, "    context budget."), row_of(&narrow, "  Evicted oldest-first to fit the") + 1);
 }
 
 #[test]
