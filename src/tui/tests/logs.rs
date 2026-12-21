@@ -32,7 +32,7 @@ fn shown(app: &mut App, height: u16) -> Vec<String> {
 
 fn visible(app: &mut App) -> usize {
     draw(app, 120, SHORT);
-    usize::from(app.box_content().height) - 1
+    usize::from(app.box_content().height) - 2
 }
 
 fn numbered(logger: &dyn log::Log, count: usize) {
@@ -88,7 +88,7 @@ fn records_show_oldest_first_each_level_in_its_color() {
     send(&*logger, Level::Warn, "ureq", "A slow answer.");
     assert_eq!(shown(&mut app, 30), ["INFO  ashyo::runtime Opened.", "WARN  ureq A slow answer."]);
     let (buffer, window) = (draw(&mut app, 120, 30), app.box_content());
-    let (level, info, warn) = (window.x + 11, window.y + 1, window.y + 2);
+    let (level, info, warn) = (window.x + 11, window.y + 2, window.y + 3);
     let colors = (fg_at(&buffer, level, info), fg_at(&buffer, level, warn), fg_at(&buffer, level + 6, warn));
     assert_eq!(colors, (P.text, P.warning, P.text), "the level alone in its color");
 }
@@ -106,8 +106,17 @@ fn a_record_too_long_for_the_box_wraps_at_its_width() {
 fn a_tab_with_no_records_notes_that_in_the_muted_color() {
     let (mut app, _logger) = viewer(LogLevel::Error, &[]);
     let (buffer, window) = (draw(&mut app, 120, 30), app.box_content());
-    let note = cells(&buffer, window.y + 1, window.x, window.right());
-    assert_eq!((note.trim_end(), fg_at(&buffer, window.x, window.y + 1)), (NO_RECORDS, P.muted));
+    let note = cells(&buffer, window.y + 2, window.x, window.right());
+    assert_eq!((note.trim_end(), fg_at(&buffer, window.x, window.y + 2)), (NO_RECORDS, P.muted));
+}
+
+#[test]
+fn the_records_start_under_a_blank_row_below_the_tabs_that_stays_as_they_scroll() {
+    let (mut app, logger) = viewer(LogLevel::Info, &[]);
+    let rows = visible(&mut app);
+    numbered(&*logger, rows + 1);
+    let shown = box_at(&mut app, 120, SHORT).1;
+    assert_eq!((shown[1].as_str(), shown[2].ends_with(&record(2))), ("", true));
 }
 
 #[test]

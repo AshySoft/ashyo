@@ -37,6 +37,11 @@ fn wrapped(text: &str, from: usize, width: usize) -> Vec<Range<usize>> {
     wrap_ranges(&text[from..], width).into_iter().map(|row| row.start + from..row.end + from).collect()
 }
 
+fn split(window: Rect) -> (Rect, Rect) {
+    let (bar, rest) = tabs::split(window);
+    (bar, tabs::split(rest).1)
+}
+
 fn note(buffer: &mut Buffer, window: Rect, text: &str) {
     let lines = wrap_words(text, usize::from(window.width));
     for (y, line) in lines.into_iter().take(usize::from(window.height)).enumerate() {
@@ -126,7 +131,7 @@ impl Pane for Logs {
         let Some(level) = self.level else {
             return note(buffer, window, OFF);
         };
-        let (bar, window) = tabs::split(window);
+        let (bar, window) = split(window);
         tabs::draw(buffer, bar, &TABS, level as usize - 1);
         self.fit(window);
         if self.records.is_empty() {
@@ -157,7 +162,7 @@ impl Pane for Logs {
             }
             KeyCode::Char('a') if key.modifiers == KeyModifiers::CONTROL => self.reader.select_all(&self.text),
             _ => {
-                if let Some(offset) = scrolled(self.reader.offset, key, usize::from(tabs::split(window).1.height)) {
+                if let Some(offset) = scrolled(self.reader.offset, key, usize::from(split(window).1.height)) {
                     self.reader.offset = offset;
                 }
             }
@@ -178,7 +183,7 @@ impl Pane for Logs {
     }
 
     fn click(&mut self, x: u16, y: u16, window: Rect) -> (bool, Command) {
-        let (bar, window) = tabs::split(window);
+        let (bar, window) = split(window);
         let dragging = self.reader.select_at(&self.text, x, y, window);
         if let Some(at) = self.level.and_then(|level| tabs::hit(bar, &TABS, level as usize - 1, x, y)) {
             self.show(at);
@@ -187,6 +192,6 @@ impl Pane for Logs {
     }
 
     fn drag_to(&mut self, x: u16, y: u16, window: Rect) {
-        self.reader.extend_to(&self.text, x, y, tabs::split(window).1);
+        self.reader.extend_to(&self.text, x, y, split(window).1);
     }
 }
