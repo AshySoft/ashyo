@@ -3,7 +3,6 @@ use std::time::Duration;
 
 use ashyo::chat::INPUT_LIMIT;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
-use log::warn;
 use ratatui::layout::{Position, Rect};
 
 use super::app::{Action, App, Capture, Command, Drag, End, Failure, Focus, Outcome, Pointed, Selection};
@@ -115,6 +114,14 @@ impl App {
         self.shown.iter_mut().for_each(|session| session.kept = None);
     }
 
+    pub fn takes_clipboard(&self) -> bool {
+        self.saving.is_empty()
+            && !self.too_small()
+            && !self.quit_prompt
+            && self.search.is_none()
+            && self.boxes.last().map_or_else(|| self.confirmation().is_none(), |surface| surface.reads_clipboard())
+    }
+
     pub fn handle_key(&mut self, key: KeyEvent) {
         self.shown.iter_mut().for_each(|session| session.kept = None);
         let doubled = self.escaped.take().is_some_and(|at| self.now().saturating_duration_since(at) <= DOUBLE_ESCAPE);
@@ -138,7 +145,7 @@ impl App {
             return self.search_key(key);
         }
         if !self.boxes.is_empty() {
-            if control(&key, 'v') && self.boxes.last().is_some_and(|surface| surface.reads_clipboard()) {
+            if control(&key, 'v') && self.takes_clipboard() {
                 return self.paste_key();
             }
             return self.box_key(key);
@@ -453,17 +460,6 @@ impl App {
         self.recall = None;
         if let Some(id) = id {
             let _ = self.runtime.with_chat(&id, |chat| chat.keep_input(text, INPUT_LIMIT));
-        }
-    }
-
-    pub fn paste_key(&mut self) {
-        match (self.read_clipboard)() {
-            Ok(text) => self.paste(&text),
-            Err(error) => {
-                warn!("{}", error.trim_end());
-                self.output.push(clipboard::QUERY.to_owned());
-                self.capture = Some(Capture::Asked);
-            }
         }
     }
 

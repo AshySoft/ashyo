@@ -230,8 +230,8 @@ fn ctrl_z_undoes_and_ctrl_r_redoes_in_the_text_editor() {
 #[test]
 fn a_paste_in_the_text_editor_is_one_step_its_line_breaks_newlines() {
     let mut app = me_hi();
-    app.read_clipboard = Box::new(|| Ok("\r\none\rtwo".to_owned()));
-    ctrl(&mut app, 'v');
+    app.read_clipboard = Arc::new(|| Ok("\r\none\rtwo".to_owned()));
+    paste_clipboard(&mut app);
     assert_eq!(written(&mut app).text(), "Me. Hi!\none\ntwo");
     ctrl(&mut app, 'z');
     assert_eq!(written(&mut app).text(), "Me. Hi!");

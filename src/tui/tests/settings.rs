@@ -712,8 +712,8 @@ fn a_text_field_takes_a_terminal_paste_and_ctrl_v() {
     open_row(&mut app, "Address");
     paste_seven(&mut app);
     assert_eq!(edited(&mut app), "127.0.0.17");
-    app.read_clipboard = Box::new(|| Ok("8".to_owned()));
-    ctrl(&mut app, 'v');
+    app.read_clipboard = Arc::new(|| Ok("8".to_owned()));
+    paste_clipboard(&mut app);
     assert_eq!(edited(&mut app), "127.0.0.178");
 }
 

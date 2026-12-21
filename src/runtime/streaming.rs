@@ -46,6 +46,7 @@ pub enum StreamEvent {
     Loaded { chat_id: String },
     LoadFailed { chat_id: String, error: Error },
     Terminal(io::Result<Event>),
+    Clipboard(Result<String, String>),
     Wake,
 }
 

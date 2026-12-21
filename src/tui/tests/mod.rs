@@ -114,7 +114,7 @@ fn launch_on(runtime: Arc<Runtime>) -> (App, mpsc::Sender<StreamEvent>) {
     let now = Rc::new(Cell::new(app.now()));
     let clock = Rc::clone(&now);
     app.clock = Box::new(move || clock.get());
-    app.read_clipboard = Box::new(|| Err("no tool".to_owned()));
+    app.read_clipboard = Arc::new(|| Err("no tool".to_owned()));
     app.notify = Arc::new(|_| Ok(()));
     app.search_workers = 1;
     CLOCKS.with(|clocks| clocks.borrow_mut().push(now));
@@ -287,6 +287,11 @@ fn chord(app: &mut App, code: KeyCode, modifiers: KeyModifiers) {
 
 fn ctrl(app: &mut App, c: char) {
     chord(app, KeyCode::Char(c), KeyModifiers::CONTROL);
+}
+
+fn paste_clipboard(app: &mut App) {
+    ctrl(app, 'v');
+    app.wait(Until::Pasted);
 }
 
 fn alt(app: &mut App, c: char) {

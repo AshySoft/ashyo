@@ -16,7 +16,7 @@ use ashyo::runtime::{self, Answer, Direction, Preview, Runtime, StreamEvent, Tur
 use ashyo::settings_patch;
 use ashyo::view::{ChatView, TurnView};
 use crossterm::event::{Event, MouseEventKind};
-use log::{error, info};
+use log::{error, info, warn};
 use ratatui::layout::{Position, Rect};
 use serde_json::{Map, Value};
 use uuid::Uuid;
@@ -230,6 +230,7 @@ pub enum Capture {
 pub enum Until<'a> {
     Answered(u64),
     Loaded(&'a str),
+    Pasted,
     Idle,
 }
 
@@ -284,7 +285,8 @@ pub struct App {
     pub clock: Box<dyn Fn() -> Instant>,
     pub list_models: ListModels,
     pub list_model_providers: ListModelProviders,
-    pub read_clipboard: Box<dyn Fn() -> Result<String, String>>,
+    pub read_clipboard: Arc<dyn Fn() -> Clipped + Send + Sync>,
+    pub pasting: Option<thread::JoinHandle<()>>,
     pub capture: Option<Capture>,
     pub output: Vec<String>,
     pub terminal_focused: bool,
@@ -300,6 +302,8 @@ pub struct App {
 pub type Outcome = Result<(), Failure>;
 
 type Laid = (String, runtime::Result<Session>);
+
+type Clipped = Result<String, String>;
 
 fn look_at(screen: u16, now: Instant, ui: &Ui) -> Look<'_> {
     Look { width: super::frame::width_at(screen), focused: false, now, ui }
@@ -408,7 +412,8 @@ impl App {
                 Listing::Preset(name) => runtime.list_library_connection_models(Some(name), &Map::new()),
             }),
             list_model_providers: Arc::new(|runtime, key| runtime.list_model_providers(runtime.config().provider(key))),
-            read_clipboard: Box::new(super::clipboard::read_tool),
+            read_clipboard: Arc::new(super::clipboard::read_tool),
+            pasting: None,
             capture: None,
             output: Vec::new(),
             terminal_focused: true,
@@ -1159,6 +1164,38 @@ impl App {
         let _ = jobs.send(batch);
     }
 
+    pub fn paste_key(&mut self) {
+        if self.pasting.is_some() {
+            return;
+        }
+        let (read, wake) = (Arc::clone(&self.read_clipboard), self.wake.clone());
+        let reading = thread::Builder::new()
+            .name("clipboard".to_owned())
+            .spawn(move || {
+                let read = panic::catch_unwind(AssertUnwindSafe(&*read))
+                    .unwrap_or_else(|_| Err("Reading the clipboard panicked.".to_owned()));
+                let _ = wake.send(StreamEvent::Clipboard(read));
+            })
+            .expect("the OS starts a thread");
+        self.pasting = Some(reading);
+    }
+
+    fn pasted(&mut self, read: Clipped) {
+        self.pasting = None;
+        let takes = self.takes_clipboard();
+        match read {
+            Ok(text) if takes => self.handle_input(Event::Paste(text)),
+            Ok(_) => {}
+            Err(error) => {
+                warn!("{}", error.trim_end());
+                if takes {
+                    self.output.push(super::clipboard::QUERY.to_owned());
+                    self.capture = Some(Capture::Asked);
+                }
+            }
+        }
+    }
+
     fn merge_estimates(&mut self) {
         while let Some(batch) = self.estimating.as_ref().and_then(|(_, results)| results.try_recv().ok()) {
             self.merge(batch);
@@ -1480,6 +1517,7 @@ impl App {
             match until {
                 Until::Answered(request) if self.pending.contains_key(&request) => {}
                 Until::Loaded(id) if !self.open_chats().any(|chat| chat.id == id && chat.loading.is_none()) => {}
+                Until::Pasted if self.pasting.is_some() => {}
                 Until::Idle => break,
                 _ => return,
             }
@@ -1503,7 +1541,7 @@ impl App {
     }
 
     pub fn handle_event(&mut self, event: StreamEvent) {
-        if !matches!(event, StreamEvent::Wake | StreamEvent::Terminal(_)) {
+        if !matches!(event, StreamEvent::Wake | StreamEvent::Terminal(_) | StreamEvent::Clipboard(_)) {
             self.shown.iter_mut().for_each(|session| session.kept = None);
         }
         match event {
@@ -1595,6 +1633,7 @@ impl App {
             StreamEvent::Rescanned => self.recheck(true),
             StreamEvent::Terminal(Ok(event)) => self.handle_input(event),
             StreamEvent::Terminal(Err(error)) => self.read_failed = Some(error),
+            StreamEvent::Clipboard(read) => self.pasted(read),
             StreamEvent::Wake => {}
         }
     }
@@ -1741,6 +1780,9 @@ impl App {
     }
 
     pub fn shutdown(&mut self) -> Result<(), String> {
+        if let Some(reading) = self.pasting.take() {
+            let _ = reading.join();
+        }
         let mut failures = std::mem::take(&mut self.left);
         failures.extend(self.close_all().err());
         if !self.flushed {

@@ -57,6 +57,7 @@ dependencies = [
  "ratatui-explorer",
  "ring",
  "rusqlite",
+ "rustix",
  "serde",
  "serde_json",
  "signal-hook",

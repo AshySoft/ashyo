@@ -619,9 +619,92 @@ fn ctrl_v_pastes_the_tools_clipboard_into_the_composer_focusing_it() {
     let (mut app, _events) = start();
     new_chat(&mut app);
     to_transcript(&mut app);
-    app.read_clipboard = Box::new(|| Ok("from the tool".to_owned()));
-    ctrl(&mut app, 'v');
+    app.read_clipboard = Arc::new(|| Ok("from the tool".to_owned()));
+    paste_clipboard(&mut app);
     assert_eq!((composer(&app), app.focus), ("from the tool", Focus::Composer));
+}
+
+fn searching(app: &mut App) {
+    to_transcript(app);
+    press(app, &[KeyCode::Char('/')]);
+}
+
+fn moved_while_the_clipboard_is_read(read: Result<&'static str, &'static str>, moved: fn(&mut App)) -> App {
+    let (mut app, _events) = start();
+    new_chat(&mut app);
+    let gate = Gate::default();
+    let held = gate.clone();
+    app.read_clipboard = Arc::new(move || {
+        held.wait();
+        read.map(str::to_owned).map_err(str::to_owned)
+    });
+    ctrl(&mut app, 'v');
+    moved(&mut app);
+    gate.open();
+    app.wait(Until::Pasted);
+    app
+}
+
+#[test]
+fn ctrl_v_text_arriving_where_ctrl_v_pastes_nothing_is_dropped() {
+    let app = moved_while_the_clipboard_is_read(Ok("late"), searching);
+    let searched = app.search.as_ref().map(|search| search.text().to_owned());
+    assert_eq!((searched.as_deref(), composer(&app)), (Some(""), ""));
+}
+
+#[test]
+fn a_failed_read_arriving_where_ctrl_v_pastes_nothing_asks_the_terminal_nothing() {
+    let leaving = |app: &mut App| app.saving.push(("chat".to_owned(), "Chat".to_owned()));
+    for moved in [searching, |app: &mut App| ctrl(app, 'q'), leaving] {
+        let app = moved_while_the_clipboard_is_read(Err("no tool"), moved);
+        assert_eq!((app.output.contains(&clipboard::QUERY.to_owned()), app.capture.is_none()), (false, true));
+    }
+}
+
+#[test]
+fn keys_typed_while_the_clipboard_is_read_go_first_and_a_second_ctrl_v_reads_nothing() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let (mut app, _events) = start();
+    new_chat(&mut app);
+    let (gate, reads) = (Gate::default(), Arc::new(AtomicUsize::new(0)));
+    let (held, counted) = (gate.clone(), Arc::clone(&reads));
+    app.read_clipboard = Arc::new(move || {
+        counted.fetch_add(1, Ordering::SeqCst);
+        held.wait();
+        Ok(" pasted".to_owned())
+    });
+    ctrl(&mut app, 'v');
+    type_text(&mut app, "typed");
+    ctrl(&mut app, 'v');
+    gate.open();
+    app.wait(Until::Pasted);
+    assert_eq!((composer(&app), reads.load(Ordering::SeqCst)), ("typed pasted", 1));
+}
+
+#[test]
+fn keys_queued_before_the_clipboard_answers_land_before_its_text_with_a_frame_due() {
+    let (mut app, events) = start();
+    new_chat(&mut app);
+    app.read_clipboard = Arc::new(move || {
+        for c in ['a', 'b'] {
+            let _ = events.send(StreamEvent::Terminal(Ok(Event::Key(key(KeyCode::Char(c))))));
+        }
+        Ok(" pasted".to_owned())
+    });
+    app.tick();
+    advance(17);
+    ctrl(&mut app, 'v');
+    app.wait(Until::Pasted);
+    assert_eq!(composer(&app), "ab pasted");
+}
+
+#[test]
+fn leaving_waits_out_a_clipboard_read_in_flight() {
+    let (mut app, _events) = start();
+    new_chat(&mut app);
+    app.read_clipboard = Arc::new(|| clipboard::read_within(&[&["cat"]], Duration::from_millis(200)));
+    ctrl(&mut app, 'v');
+    assert_eq!((app.shutdown(), Arc::strong_count(&app.read_clipboard)), (Ok(()), 1));
 }
 
 #[test]
@@ -636,11 +719,11 @@ fn a_terminal_paste_reads_its_carriage_returns_as_line_breaks() {
 fn a_failed_tool_asks_the_terminal_logging_a_warning_and_its_answer_is_pasted() {
     let (mut app, _events) = start();
     new_chat(&mut app);
-    app.read_clipboard = Box::new(|| Ok("from the tool".to_owned()));
-    ctrl(&mut app, 'v');
-    app.read_clipboard = Box::new(|| Err("no tool works\n".to_owned()));
+    app.read_clipboard = Arc::new(|| Ok("from the tool".to_owned()));
+    paste_clipboard(&mut app);
+    app.read_clipboard = Arc::new(|| Err("no tool works\n".to_owned()));
     let mark = logfile::mark();
-    ctrl(&mut app, 'v');
+    paste_clipboard(&mut app);
     assert_eq!(
         (app.output.clone(), logfile::messages_since(mark)),
         (vec![clipboard::QUERY.to_owned()], vec!["WARN no tool works".to_owned()])
@@ -1846,8 +1929,8 @@ fn ctrl_x_cuts_the_edit_fields_selection_and_ctrl_v_pastes_into_it() {
     chord(&mut app, KeyCode::Left, KeyModifiers::CONTROL | KeyModifiers::SHIFT);
     ctrl(&mut app, 'x');
     assert_eq!((app.output.pop(), edit_text(&app)), (Some(clipboard::copy("edited")), "first "));
-    app.read_clipboard = Box::new(|| Ok("again".to_owned()));
-    ctrl(&mut app, 'v');
+    app.read_clipboard = Arc::new(|| Ok("again".to_owned()));
+    paste_clipboard(&mut app);
     assert_eq!((edit_text(&app), composer(&app), app.focus), ("first again", "", Focus::Transcript));
 }
 
