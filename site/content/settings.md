@@ -9,7 +9,7 @@ group = "Participants and prompts"
 
 ## How settings work {#how-settings-work}
 
-Type `/settings` or press <kbd>Ctrl+S</kbd> to open the screen, from the chat screen or the [chat picker](@/chats.md#picker). Its title reads **Settings** followed by the version, and the pane on the left lists the tabs: **General**, **Connection**, **Samplers**, **Prompt**, **Participants** and **Lore**. The Samplers tab appears once a provider is chosen, because the samplers on offer depend on the protocol that provider speaks.
+Type `/settings` or press <kbd>Ctrl+S</kbd> to open the screen, from the chat screen or the [chat picker](@/chats.md#picker). Its title reads **Settings**, and the pane on the left lists the tabs: **General**, **Connection**, **Samplers**, **Prompt**, **Participants** and **Lore**. The Samplers tab appears once a provider is chosen, because the samplers on offer depend on the protocol that provider speaks.
 
 What you are editing depends on where you opened it from:
 
