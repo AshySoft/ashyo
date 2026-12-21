@@ -32,38 +32,48 @@ const TRANSCRIPT_GUTTER: u16 = 3;
 
 const ACTS_WIDTH: usize = 2 * Act::ALL.len() - 1;
 
+type Tip = (Rect, &'static str);
+
 fn draw_acts(
     buffer: &mut Buffer,
     (x, y): (u16, u16),
     hidden: bool,
     (first, last, itemizes): (bool, bool, bool),
     pointer: Option<Position>,
-) -> Vec<(Rect, Act)> {
-    let mut acts = Vec::new();
+) -> (Vec<(Rect, Act)>, Option<Tip>) {
+    let (mut acts, mut tip) = (Vec::new(), None);
     for (n, act) in (0..).step_by(2).zip(Act::ALL) {
         let cell = Rect::new(x + n, y, 1, 1);
-        let glyph = match act {
-            Act::Copy => "⎘",
-            Act::Itemize => "ⓘ",
-            Act::Edit => "✎",
-            Act::Up => "↑",
-            Act::Down => "↓",
-            Act::Hide if hidden => "○",
-            Act::Hide => "◉",
-            Act::Delete => "×",
+        let (letter, name) = match act {
+            Act::Copy => ("c", "copy"),
+            Act::Itemize => ("i", "itemize"),
+            Act::Edit => ("e", "edit"),
+            Act::Up => ("u", "move up"),
+            Act::Down => ("d", "move down"),
+            Act::Hide if hidden => ("s", "unhide"),
+            Act::Hide => ("h", "hide"),
+            Act::Delete => ("x", "delete"),
         };
         let dead = (act == Act::Up && first) || (act == Act::Down && last) || (act == Act::Itemize && !itemizes);
-        let color = match pointer {
-            _ if dead => P.dim,
-            Some(at) if cell.contains(at) => P.text,
-            _ => P.muted,
-        };
-        buffer[(cell.x, y)].set_symbol(glyph).set_style(fg(color));
+        let lit = !dead && pointer.is_some_and(|at| cell.contains(at));
+        buffer[(cell.x, y)].set_symbol(letter).set_style(fg(if lit { P.accent } else { P.muted }));
+        tip = tip.or(lit.then_some((cell, name)));
         if !dead {
             acts.push((cell, act));
         }
     }
-    acts
+    (acts, tip)
+}
+
+fn draw_tip(buffer: &mut Buffer, (cell, name): Tip, (left, text, rows): (u16, u16, u16)) {
+    let y = if cell.y == 0 { 1 } else { cell.y - 1 };
+    let label = format!(" {name} ");
+    let cells = width(&label) as u16;
+    if y >= rows || cells > text {
+        return;
+    }
+    let x = cell.x.saturating_sub(cells / 2).clamp(left, left + text - cells);
+    buffer.set_line(x, y, &Line::styled(label, fg(P.text).bg(P.shadow)), cells);
 }
 pub const PAGE: usize = 150;
 const NOTE_ROWS: usize = 2;
@@ -390,7 +400,7 @@ impl App {
         }
         let bounds = session.selection_bounds().filter(|_| session.selection.on);
         let (mut thoughts, mut editing) = (Vec::new(), Grid { columns: usize::from(text), ..Grid::default() });
-        let (mut acts, mut cards) = (Vec::new(), Vec::<(Rect, Uuid)>::new());
+        let (mut acts, mut cards, mut tip) = (Vec::new(), Vec::<(Rect, Uuid)>::new(), None);
         let over = pointer.filter(|at| (left..left + text).contains(&at.x));
         let hovered = over.and_then(|at| shown.get(usize::from(at.y))).map(|((block, _), ..)| *block);
         for (i, (spot, row, lit)) in shown.iter().enumerate() {
@@ -407,8 +417,9 @@ impl App {
                 {
                     let ends = (at == 0, at + 1 == session.chat.turns.len(), session.chat.itemizes(at));
                     let x = left + text - ACTS_WIDTH as u16;
-                    let drawn = draw_acts(buffer, (x, y), session.chat.turns[at].hidden, ends, pointer);
+                    let (drawn, lit) = draw_acts(buffer, (x, y), session.chat.turns[at].hidden, ends, pointer);
                     acts.extend(drawn.into_iter().map(|(cell, act)| (cell, act, turn)));
+                    tip = tip.or(lit);
                 }
             }
             buffer.set_line(left, y, &row.line, text + u16::from(row.field.is_some()));
@@ -447,6 +458,9 @@ impl App {
                     buffer.set_style(cells, Style::new().bg(P.selection));
                 }
             }
+        }
+        if let Some(tip) = tip {
+            draw_tip(buffer, tip, (left, text, visible as u16));
         }
         let anchor = at_asked(&shown, &session.transcript.blocks);
         (self.thoughts, self.editing, self.acts, self.cards) = (thoughts, editing, acts, cards);

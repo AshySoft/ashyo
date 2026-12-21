@@ -81,7 +81,7 @@ The transcript takes no keys of its own. You act on a message with the buttons i
 
 | Mouse | Does |
 |---|---|
-| pointer over a message | Show the buttons in its header. |
+| pointer over a message | Show the buttons in its header, and over a button, a tooltip naming it. |
 | click on a header button | Copy, itemize, edit, move, hide or delete that message. |
 | click on a "Thought" line | Open or fold that reply's reasoning. |
 | drag, release | Select text and copy it on release. |

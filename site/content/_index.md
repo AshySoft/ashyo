@@ -77,7 +77,7 @@ A few things to try straight away:
 
 - Press <kbd>←</kbd> or <kbd>→</kbd> on an empty composer to swipe the last reply. <kbd>→</kbd> past the turn's last message generates a new message for the turn.
 - Press <kbd>Ctrl+Q</kbd> while a reply is generating to stop it. Whatever arrived so far is kept.
-- Point the mouse at a message to show the buttons in its header: × deletes it, ✎ edits it and ◉ hides it from the model. Type `/copy` to copy the last message, or `/copy 3` to copy message 3.
+- Point the mouse at a message to show the letter buttons in its header: `x` deletes it, `e` edits it and `h` hides it from the model, and pointing at a button names what it does. Type `/copy` to copy the last message, or `/copy 3` to copy message 3.
 - Type `/` at the start of the composer to see every command with a one-line description. The list narrows as you type.
 - Press <kbd>Alt+C</kbd> to open the chat picker, and `/rename My first chat` to give the chat a name.
 

@@ -2533,10 +2533,21 @@ fn hover(app: &mut App, y: u16) {
     mouse(app, MouseEventKind::Moved, x, y);
 }
 
-fn act_on(app: &mut App, number: &str, glyph: &str) {
+fn act_column(line: &str, letter: &str) -> u16 {
+    let at = line.rfind(letter).unwrap_or_else(|| panic!("no {letter:?} in {line:?}"));
+    line[..at].chars().count() as u16
+}
+
+fn point_at(app: &mut App, number: &str, letter: &str) -> (Buffer, u16, u16) {
     let y = row_of(&draw(app, 80, 24), number);
     hover(app, y);
-    let x = column_of(&row(&draw(app, 80, 24), y), glyph);
+    let x = act_column(&row(&draw(app, 80, 24), y), letter);
+    mouse(app, MouseEventKind::Moved, x, y);
+    (draw(app, 80, 24), x, y)
+}
+
+fn act_on(app: &mut App, number: &str, letter: &str) {
+    let (_, x, y) = point_at(app, number, letter);
     click(app, x, y);
 }
 
@@ -2555,7 +2566,7 @@ fn only_the_hovered_messages_header_ends_in_its_actions() {
     let mut app = three_messages();
     let y = row_of(&draw(&mut app, 80, 24), "Hello.");
     hover(&mut app, y);
-    let acted = ["#1", "#2", "#3"].map(|number| header_with(&mut app, number).ends_with("⎘ ⓘ ✎ ↑ ↓ ◉ ×"));
+    let acted = ["#1", "#2", "#3"].map(|number| header_with(&mut app, number).ends_with("c i e u d h x"));
     assert_eq!(acted, [true, false, false]);
 }
 
@@ -2575,25 +2586,25 @@ fn a_pointer_jump_from_one_headers_glyph_to_another_header_wakes_a_frame() {
     let first = row_of(&draw(&mut app, 80, 24), "#1");
     hover(&mut app, first);
     let buffer = draw(&mut app, 80, 24);
-    let (x, last) = (column_of(&row(&buffer, first), "✎"), row_of(&buffer, "#3"));
+    let (x, last) = (act_column(&row(&buffer, first), "e"), row_of(&buffer, "#3"));
     let moved = |y| app.stirs(&StreamEvent::Terminal(Ok(turn(MouseEventKind::Moved, x, y))));
     assert_eq!([first, last].map(moved), [true, true]);
 }
 
 #[test]
-fn a_click_on_the_hide_glyph_hides_that_message_and_hollows_its_glyph() {
+fn a_click_on_the_hide_letter_hides_that_message_its_letter_and_tooltip_turning_to_unhide() {
     let mut app = three_messages();
-    act_on(&mut app, "#2", "◉");
-    assert_eq!(
-        (hidden_turns(&app), header_with(&mut app, "#2").ends_with("⎘ ⓘ ✎ ↑ ↓ ○ ×")),
-        (vec![false, true, false], true)
-    );
+    act_on(&mut app, "#2", "h");
+    let buffer = draw(&mut app, 80, 24);
+    let y = row_of(&buffer, "#2");
+    let shown = (row(&buffer, y).ends_with("c i e u d s x"), row(&buffer, y - 1).contains(" unhide"));
+    assert_eq!((hidden_turns(&app), shown), (vec![false, true, false], (true, true)));
 }
 
 #[test]
 fn a_click_on_the_down_glyph_moves_that_message_down_one_place() {
     let mut app = three_messages();
-    act_on(&mut app, "#1", "↓");
+    act_on(&mut app, "#1", "d");
     settle(&mut app);
     assert_eq!(transcript(&app), ["Answer.", "Hello.", "More."]);
 }
@@ -2601,7 +2612,7 @@ fn a_click_on_the_down_glyph_moves_that_message_down_one_place() {
 #[test]
 fn a_click_on_the_delete_glyph_asks_to_delete_that_message() {
     let mut app = three_messages();
-    act_on(&mut app, "#2", "×");
+    act_on(&mut app, "#2", "x");
     let asked = shown_session(&app).confirmation.as_ref().map(|asked| asked.turn);
     assert_eq!(asked, Some(shown_chat(&app).turns[1].id));
 }
@@ -2609,64 +2620,75 @@ fn a_click_on_the_delete_glyph_asks_to_delete_that_message() {
 #[test]
 fn a_click_on_the_copy_glyph_copies_that_message() {
     let mut app = three_messages();
-    act_on(&mut app, "#2", "⎘");
+    act_on(&mut app, "#2", "c");
     assert_eq!(app.output.last(), Some(&clipboard::copy("Answer.")));
 }
 
 #[test]
 fn a_click_on_the_itemize_glyph_opens_that_replys_itemization() {
     let mut app = three_messages();
-    act_on(&mut app, "#2", "ⓘ");
+    act_on(&mut app, "#2", "i");
     assert!(matches!(app.boxes.last(), Some(Surface::Itemization(_))));
 }
 
 #[test]
-fn the_itemize_glyph_is_dim_on_a_typed_message_and_muted_on_a_reply() {
+fn the_itemize_letter_lights_on_a_reply_but_not_on_a_typed_message() {
     let mut app = three_messages();
     let color = |app: &mut App, number: &str| {
-        let y = row_of(&draw(app, 80, 24), number);
-        hover(app, y);
-        let buffer = draw(app, 80, 24);
-        fg_at(&buffer, column_of(&row(&buffer, y), "ⓘ"), y)
+        let (buffer, x, y) = point_at(app, number, "i");
+        fg_at(&buffer, x, y)
     };
-    assert_eq!([color(&mut app, "#1"), color(&mut app, "#2")], [P.dim, P.muted]);
+    assert_eq!([color(&mut app, "#1"), color(&mut app, "#2")], [P.muted, P.accent]);
 }
 
 #[test]
 fn a_click_on_the_edit_glyph_opens_that_messages_edit() {
     let mut app = three_messages();
-    act_on(&mut app, "#2", "✎");
+    act_on(&mut app, "#2", "e");
     let edited = shown_chat(&app).edit.as_ref().map(|edit| edit.turn);
     assert_eq!(edited, Some(shown_chat(&app).turns[1].id));
 }
 
 #[test]
-fn the_first_messages_up_and_the_last_messages_down_are_dim_and_take_no_click() {
+fn the_disabled_letters_stay_muted_under_the_pointer_with_no_tooltip_and_take_no_click() {
     let mut app = three_messages();
-    let lit = |app: &mut App, number: &str, glyph: &str| {
-        let y = row_of(&draw(app, 80, 24), number);
-        hover(app, y);
-        let buffer = draw(app, 80, 24);
-        let x = column_of(&row(&buffer, y), glyph);
-        (fg_at(&buffer, x, y), x, y)
-    };
-    let (last, ..) = lit(&mut app, "#3", "↓");
-    let (first, x, y) = lit(&mut app, "#1", "↑");
+    let (buffer, x, y) = point_at(&mut app, "#3", "d");
+    let quiet = (fg_at(&buffer, x, y), row(&buffer, y - 1).contains("move down"));
+    let (_, x, y) = point_at(&mut app, "#1", "u");
     click(&mut app, x, y);
     settle(&mut app);
     let kept = transcript(&app) == ["Hello.", "Answer.", "More."];
-    assert_eq!(([first, last], kept), ([P.dim; 2], true));
+    assert_eq!((quiet, kept), ((P.muted, false), true));
 }
 
 #[test]
-fn a_glyph_under_the_pointer_lights_in_the_text_color() {
+fn a_letter_under_the_pointer_lights_in_the_accent_color() {
     let mut app = three_messages();
-    let y = row_of(&draw(&mut app, 80, 24), "#2");
-    hover(&mut app, y);
-    let x = column_of(&row(&draw(&mut app, 80, 24), y), "✎");
-    mouse(&mut app, MouseEventKind::Moved, x, y);
-    let buffer = draw(&mut app, 80, 24);
-    assert_eq!((fg_at(&buffer, x, y), fg_at(&buffer, x + 2, y)), (P.text, P.muted));
+    let (buffer, x, y) = point_at(&mut app, "#2", "e");
+    assert_eq!((fg_at(&buffer, x, y), fg_at(&buffer, x + 2, y)), (P.accent, P.muted));
+}
+
+#[test]
+fn a_letters_tooltip_names_its_action_centered_on_the_row_above_its_header() {
+    let mut app = three_messages();
+    let (buffer, x, y) = point_at(&mut app, "#2", "e");
+    let tip = (cells(&buffer, y - 1, x - 3, x + 3), buffer[(x - 3, y - 1)].bg, fg_at(&buffer, x - 2, y - 1));
+    assert_eq!(tip, (" edit ".to_owned(), P.shadow, P.text));
+}
+
+#[test]
+fn a_tooltip_stays_inside_the_page() {
+    let mut app = three_messages();
+    let (buffer, _, y) = point_at(&mut app, "#2", "x");
+    let end = app.transcript_left() + app.transcript_width() as u16;
+    assert_eq!(cells(&buffer, y - 1, end - 8, end), " delete ");
+}
+
+#[test]
+fn a_tooltip_for_a_header_on_the_transcripts_top_row_goes_below_it() {
+    let mut app = three_messages();
+    let (buffer, x, y) = point_at(&mut app, "#1", "e");
+    assert_eq!((y, cells(&buffer, y + 1, x - 3, x + 3)), (0, " edit ".to_owned()));
 }
 
 #[test]
@@ -2675,7 +2697,7 @@ fn a_header_leaving_no_free_column_before_the_actions_shows_none() {
     let acted = [51, 52].map(|width| {
         let y = row_of(&draw(&mut app, width, 24), "#3");
         hover(&mut app, y);
-        row(&draw(&mut app, width, 24), y).ends_with("⎘ ⓘ ✎ ↑ ↓ ◉ ×")
+        row(&draw(&mut app, width, 24), y).ends_with("c i e u d h x")
     });
     assert_eq!(acted, [false, true]);
 }
