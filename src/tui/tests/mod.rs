@@ -320,9 +320,6 @@ fn button(app: &mut App, glyph: Glyph, index: usize) {
 }
 
 fn command(app: &mut App, text: &str) {
-    if let Some(edit) = app.chat_mut().and_then(|chat| chat.edit.as_mut()) {
-        edit.focused = false;
-    }
     replace(app, text);
     press(app, &[KeyCode::Enter]);
 }

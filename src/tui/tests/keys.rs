@@ -486,7 +486,7 @@ fn a_click_on_the_edited_messages_header_keeps_the_edit() {
     editing_the_first(&mut app);
     let header = row_of(&draw(&mut app, 80, 24), "#1");
     click(&mut app, 10, header);
-    assert!(app.edit_focused());
+    assert!(app.editing());
 }
 
 fn docked() -> App {
@@ -698,7 +698,7 @@ fn esc_to_the_quit_question_keeps_working_with_the_keys_where_they_were() {
     button(&mut app, Glyph::Edit, 0);
     ctrl(&mut app, 'q');
     press(&mut app, &[KeyCode::Esc]);
-    assert_eq!((app.quit_prompt, app.edit_focused()), (false, true));
+    assert_eq!((app.quit_prompt, app.editing()), (false, true));
 }
 
 #[test]
@@ -713,7 +713,7 @@ fn an_open_message_edit_asks_before_a_quit_and_y_quits() {
     let (mut app, _events) = start();
     reply_chat(&mut app, "Answer.");
     button(&mut app, Glyph::Edit, 0);
-    command(&mut app, "/quit");
+    ctrl(&mut app, 'q');
     let question = |app: &mut App| row(&draw(app, 80, 24), app.layout.prompt_top()).trim_start().to_owned();
     assert_eq!(question(&mut app), "A message edit is open. Quit anyway? [y/N]");
     set_live(&mut app, Generate::Send(String::new()));
@@ -1221,7 +1221,6 @@ const HOUR: u64 = 3_600_000;
 
 struct Hours {
     app: App,
-    editing: String,
     replying: String,
     idle: String,
     shown: String,
@@ -1229,15 +1228,13 @@ struct Hours {
 
 fn idle_chats() -> Hours {
     let (mut app, _events) = start();
-    let editing = reply_chat(&mut app, "Answer.");
-    button(&mut app, Glyph::Edit, 0);
     let replying = begun(&mut app);
     set_live(&mut app, Generate::Send(String::new()));
     let idle = begun(&mut app);
     let shown = new_chat(&mut app);
     advance(4 * HOUR - 1);
     app.tick();
-    Hours { app, editing, replying, idle, shown }
+    Hours { app, replying, idle, shown }
 }
 
 fn open(app: &App) -> Vec<String> {
@@ -1246,17 +1243,17 @@ fn open(app: &App) -> Vec<String> {
 
 #[test]
 fn a_parked_chat_stays_open_short_of_the_set_hours_and_the_loop_wakes_when_they_are_up() {
-    let Hours { mut app, editing, replying, idle, shown } = idle_chats();
+    let Hours { mut app, replying, idle, shown } = idle_chats();
     let due = Some(app.now() + Duration::from_millis(1));
-    assert_eq!((open(&app), app.tick()), (vec![shown, idle, replying, editing], due));
+    assert_eq!((open(&app), app.tick()), (vec![shown, idle, replying], due));
 }
 
 #[test]
-fn a_parked_chat_closes_silently_once_idle_for_the_set_hours_unless_replying_or_editing() {
-    let Hours { mut app, editing, replying, shown, .. } = idle_chats();
+fn a_parked_chat_closes_silently_once_idle_for_the_set_hours_unless_replying() {
+    let Hours { mut app, replying, shown, .. } = idle_chats();
     advance(1);
     app.tick();
-    assert_eq!((open(&app), &app.notice), (vec![shown, replying, editing], &None), "silently");
+    assert_eq!((open(&app), &app.notice), (vec![shown, replying], &None), "silently");
 }
 
 #[test]
@@ -1273,14 +1270,14 @@ fn a_replys_end_or_a_failure_in_it_restarts_its_chats_idle_clock() {
 
 #[test]
 fn the_idle_hours_are_read_on_each_tick_and_0_keeps_every_chat_open() {
-    let Hours { mut app, editing, replying, shown, .. } = idle_chats();
+    let Hours { mut app, replying, shown, .. } = idle_chats();
     app.perform(Action::Set(Target::Ui("close_idle_chats_after"), json!(0)));
     advance(1);
     app.tick();
-    assert_eq!(open(&app).len(), 4, "0 keeps every chat open");
+    assert_eq!(open(&app).len(), 3, "0 keeps every chat open");
     app.perform(Action::Set(Target::Ui("close_idle_chats_after"), json!(1)));
     app.tick();
-    assert_eq!(open(&app), [shown, replying, editing]);
+    assert_eq!(open(&app), [shown, replying]);
 }
 
 #[test]

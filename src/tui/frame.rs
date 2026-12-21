@@ -481,7 +481,7 @@ impl App {
         let top = self.layout.text_top();
         let body = usize::from(self.layout.body);
         let (left, text) = (self.transcript_left(), self.transcript_width() as u16);
-        let (aside, focused) = (self.aside(), !self.edit_focused() && self.search.is_none());
+        let (aside, focused) = (self.aside(), !self.editing() && self.search.is_none());
         let Some(Session { composer, composer_offset, .. }) = &mut self.shown else {
             return;
         };

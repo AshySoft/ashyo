@@ -1132,18 +1132,6 @@ fn while_editing_page_up_scrolls_and_the_typed_text_goes_to_the_edit() {
     assert!(rows(&draw(&mut app, 80, 24)).iter().any(|row| row.contains("message 29!")));
 }
 
-#[test]
-fn a_move_leaves_the_window_where_it_was_with_an_edit_open_elsewhere() {
-    let (mut app, _) = thirty();
-    button(&mut app, Glyph::Edit, 29);
-    draw(&mut app, 80, 24);
-    command(&mut app, "/move 10 11");
-    chord(&mut app, KeyCode::Home, KeyModifiers::CONTROL);
-    settle(&mut app);
-    draw(&mut app, 80, 24);
-    assert_eq!(shown_transcript(&app).top, 0);
-}
-
 fn asked_for_one() -> App {
     let mut app = five();
     draw(&mut app, 80, 24);
@@ -1380,14 +1368,13 @@ fn a_box_opening_over_a_run_search_ends_it_clearing_its_highlights() {
 }
 
 #[test]
-fn a_chat_shown_again_with_an_edit_open_gives_the_keys_to_the_composer() {
+fn switching_to_another_chat_drops_an_open_edit() {
     let (mut app, _events) = start();
     let first = chat_of(&mut app, &[Player("Hi.")]);
     button(&mut app, Glyph::Edit, 0);
     new_chat(&mut app);
     open_chat(&mut app, &first);
-    type_text(&mut app, "x");
-    assert_eq!((composer(&app), shown_chat(&app).edit.is_some()), ("x", true));
+    assert!(shown_chat(&app).edit.is_none());
 }
 
 #[test]
@@ -1680,7 +1667,7 @@ fn ctrl_x_cuts_the_edit_fields_selection_and_ctrl_v_pastes_into_it() {
     assert_eq!((app.output.pop(), edit_text(&app)), (Some(clipboard::copy("edited")), "first "));
     app.read_clipboard = Arc::new(|| Ok("again".to_owned()));
     paste_clipboard(&mut app);
-    assert_eq!((edit_text(&app), composer(&app), app.edit_focused()), ("first again", "", true));
+    assert_eq!((edit_text(&app), composer(&app), app.editing()), ("first again", "", true));
 }
 
 #[test]

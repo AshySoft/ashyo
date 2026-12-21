@@ -179,7 +179,7 @@ impl Rows {
         }
     }
 
-    fn field(&mut self, edit: &Edit, width: usize, cursor: bool) {
+    fn field(&mut self, edit: &Edit, width: usize) {
         let editor = &edit.field.editor;
         let columns = width.max(1);
         let at = editor.cursor_row(columns);
@@ -187,7 +187,7 @@ impl Rows {
             if row == at {
                 self.cursor = Some(self.drawn.len() + self.skipped);
             }
-            self.put(Row { line: editor.row(range, cursor), field: Some(row), ..Row::default() });
+            self.put(Row { line: editor.row(range, true), field: Some(row), ..Row::default() });
         }
     }
 }
@@ -1032,7 +1032,6 @@ pub struct Edit {
     pub turn: Uuid,
     pub message: Uuid,
     pub field: Composer,
-    pub focused: bool,
 }
 
 #[derive(Default)]
@@ -1990,7 +1989,7 @@ impl Chat {
         }
         let (from, dimmed) = (rows.drawn.len(), turn.hidden && edit.is_none());
         match edit {
-            Some(edit) => rows.field(edit, width, edit.focused),
+            Some(edit) => rows.field(edit, width),
             None => self.body(rows, Said { which: (id, false), text: &content, streaming }, shape),
         }
         for span in rows.drawn[from..].iter_mut().filter(|_| dimmed).flat_map(|row| &mut row.line.spans) {

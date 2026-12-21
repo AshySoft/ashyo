@@ -161,7 +161,7 @@ impl App {
         if self.confirmation().is_some() {
             return self.confirmation_key(key);
         }
-        let (chord, composing) = (key.modifiers == KeyModifiers::CONTROL, !self.edit_focused());
+        let (chord, composing) = (key.modifiers == KeyModifiers::CONTROL, !self.editing());
         match key.code {
             KeyCode::PageUp | KeyCode::PageDown if key.modifiers.is_empty() => {
                 return self.page(key.code == KeyCode::PageUp);
@@ -248,14 +248,14 @@ impl App {
         match self.boxes.last() {
             Some(surface) => surface.text(),
             None if self.search.is_some() => None,
-            None if self.edit_focused() => self.chat()?.edit.as_ref()?.field.editor.selected_text(),
+            None if self.editing() => self.chat()?.edit.as_ref()?.field.editor.selected_text(),
             None => self.composer()?.editor.selected_text(),
         }
     }
 
     fn field_mut(&mut self) -> Option<&mut Composer> {
         let Session { chat, transcript, composer, .. } = self.shown.as_mut()?;
-        if let Some(edit) = chat.edit.as_mut().filter(|edit| edit.focused) {
+        if let Some(edit) = chat.edit.as_mut() {
             transcript.follow = true;
             return Some(&mut edit.field);
         }
@@ -423,7 +423,7 @@ impl App {
     }
 
     fn derive_dock(&mut self) {
-        let shown = self.shown.as_ref().filter(|_| !self.edit_focused());
+        let shown = self.shown.as_ref().filter(|_| !self.editing());
         self.dock = shown.and_then(|session| Dock::derive(session.composer.text(), session.chat.inspector));
     }
 
@@ -496,10 +496,6 @@ impl App {
         if self.composer_text() != before {
             self.derive_dock();
         }
-    }
-
-    pub fn edit_focused(&self) -> bool {
-        self.chat().and_then(|chat| chat.edit.as_ref()).is_some_and(|edit| edit.focused)
     }
 
     fn escape(&mut self, doubled: bool) {
@@ -762,7 +758,7 @@ impl App {
             Act::Edit => {
                 let message = chat.turns[at].active();
                 let field = Composer::new(message.content.to_string());
-                let edit = Edit { turn, message: message.id, field, focused: true };
+                let edit = Edit { turn, message: message.id, field };
                 if let Some(Session { chat, transcript, .. }) = &mut self.shown {
                     (chat.edit, transcript.follow) = (Some(edit), true);
                 }
@@ -812,11 +808,8 @@ impl App {
             Some(Pointed::Card(_)) | None => {}
         }
         let editing = self.editing;
-        if let Some(edit) = self.chat_mut().and_then(|chat| chat.edit.as_mut())
-            && edit.field.press(editing, x, y)
-        {
-            edit.focused = true;
-            (self.dock, self.drag) = (None, Some(Drag::Edit));
+        if self.chat_mut().and_then(|chat| chat.edit.as_mut()).is_some_and(|edit| edit.field.press(editing, x, y)) {
+            self.drag = Some(Drag::Edit);
             return;
         }
         let layout = self.layout;

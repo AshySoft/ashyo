@@ -485,7 +485,7 @@ impl App {
     }
 
     pub fn editing(&self) -> bool {
-        self.open_chats().any(|chat| chat.edit.is_some())
+        self.chat().is_some_and(|chat| chat.edit.is_some())
     }
 
     pub fn open_chats(&self) -> impl Iterator<Item = &Chat> {
@@ -1237,10 +1237,7 @@ impl App {
         self.close_picker();
     }
 
-    fn present(&mut self, mut session: Session) {
-        if let Some(edit) = &mut session.chat.edit {
-            edit.focused = false;
-        }
+    fn present(&mut self, session: Session) {
         if self.notice_drawn {
             self.set_notice(None);
         }
@@ -1263,7 +1260,7 @@ impl App {
         session.idle_since = Some(self.now());
         session.kept = None;
         session.selection = Selection::default();
-        session.confirmation = None;
+        (session.confirmation, session.chat.edit) = (None, None);
         self.parked.insert(0, session);
     }
 
@@ -1275,7 +1272,7 @@ impl App {
     fn close_idle(&mut self, now: Instant) {
         let idle = |session: &&Session| {
             let chat = &session.chat;
-            !chat.busy() && chat.edit.is_none() && self.closes_at(session).is_some_and(|at| at <= now)
+            !chat.busy() && self.closes_at(session).is_some_and(|at| at <= now)
         };
         let closing: Vec<String> = self.parked.iter().filter(idle).map(|session| session.chat.id.clone()).collect();
         for id in &closing {

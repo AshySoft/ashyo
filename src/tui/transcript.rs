@@ -82,7 +82,7 @@ pub type Spot = (usize, usize);
 
 pub type Point = (usize, usize, usize);
 
-type Editing = (u64, usize, Option<Range<usize>>, bool);
+type Editing = (u64, usize, Option<Range<usize>>);
 
 #[derive(PartialEq)]
 pub struct Shown {
@@ -206,8 +206,8 @@ impl Session {
         if chat.live.is_some() {
             return None;
         }
-        let edit = (chat.edit.as_ref()).map(|edit| (&edit.field.editor, edit.focused));
-        let edit = edit.map(|(field, focused)| (field.changed(), field.cursor(), field.selection(), focused));
+        let edit = chat.edit.as_ref().map(|edit| &edit.field.editor);
+        let edit = edit.map(|field| (field.changed(), field.cursor(), field.selection()));
         Some(Shown {
             revised: chat.revised(),
             edit,
