@@ -201,7 +201,6 @@ fields! {
                 "Show the numeric message index in each message header.",
             show_message_token_count: bool => Boolean "Show message token count"
                 "Show generated token counts when available.",
-            show_message_duration: bool => Boolean "Show message duration" "Show generation duration when available.",
             show_context_marker: bool = true => Boolean "Show context marker"
                 "Mark where the last prompt's chat history began.",
             verbose: bool => Boolean "Verbose mode"

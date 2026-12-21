@@ -2075,33 +2075,15 @@ impl Chat {
             header.push(Span::styled(format!("{}{time}", apart(&header)), fg(P.muted)));
         }
         let model = message.reply.as_deref();
-        let (content, reasoning, seconds) = match swiping {
-            Some(live) => (live_text(live, now), live.reasoning.as_str(), live.seconds),
-            None => (
-                Cow::Borrowed(message.content.as_str()),
-                model.map_or("", |model| model.reasoning.as_str()),
-                message.duration(),
-            ),
+        let (content, reasoning) = match swiping {
+            Some(live) => (live_text(live, now), live.reasoning.as_str()),
+            None => (Cow::Borrowed(message.content.as_str()), model.map_or("", |model| model.reasoning.as_str())),
         };
-        let measured = positive(seconds);
-        let (tokens, generated) = match swiping {
-            Some(_) => (Tokens::default(), None),
-            None => (message.current_tokens(), generation_tokens(message.generated_tokens())),
-        };
-        let mut figures = Vec::new();
         if ui.show_message_token_count
-            && let Some(count) = token_count(tokens)
+            && swiping.is_none()
+            && let Some(count) = token_count(message.current_tokens())
         {
-            figures.push(format!("{count}t"));
-        }
-        if ui.show_message_duration
-            && let Some(seconds) = measured
-        {
-            figures.push(format::seconds(Some(seconds)));
-        }
-        if !figures.is_empty() {
-            let piece = format!("{}{}", apart(&header), figures.join(" · "));
-            header.push(Span::styled(piece, fg(P.muted)));
+            header.push(Span::styled(format!("{}{count}t", apart(&header)), fg(P.muted)));
         }
         if turn.hidden {
             header.extend([Span::styled(apart(&header), fg(P.muted)), Span::styled("hidden", fg(P.warning))]);
@@ -2112,9 +2094,10 @@ impl Chat {
         rows.push(Line::from(header));
         if swiping.is_none()
             && self.timed(turn)
-            && let Some(seconds) = measured
+            && let Some(seconds) = positive(message.duration())
         {
             let received = model.and_then(|model| model.timing.reply_received_time);
+            let generated = generation_tokens(message.generated_tokens());
             for line in timing_lines(message.time_created, received, seconds, generated) {
                 rows.push(Line::styled(line, fg(P.dim)));
             }

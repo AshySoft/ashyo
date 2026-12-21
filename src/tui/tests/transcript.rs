@@ -2488,29 +2488,19 @@ fn the_card_header_follows_its_switches_and_its_token_figures() {
     figured_chat(&mut app, figures);
     let (name, time) = participant_and_time(&app);
     for (flip, expected, why) in [
-        (
-            None,
-            format!("{name} · #1 · {time}"),
-            "the defaults: indices and timestamps on, the count and the duration off",
-        ),
+        (None, format!("{name} · #1 · {time}"), "the defaults: indices and timestamps on, the count off"),
         (Some("count"), format!("{name} · #1 · {time} · 15t"), "the token count"),
-        (Some("duration"), format!("{name} · #1 · {time} · 15t · 1.75s"), "the duration"),
-        (Some("indices"), format!("{name} · {time} · 15t · 1.75s"), "no index"),
-        (Some("timestamps"), format!("{name} · 15t · 1.75s"), "no time"),
+        (Some("indices"), format!("{name} · {time} · 15t"), "no index"),
+        (Some("timestamps"), format!("{name} · 15t"), "no time"),
     ] {
         match flip {
             Some("count") => app.ui.show_message_token_count = true,
-            Some("duration") => app.ui.show_message_duration = true,
             Some("indices") => app.ui.show_message_indices = false,
             Some("timestamps") => app.ui.show_message_timestamps = false,
             _ => {}
         }
         assert_eq!(header(&app), expected, "{why}");
     }
-    let Some(model) = &mut said(&mut shown_chat_mut(&mut app).turns[0]).reply else { unreachable!() };
-    model.timing.generation_duration = -1.0;
-    assert_eq!(header(&app), format!("{name} · 15t"), "no duration above zero, none shown");
-    app.ui.show_message_duration = false;
     for (figures, count, why) in [
         (Figures { content_tokens: Some(0), ..figures }, " · 3t", "a content count of zero is a count"),
         (Figures { content_tokens: None, ..figures }, " · 23t", "uncounted content"),
@@ -2614,14 +2604,10 @@ fn each_alternate_keeps_its_timing_choice_and_a_new_swipe_streams_and_finishes_w
     let turn = shown_chat(&app).turns[0].id;
     set_live(&mut app, Generate::Swipe(turn));
     app.handle_event(delta(&id, "Again."));
-    (app.ui.show_message_token_count, app.ui.show_message_duration) = (true, true);
+    app.ui.show_message_token_count = true;
     let rows = card_rows(&app);
     let figured = rows.iter().filter(|row| row.contains("Generation") || row.contains(" · 20t")).count();
-    assert_eq!(
-        (figured, rows[0].ends_with(" · 0.50s")),
-        (0, true),
-        "the swipe streams with its own live generation time and no figure of the alternate it replaces: {rows:#?}"
-    );
+    assert_eq!(figured, 0, "the swipe streams with no figure of the alternate it replaces: {rows:#?}");
     let swiped = app.runtime.with_chat(&id, |chat| {
         let mut message = model_message(chat, "Again.");
         message.reply_mut().timing.generation_duration = 2.0;

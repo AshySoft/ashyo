@@ -96,7 +96,6 @@ pub struct Live {
     pub generate: Generate,
     pub content: String,
     pub reasoning: String,
-    pub seconds: f64,
     pub started: Instant,
     pub turn: Option<TurnView>,
     pub received: bool,
@@ -104,15 +103,7 @@ pub struct Live {
 
 impl Live {
     pub fn new(generate: Generate, started: Instant) -> Live {
-        Live {
-            generate,
-            content: String::new(),
-            reasoning: String::new(),
-            seconds: 0.0,
-            started,
-            turn: None,
-            received: false,
-        }
+        Live { generate, content: String::new(), reasoning: String::new(), started, turn: None, received: false }
     }
 
     pub fn spun(&self, now: Instant) -> u32 {
@@ -1532,7 +1523,7 @@ impl App {
                     chat.replace(turn);
                 }
             }
-            StreamEvent::Delta { chat_id, content, reasoning, seconds } => {
+            StreamEvent::Delta { chat_id, content, reasoning } => {
                 let Some(chat) = self.open_chat_mut(&chat_id) else {
                     return;
                 };
@@ -1541,7 +1532,6 @@ impl App {
                 };
                 live.content.push_str(&content);
                 live.reasoning.push_str(&reasoning);
-                live.seconds = seconds;
                 live.received = true;
             }
             StreamEvent::Finished { chat_id, turn } => {

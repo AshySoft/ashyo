@@ -755,12 +755,7 @@ macro_rules! turn_event {
 }
 
 fn delta(chat_id: &str, content: &str) -> StreamEvent {
-    StreamEvent::Delta {
-        chat_id: chat_id.to_owned(),
-        content: content.to_owned(),
-        reasoning: String::new(),
-        seconds: 0.5,
-    }
+    StreamEvent::Delta { chat_id: chat_id.to_owned(), content: content.to_owned(), reasoning: String::new() }
 }
 
 fn transcript(app: &App) -> Vec<String> {

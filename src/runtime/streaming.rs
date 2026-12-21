@@ -28,7 +28,7 @@ pub enum StreamEvent {
     Start { chat_id: String, turn: TurnView },
     Append { chat_id: String, turn: TurnView },
     Update { chat_id: String, turn: TurnView },
-    Delta { chat_id: String, content: String, reasoning: String, seconds: f64 },
+    Delta { chat_id: String, content: String, reasoning: String },
     Finished { chat_id: String, turn: TurnView },
     Stopped { chat_id: String, turn: TurnView },
     Discarded { chat_id: String, turn: Option<TurnView>, stopped: bool },
@@ -267,13 +267,8 @@ impl Runtime {
         Ok(())
     }
 
-    fn publish_delta(&self, chat_id: &str, seconds: f64, chunk: (String, String)) {
-        self.lock().publish(StreamEvent::Delta {
-            chat_id: chat_id.to_owned(),
-            content: chunk.0,
-            reasoning: chunk.1,
-            seconds,
-        });
+    fn publish_delta(&self, chat_id: &str, (content, reasoning): (String, String)) {
+        self.lock().publish(StreamEvent::Delta { chat_id: chat_id.to_owned(), content, reasoning });
     }
 
     fn keep_message(
@@ -572,7 +567,7 @@ impl<'a> Connection<'a> {
         let runtime = self.runtime;
         runtime.run_request_stream(request, |delta| {
             if let Some(text) = state.apply_delta(message, snapshot, delta, runtime.source.now()) {
-                runtime.publish_delta(chat_id, message.duration(), text);
+                runtime.publish_delta(chat_id, text);
             }
             if state.ended() && !request.stop_requested() {
                 info!("Generation in chat {chat_id} reached a line where the player speaks; the reply ends there");
@@ -581,7 +576,7 @@ impl<'a> Connection<'a> {
             }
         })?;
         if let Some(text) = state.flush(message, snapshot) {
-            runtime.publish_delta(chat_id, message.duration(), text);
+            runtime.publish_delta(chat_id, text);
         }
         Ok(())
     }
