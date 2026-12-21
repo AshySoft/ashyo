@@ -1442,7 +1442,7 @@ fn every_boxs_rows_reach_its_two_blank_columns_whether_or_not_they_scroll() {
             command(&mut app, open);
         }
         let keys: &[KeyCode] = match open {
-            "/settings" => &[KeyCode::Down, KeyCode::Right],
+            "/settings" => &[KeyCode::Down, KeyCode::Down, KeyCode::Right],
             "itemization" => &[KeyCode::Tab, KeyCode::Down, KeyCode::Enter],
             _ => &[],
         };

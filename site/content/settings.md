@@ -70,8 +70,6 @@ Everything about how chats look and sort. Each change applies on the spot, to ev
 | Row | Default | What it does |
 |---|---|---|
 | **Theme colors** | Ashyo Dark | One of ten schemes: Ashyo Dark, Ashyo Light, Graphite, Mist, and Blue, Rose or Violet variants of Graphite (dark) and Mist (light). The list previews each scheme live as you move through it. See [Themes](@/screen.md#themes). |
-| **Lore entry sort criteria** | Book order | How a lore book's entries list in the Library: Book order, Comment or Insertion order. |
-| **Sort lore entries ascending** | on | The entry list's direction. |
 | **Show message timestamps** | on | The time in each message header. |
 | **Verbose mode** | off | Shows each reply's reasoning in full. <kbd>Alt+V</kbd> flips it from the chat screen and saves it here. See [Reasoning](@/transcript.md#reasoning). |
 | **Reply alert** | When unfocused | A desktop notification when a reply finishes or fails: Off, When unfocused or Always. See [Alerts](@/screen.md#alerts). |

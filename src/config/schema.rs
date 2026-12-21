@@ -187,10 +187,6 @@ fields! {
         }
         "Appearance" {
             color_scheme: ColorScheme = ColorScheme::AshyoDark => Enum "Theme colors" "Choose the color scheme.",
-            lore_entry_sort_by: LoreEntrySortBy = LoreEntrySortBy::BookOrder => Enum "Lore entry sort criteria"
-                "Choose the ordering for a lore book's entry list.",
-            lore_entry_sort_ascending: bool = true => Boolean "Sort lore entries ascending"
-                "Choose the sort direction for a lore book's entry list.",
             show_message_timestamps: bool = true => Boolean "Show message timestamps"
                 "Show the timestamp in each message header.",
             verbose: bool => Boolean "Verbose mode"
@@ -201,6 +197,8 @@ fields! {
         _ {
             chat_sort_by: ChatSortBy = ChatSortBy::TimeModified => Enum,
             chat_sort_ascending: bool => Boolean,
+            lore_entry_sort_by: LoreEntrySortBy = LoreEntrySortBy::BookOrder => Enum,
+            lore_entry_sort_ascending: bool = true => Boolean,
         }
     }
 }

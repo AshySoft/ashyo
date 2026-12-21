@@ -124,7 +124,7 @@ A lore book has a name and a list of entries. On the Lore books tab the entries 
 : The entry's actions: **Edit**, **Duplicate** (a copy right below it), **Move up** and **Move down** (only while sorted in ascending book order), **Move to book** and **Copy to book** (when you have other books; copying confirms with a notice), and **Delete**.
 
 <kbd>Alt+S</kbd>
-: Cycle the sort: Book order, Comment, Insertion order. <kbd>Alt+&lt;</kbd> and <kbd>Alt+></kbd> set the direction. The same choice lives on the Appearance tab of Settings.
+: Cycle the sort: Book order, Comment, Insertion order. <kbd>Alt+&lt;</kbd> and <kbd>Alt+></kbd> set the direction. The Library remembers both, even after you quit.
 
 Typing
 : Filter the entries by comment, keys, secondary keys and content. Move up and Move down are hidden while a filter is active. Switching to another book clears the filter.
