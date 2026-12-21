@@ -1174,8 +1174,6 @@ fn add_figured_turn(app: &App, id: &str, figures: Figures) {
         message.time_created = queued();
         message.content_tokens = figures.content_tokens;
         let model = message.reply_mut();
-        model.provider = Some("koboldcpp".into());
-        model.model = Some("m".into());
         model.completion_tokens = figures.completion_tokens;
         model.reasoning_tokens = figures.reasoning_tokens;
         model.timing = Timing {

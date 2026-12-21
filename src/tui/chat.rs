@@ -1014,7 +1014,7 @@ fn rendered<'a>(rendering: &'a mut Option<Rendering>, wrapped: &mut Option<Wrapp
 }
 
 fn shown(message: &Message) -> impl PartialEq + '_ {
-    let model = message.reply.as_deref().map(|model| (&model.provider, &model.model, &model.reasoning, model.timing));
+    let model = message.reply.as_deref().map(|model| (&model.reasoning, model.timing));
     let said = (message.role, &message.participant, message.time_created, message.time_modified, &message.content);
     (said, message.current_tokens(), model)
 }
@@ -2073,12 +2073,6 @@ impl Chat {
         if ui.show_message_timestamps {
             let time = format::time(message.time_modified.unwrap_or(message.time_created));
             header.push(Span::styled(format!("{}{time}", apart(&header)), fg(P.muted)));
-        }
-        if let Some(model) = message.reply.as_deref()
-            && let (Some(provider), Some(name)) = (&model.provider, &model.model)
-        {
-            let piece = format!("{}{provider} · {name}", apart(&header));
-            header.push(Span::styled(piece, fg(P.muted)));
         }
         let model = message.reply.as_deref();
         let (content, reasoning, seconds) = match swiping {

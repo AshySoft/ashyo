@@ -2490,13 +2490,13 @@ fn the_card_header_follows_its_switches_and_its_token_figures() {
     for (flip, expected, why) in [
         (
             None,
-            format!("{name} · #1 · {time} · koboldcpp · m"),
+            format!("{name} · #1 · {time}"),
             "the defaults: indices and timestamps on, the count and the duration off",
         ),
-        (Some("count"), format!("{name} · #1 · {time} · koboldcpp · m · 15t"), "the token count"),
-        (Some("duration"), format!("{name} · #1 · {time} · koboldcpp · m · 15t · 1.75s"), "the duration"),
-        (Some("indices"), format!("{name} · {time} · koboldcpp · m · 15t · 1.75s"), "no index"),
-        (Some("timestamps"), format!("{name} · koboldcpp · m · 15t · 1.75s"), "no time"),
+        (Some("count"), format!("{name} · #1 · {time} · 15t"), "the token count"),
+        (Some("duration"), format!("{name} · #1 · {time} · 15t · 1.75s"), "the duration"),
+        (Some("indices"), format!("{name} · {time} · 15t · 1.75s"), "no index"),
+        (Some("timestamps"), format!("{name} · 15t · 1.75s"), "no time"),
     ] {
         match flip {
             Some("count") => app.ui.show_message_token_count = true,
@@ -2509,7 +2509,7 @@ fn the_card_header_follows_its_switches_and_its_token_figures() {
     }
     let Some(model) = &mut said(&mut shown_chat_mut(&mut app).turns[0]).reply else { unreachable!() };
     model.timing.generation_duration = -1.0;
-    assert_eq!(header(&app), format!("{name} · koboldcpp · m · 15t"), "no duration above zero, none shown");
+    assert_eq!(header(&app), format!("{name} · 15t"), "no duration above zero, none shown");
     app.ui.show_message_duration = false;
     for (figures, count, why) in [
         (Figures { content_tokens: Some(0), ..figures }, " · 3t", "a content count of zero is a count"),
@@ -2519,7 +2519,7 @@ fn the_card_header_follows_its_switches_and_its_token_figures() {
     ] {
         figured_chat(&mut app, figures);
         let name = participant_and_time(&app).0;
-        assert_eq!(header(&app).strip_prefix(&format!("{name} · koboldcpp · m")), Some(count), "{why}");
+        assert_eq!(header(&app).strip_prefix(&name), Some(count), "{why}");
     }
 }
 
@@ -2618,7 +2618,7 @@ fn each_alternate_keeps_its_timing_choice_and_a_new_swipe_streams_and_finishes_w
     let rows = card_rows(&app);
     let figured = rows.iter().filter(|row| row.contains("Generation") || row.contains(" · 20t")).count();
     assert_eq!(
-        (figured, rows[0].ends_with(" · m · 0.50s")),
+        (figured, rows[0].ends_with(" · 0.50s")),
         (0, true),
         "the swipe streams with its own live generation time and no figure of the alternate it replaces: {rows:#?}"
     );
@@ -2930,8 +2930,6 @@ fn a_search_matches_message_content_never_its_card() {
         message.time_created = queued();
         let model = message.reply_mut();
         model.reasoning = Arc::new("Pondering deeply.".into());
-        model.provider = Some("koboldcpp".into());
-        model.model = Some("modelname".into());
         model.completion_tokens = 20;
         model.timing.generation_duration = 5.0;
         message
@@ -2944,7 +2942,7 @@ fn a_search_matches_message_content_never_its_card() {
     toggle_timing(&mut app, at);
     to_transcript(&mut app);
     let time = super::format::time(queued());
-    let card = ["Narrator", &time, "koboldcpp", "modelname", "hidden", "#12 ", "Generation queued", "Thought"];
+    let card = ["Narrator", &time, "hidden", "#12 ", "Generation queued", "Thought"];
     let drawn = |app: &App| {
         let rows = all_rows(app);
         rows.iter().map(|row| super::format::spans_text(&row.line.spans)).collect::<Vec<_>>().join("\n")
