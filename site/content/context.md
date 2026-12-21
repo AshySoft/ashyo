@@ -56,7 +56,7 @@ When you want to see exactly what is about to leave, turn on the inspector with 
 
 After the fact, any reply can show you the prompt it came from. [Mark](@/transcript.md#mark) the reply in the transcript and press <kbd>i</kbd>. It works on one reply at a time, once the chat has finished loading, and even while a reply generates. A **Prompt itemization** box opens with three tabs you step through with <kbd>Tab</kbd> and <kbd>Shift+Tab</kbd> or pick with a click: **Overview**, **Breakdown** and **Prompt as sent**. Tabs that have nothing to show are muted.
 
-The header tells you how trustworthy the view is. "Recorded" means the prompt was frozen when the reply was generated and read back from disk. "This session only" means it is held in memory and no record was written, so it is lost when Ashyo restarts. "Not recorded" means there is nothing to show, and the box says so: "Nothing to show for this message." A reply moved after it was generated gets the note "Moved after it was generated. This is the context it was generated from, not its context now." Turn numbers follow where each message sits now, and a message deleted since shows none.
+A reply moved after it was generated gets the note "Moved after it was generated. This is the context it was generated from, not its context now." at the top of each tab. A message with no recorded prompt shows "Nothing to show for this message." Turn numbers follow where each message sits now, and a message deleted since shows none.
 
 ### Overview {#overview}
 
@@ -78,6 +78,6 @@ An entry that did not fire is listed under "Skipped lore entries" with one of th
 
 ## Prompt records {#records}
 
-Every reply can keep a record of the prompt that produced it: the request type, the provider, protocol and model, the settings in force, the measured and provider-reported counts, the budget, the lore report, every evicted run and every item with its estimate and provenance. The record is stored in the chat file beside the reply, which is what makes "Recorded" itemizations survive a restart. The record of a reply also fixes where the model's view of history began for the **Show context marker** divider.
+Every reply can keep a record of the prompt that produced it: the request type, the provider, protocol and model, the settings in force, the measured and provider-reported counts, the budget, the lore report, every evicted run and every item with its estimate and provenance. The record is stored in the chat file beside the reply, which is what lets a reply's itemization survive a restart. The record of a reply also fixes where the model's view of history began for the **Show context marker** divider.
 
 Records are compact because unchanged message text is read back from the chat itself rather than stored twice; only rewritten text and non-message items keep their own copy. Records written by a future version of Ashyo in a different format are ignored rather than converted. Timed lore effects such as sticky and cooldown are carried forward from the nearest earlier reply that still has a prompt in memory or a record, so they keep working after you delete or move messages. A chat made with [`/fork`](@/chats.md#forking) takes the records of the replies it copies, so their itemizations and timed lore carry on in it.

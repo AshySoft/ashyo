@@ -26,10 +26,6 @@ pub const VIEWS: [(View, &str); 3] =
 const MOVED_NOTE: &str =
     "Moved after it was generated. This is the context it was generated from, not its context now.";
 
-fn wrapped(text: &str, width: usize, style: Style) -> Vec<Line<'static>> {
-    (wrap(text, width).into_iter()).map(|line| Line::styled(line, style)).collect()
-}
-
 pub struct Inspector {
     pub preview: Option<Box<Preview>>,
     pub generate: Generate,
@@ -169,13 +165,11 @@ impl Itemization {
     }
 
     fn lines(&self, width: usize) -> Built {
-        let status = self.inspected.status;
-        let mut lines = wrapped(status.label(), width, bold(P.text));
-        lines.extend(wrapped(status.description(), width, fg(P.muted)));
+        let mut lines = vec![Line::default()];
         if self.inspected.moved && self.inspected.prompt.is_some() {
-            lines.extend(wrapped(MOVED_NOTE, width, fg(P.muted)));
+            lines.extend(wrap(MOVED_NOTE, width).into_iter().map(|line| Line::styled(line, fg(P.muted))));
+            lines.push(Line::default());
         }
-        lines.push(Line::default());
         let Some(prompt) = self.prompt() else {
             lines.push(Line::raw("Nothing to show for this message."));
             return (lines, Vec::new(), Vec::new());

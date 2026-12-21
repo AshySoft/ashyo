@@ -1,6 +1,5 @@
 use std::collections::HashMap;
 
-use strum::{EnumMessage, IntoStaticStr};
 use uuid::Uuid;
 
 use crate::chat::{Chat, Records, Result, Turn};
@@ -11,27 +10,6 @@ use super::{
     Origin, Overview, Presentation, PromptBudget, Snapshot, build_prompt_budget, build_prompt_estimate,
     build_prompt_overview, decode_context_record, share_prompt_total,
 };
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, IntoStaticStr, EnumMessage)]
-pub enum ItemizationStatus {
-    #[strum(message = "Frozen when this message was generated and read back from disk.")]
-    Recorded,
-    #[strum(
-        serialize = "This session only",
-        message = "Held in memory. No record was written, so it is lost when the app restarts."
-    )]
-    InMemory,
-    #[strum(serialize = "Not recorded", message = "No itemization was recorded for this message.")]
-    Unavailable,
-}
-
-impl ItemizationStatus {
-    pub fn description(self) -> &'static str {
-        self.get_message().expect("every status carries a message")
-    }
-}
-
-crate::labels!(ItemizationStatus);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Item {
@@ -88,14 +66,12 @@ impl ItemizedPrompt {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Itemization {
-    pub status: ItemizationStatus,
     pub prompt: Option<ItemizedPrompt>,
     pub moved: bool,
 }
 
 pub fn read_message_itemization(records: Option<&Records>, chat: &Chat, message_id: Uuid) -> Result<Itemization> {
-    let itemization = |status, snapshot: Option<&Snapshot>| Itemization {
-        status,
+    let itemization = |snapshot: Option<&Snapshot>| Itemization {
         prompt: snapshot.map(|snapshot| ItemizedPrompt::numbered(snapshot, &chat.numbers())),
         moved: chat.find_message(message_id).is_ok_and(|message| message.moved),
     };
@@ -104,18 +80,15 @@ pub fn read_message_itemization(records: Option<&Records>, chat: &Chat, message_
         _ => None,
     };
     if let Some(snapshot) = held.filter(|_| chat.unsaved.holds_record(message_id)) {
-        return Ok(itemization(ItemizationStatus::InMemory, Some(snapshot)));
+        return Ok(itemization(Some(snapshot)));
     }
     if let Some(records) = records
         && let Some(record) = records.record(message_id)?
         && let Some(snapshot) = decode_context_record(records, chat, &record)?
     {
-        return Ok(itemization(ItemizationStatus::Recorded, Some(&snapshot)));
+        return Ok(itemization(Some(&snapshot)));
     }
-    if let Some(snapshot) = held {
-        return Ok(itemization(ItemizationStatus::InMemory, Some(snapshot)));
-    }
-    Ok(itemization(ItemizationStatus::Unavailable, None))
+    Ok(itemization(held))
 }
 
 #[cfg(test)]
@@ -192,16 +165,15 @@ mod tests {
         chat.keep_snapshot(id, swiped);
         let itemize = |chat: &Chat| {
             let records = store.records().unwrap();
-            let itemization = read_message_itemization(records.as_ref(), chat, id).unwrap();
-            (itemization.status, itemization.prompt.unwrap().snapshot.request_type)
+            read_message_itemization(records.as_ref(), chat, id).unwrap().prompt.unwrap().snapshot.request_type
         };
-        let held = (ItemizationStatus::InMemory, GenerationType::Swipe);
-        assert_eq!(itemize(&chat), held, "the file holds the earlier prompt's record");
+        assert_eq!(itemize(&chat), GenerationType::Swipe, "the file holds the earlier prompt's record");
         let commit = chat.take_commit(&store);
-        assert_eq!(itemize(&chat), held, "while its write is under way");
+        assert_eq!(itemize(&chat), GenerationType::Swipe, "while its write is under way");
         store.commit(&commit).unwrap();
         chat.land_commit(&commit);
-        assert_eq!(itemize(&chat), (ItemizationStatus::Recorded, GenerationType::Swipe));
+        chat.prompt_snapshots.clear();
+        assert_eq!(itemize(&chat), GenerationType::Swipe, "read back from the file");
     }
 
     #[test]

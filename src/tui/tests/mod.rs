@@ -11,8 +11,8 @@ use std::time::{Duration, Instant};
 use ashyo::chat::{Message, Patch, Timing};
 use ashyo::config::{ChatSortBy, ColorScheme, GenerationType, Kind, PromptPostProcessing, Protocol};
 use ashyo::context::{
-    self, Budget, Estimate, Eviction, EvictionRun, Item, ItemizationStatus, ItemizedPrompt, Method, Origin, Overview,
-    OverviewCategory, OverviewChild, OverviewKey, Plan, Presentation, PromptBudget, Snapshot,
+    self, Budget, Estimate, Eviction, EvictionRun, Item, ItemizedPrompt, Method, Origin, Overview, OverviewCategory,
+    OverviewChild, OverviewKey, Plan, Presentation, PromptBudget, Snapshot,
 };
 use ashyo::prompt::{Candidate, CandidateKind, Inputs, Role};
 use ashyo::provider::ModelProvider;
@@ -992,7 +992,7 @@ fn itemization(app: &mut App) -> &mut Itemization {
 }
 
 fn itemized(prompt: ItemizedPrompt, moved: bool) -> Surface {
-    let itemization = context::Itemization { status: ItemizationStatus::Recorded, prompt: Some(prompt), moved };
+    let itemization = context::Itemization { prompt: Some(prompt), moved };
     Surface::Itemization(Box::new(Itemization::new(itemization)))
 }
 

@@ -90,7 +90,6 @@ fn an_unrecorded_itemization_shows_nothing_and_has_no_views() {
     mark(&mut app, 0);
     press(&mut app, &[KeyCode::Char('i')]);
     assert_eq!(box_title(&mut app), "Prompt itemization");
-    assert_shows(&mut app, "Not recorded");
     assert_shows(&mut app, "Nothing to show for this message.");
     press(&mut app, &[KeyCode::Tab]);
     assert_eq!(itemization(&mut app).view, ItemizationView::Overview);
@@ -113,7 +112,6 @@ fn set(label: &str, column: usize, value: &str) -> String {
 fn a_recorded_itemizations_overview_lists_its_counts_and_evictions_each_block_in_its_own_columns() {
     let mut app = recorded("the prompt");
     for text in [
-        "Recorded".to_owned(),
         set("Request", 11, "Send"),
         set("Chat history (1,000)", 22, "1,000 tokens (83%)"),
         set("  Lore", 22, "200"),
@@ -228,7 +226,7 @@ fn an_opened_lore_rows_trigger_line_wraps() {
 #[test]
 fn a_wheel_turn_lands_on_the_breakdown_as_a_frame_after_the_inputs_before_it_leaving_the_highlight_for_up() {
     let mut app = breakdown();
-    press(&mut app, &[KeyCode::Down, KeyCode::Down]);
+    press(&mut app, &[KeyCode::Enter, KeyCode::Down, KeyCode::Down]);
     draw(&mut app, 80, 12);
     let window = app.box_content();
     press(&mut app, &[KeyCode::Down]);
@@ -296,7 +294,18 @@ fn bar(band: &str) -> (String, String) {
 fn the_itemizations_tabs_band_the_current_view_above_it() {
     let mut app = recorded("the prompt");
     assert_eq!(tab_bar(&mut app, 120, 30), bar(" Overview "));
-    assert_eq!(box_at(&mut app, 120, 30).1[1], "Recorded");
+}
+
+#[test]
+fn every_itemization_tab_starts_its_content_a_blank_row_under_the_tab_strip() {
+    let mut app = recorded("the prompt");
+    let mut tops = Vec::new();
+    for first in ["Request    Send", "»▶ Chat Message", "the prompt"] {
+        let rows = box_at(&mut app, 120, 30).1;
+        tops.push(rows[1].is_empty() && rows[2].starts_with(first));
+        press(&mut app, &[KeyCode::Tab]);
+    }
+    assert_eq!(tops, [true; 3]);
 }
 
 #[test]
@@ -379,11 +388,9 @@ fn a_moved_replys_itemization_notes_its_context_is_from_before_the_move() {
     assert_hides(&mut app, "Moved after it was generated.");
     app.boxes = vec![itemized(synthetic_prompt(), true)];
     let buffer = draw(&mut app, 160, 60);
-    let (_, _, window) = app.box_areas();
-    let note = row_of(&buffer, NOTE);
-    assert!(row(&buffer, note - 1).contains(ItemizationStatus::Recorded.description()), "under the status description");
-    assert_eq!(cells(&buffer, note + 1, window.x, window.right()).trim(), "", "before the blank row");
-    assert_eq!(fg_at(&buffer, window.x, note), P.muted);
+    let window = app.box_content();
+    assert_eq!(box_at(&mut app, 160, 60).1[1..5], ["", NOTE, "", "Request    Send"]);
+    assert_eq!(fg_at(&buffer, window.x, window.y + 2), P.muted);
 }
 
 #[test]

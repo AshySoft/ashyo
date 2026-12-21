@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use ashyo::chat::{self, Bundle, Chat, Message, Meta, Patch, Role};
 use ashyo::config::{ColorScheme, Config, GenerationType, Kind};
-use ashyo::context::{EvictionRun, EvictionStrategy, ItemizationStatus};
+use ashyo::context::{EvictionRun, EvictionStrategy};
 use ashyo::prompt::CandidateKind;
 use ashyo::provider::{koboldcpp, openrouter};
 use ashyo::runtime::{Answer, CatalogEntry, Direction, Error, Runtime, StreamEvent, TurnChange};
@@ -356,10 +356,12 @@ fn a_fork_carries_the_records_of_the_replies_it_copies_from_the_chats_file_and_f
     let held = record_reply(&runtime, &id, "As you wish.");
     let fork = forked(&runtime, &id, None);
     runtime.flush();
+    staging::closed(&runtime, &fork);
+    runtime.open_chat(&fork).unwrap();
     for reply in [filed, held] {
         let itemized = |chat: &str| runtime.read_message_itemization(chat, reply).unwrap();
-        assert_eq!(itemized(&fork).status, ItemizationStatus::Recorded);
-        assert_eq!(itemized(&fork), itemized(&id));
+        let copied = itemized(&fork);
+        assert!(copied.prompt.is_some() && copied == itemized(&id), "{reply}");
     }
 }
 
@@ -639,9 +641,7 @@ fn a_swept_chat_keeps_the_records_its_replies_name() {
     runtime.close_chat(&id).unwrap();
     runtime.flush();
     runtime.open_chat(&id).unwrap();
-    let itemization = runtime.read_message_itemization(&id, second).unwrap();
-    assert_eq!(itemization.status, ItemizationStatus::Recorded);
-    let items = itemization.prompt.unwrap().items;
+    let items = runtime.read_message_itemization(&id, second).unwrap().prompt.unwrap().items;
     let contents: Vec<&str> = items.iter().map(|item| item.candidate.content.as_str()).collect();
     assert!(contents.ends_with(&["Begin.", "Very well.", "Continue."]));
 }

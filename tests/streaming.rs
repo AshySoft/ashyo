@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use ashyo::chat::{self, Chat, Message, Patch, Role, Turn};
 use ashyo::config::{GenerationType, Kind};
-use ashyo::context::{Itemization, ItemizationStatus};
+use ashyo::context::Itemization;
 use ashyo::provider::{koboldcpp, openai_compatible};
 use ashyo::runtime::{Connection, Error, Generate, Generation, Runtime, StreamEvent, TurnChange};
 use ashyo::settings_patch;
@@ -687,7 +687,7 @@ fn a_move_adds_no_message_text_or_record() {
 fn a_moved_reply_is_marked_moved_and_keeps_its_itemization() {
     let MovedReply { runtime, id, reply, before, .. } = moved_reply();
     let moved = itemize(&runtime, &id, reply);
-    assert_eq!((moved.status, moved.moved), (ItemizationStatus::Recorded, true));
+    assert!(moved.moved);
     let (moved, before) = (moved.prompt.unwrap(), before.prompt.unwrap());
     assert_eq!((moved.snapshot, moved.artifact), (before.snapshot, before.artifact));
 }
@@ -1092,9 +1092,7 @@ fn an_overflow_retry_is_recorded_with_its_reply() {
     let message = tail_model_message(&runtime, &id);
     let record = read_record(&runtime, &id, message.id).unwrap();
     assert_eq!(record["overflow_retry"], "Maximum context length exceeded.");
-    let itemization = itemize(&runtime, &id, message.id);
-    assert_eq!(itemization.status, ItemizationStatus::Recorded);
-    let overflow_retry = itemization.prompt.unwrap().snapshot.overflow_retry;
+    let overflow_retry = itemize(&runtime, &id, message.id).prompt.unwrap().snapshot.overflow_retry;
     assert_eq!(overflow_retry.as_deref(), Some("Maximum context length exceeded."));
 }
 

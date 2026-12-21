@@ -1,8 +1,8 @@
 use ashyo::chat::{Chat, Records, Store};
 use ashyo::config::{Config, GenerationType, Kind, Protocol};
 use ashyo::context::{
-    Budget, Estimate, Itemization, ItemizationStatus, ItemizedPrompt, LoreBudget, LoreRolls, Method, PromptBudget,
-    ProviderCounts, Snapshot, build_prompt_estimate, hash_context_content, read_message_itemization,
+    Budget, Estimate, Itemization, ItemizedPrompt, LoreBudget, LoreRolls, Method, PromptBudget, ProviderCounts,
+    Snapshot, build_prompt_estimate, hash_context_content, read_message_itemization,
 };
 use ashyo::prompt::{CandidateKind, Placement, Role};
 use ashyo::provider::koboldcpp;
@@ -596,10 +596,9 @@ fn itemization_reads_the_record_back_after_a_settings_change() {
 
 #[test]
 fn a_recorded_itemization_lists_the_items_sent_under_their_headers() {
-    let Reconfigured { store, chat, second, .. } = reconfigured();
-    let itemization = itemize(&store, &chat, second.0);
-    assert_eq!(itemization.status.label(), "Recorded");
-    let prompt = itemization.prompt.unwrap();
+    let Reconfigured { store, mut chat, second, .. } = reconfigured();
+    chat.prompt_snapshots.clear();
+    let prompt = itemized(&store, &chat, second.0);
     let expected = ["You are a concise storyteller.", "Hello there.", "Well met, traveler.", "Tell me a story."];
     assert_eq!(contents(&prompt), expected);
     let headers: Vec<&str> = prompt.items.iter().map(|item| item.presentation.header.as_str()).collect();
@@ -655,10 +654,7 @@ fn itemization_is_unavailable_for_a_human_message() {
     let player = add_player_turn(&mut chat, "Hello there.");
     generate(&runtime, &config, &mut chat, "Well met, traveler.");
     let store = stored(&runtime, &chat);
-    let itemization = itemize(&store, &chat, player);
-    assert_eq!(itemization.status, ItemizationStatus::Unavailable);
-    assert_eq!(itemization.status.label(), "Not recorded");
-    assert!(itemization.prompt.is_none());
+    assert!(itemize(&store, &chat, player).prompt.is_none());
 }
 
 #[test]
@@ -670,10 +666,7 @@ fn itemization_shows_an_unrecorded_prompt_held_in_memory() {
     let snapshot = freeze(&chat, &config, GenerationType::Send, None);
     let id = add_model_turn(&mut chat, "Held in memory only.");
     chat.prompt_snapshots.insert(id, snapshot.clone().into());
-    let itemization = itemize(&store, &chat, id);
-    assert_eq!(itemization.status, ItemizationStatus::InMemory);
-    assert_eq!(itemization.status.label(), "This session only");
-    let prompt = itemization.prompt.unwrap();
+    let prompt = itemized(&store, &chat, id);
     assert_eq!(artifact(&prompt), request_prompt(&snapshot));
     assert_eq!(prompt.items.len(), 2);
 }
@@ -684,16 +677,13 @@ fn itemization_falls_back_to_memory_for_an_unreadable_record() {
     add_player_turn(&mut chat, "Hello there.");
     let (message, snapshot) = generate_priced(&runtime, &config, &mut chat, "Well met, traveler.", &NoCounts, None);
     let store = stored(&runtime, &chat);
-    assert_eq!(itemize(&store, &chat, message).status, ItemizationStatus::Recorded);
     let record = read_record(&store, message);
     delete_text(&store, record["inputs_hash"].as_str().unwrap());
-    let itemization = itemize(&store, &chat, message);
-    assert_eq!(itemization.status, ItemizationStatus::InMemory);
-    assert_eq!(artifact(&itemization.prompt.unwrap()), request_prompt(&snapshot));
+    assert_eq!(artifact(&itemized(&store, &chat, message)), request_prompt(&snapshot));
     write_record(&store, message, "{\"version\":99,\"items\":[[1,2]]}");
-    assert_eq!(itemize(&store, &chat, message).status, ItemizationStatus::InMemory);
+    assert_eq!(artifact(&itemized(&store, &chat, message)), request_prompt(&snapshot));
     chat.prompt_snapshots.clear();
-    assert_eq!(itemize(&store, &chat, message).status, ItemizationStatus::Unavailable);
+    assert!(itemize(&store, &chat, message).prompt.is_none());
 }
 
 fn mountain() -> (Runtime, Store, Config, Chat, (Uuid, Snapshot)) {
