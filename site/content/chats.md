@@ -34,7 +34,7 @@ Choose **Details** to see a chat before opening it. The name is at the top in bo
 
 ### Sorting {#sorting}
 
-Press <kbd>Alt+S</kbd> to cycle the sort key and <kbd>Alt+&lt;</kbd> or <kbd>Alt+></kbd> to set the direction. Both are remembered as the **Chat sort criteria** and **Sort chats ascending** rows on the [Appearance](@/settings.md#appearance) tab of Settings.
+Press <kbd>Alt+S</kbd> to cycle the sort key and <kbd>Alt+&lt;</kbd> or <kbd>Alt+></kbd> to set the direction. The picker remembers both, even after you quit.
 
 | Sort key | Orders by |
 |---|---|

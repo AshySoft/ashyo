@@ -187,10 +187,6 @@ fields! {
         }
         "Appearance" {
             color_scheme: ColorScheme = ColorScheme::AshyoDark => Enum "Theme colors" "Choose the color scheme.",
-            chat_sort_by: ChatSortBy = ChatSortBy::TimeModified => Enum
-                "Chat sort criteria" "Choose the default ordering for the chat picker.",
-            chat_sort_ascending: bool => Boolean "Sort chats ascending"
-                "Choose the default sort direction for the chat picker.",
             lore_entry_sort_by: LoreEntrySortBy = LoreEntrySortBy::BookOrder => Enum "Lore entry sort criteria"
                 "Choose the ordering for a lore book's entry list.",
             lore_entry_sort_ascending: bool = true => Boolean "Sort lore entries ascending"
@@ -201,6 +197,10 @@ fields! {
                 "Show each reply's reasoning in full. alt+v flips it from the chat screen.",
             reply_alert: ReplyAlert = ReplyAlert::WhenUnfocused => Enum
                 "Reply alert" "Notify the desktop when a reply finishes or fails.",
+        }
+        _ {
+            chat_sort_by: ChatSortBy = ChatSortBy::TimeModified => Enum,
+            chat_sort_ascending: bool => Boolean,
         }
     }
 }

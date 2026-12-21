@@ -70,8 +70,6 @@ Everything about how chats look and sort. Each change applies on the spot, to ev
 | Row | Default | What it does |
 |---|---|---|
 | **Theme colors** | Ashyo Dark | One of ten schemes: Ashyo Dark, Ashyo Light, Graphite, Mist, and Blue, Rose or Violet variants of Graphite (dark) and Mist (light). The list previews each scheme live as you move through it. See [Themes](@/screen.md#themes). |
-| **Chat sort criteria** | Modified | How the chat picker orders chats: Name, Created, Modified, Turns, Duration or Size. <kbd>Alt+S</kbd> in the picker changes this too and saves it here. See [Sorting](@/chats.md#sorting). |
-| **Sort chats ascending** | off | The picker's direction. Off puts the newest or largest first. |
 | **Lore entry sort criteria** | Book order | How a lore book's entries list in the Library: Book order, Comment or Insertion order. |
 | **Sort lore entries ascending** | on | The entry list's direction. |
 | **Show message timestamps** | on | The time in each message header. |

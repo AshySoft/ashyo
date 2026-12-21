@@ -6,7 +6,7 @@ use crate::config::Ui;
 use crate::config::node::fields;
 
 pub fn ui_fields() -> Vec<ViewField<()>> {
-    Ui::FIELDS.iter().map(|field| ViewField::new(field, ())).collect()
+    Ui::FIELDS.iter().filter(|field| field.shown()).map(|field| ViewField::new(field, ())).collect()
 }
 
 pub fn ui_values(ui: &Ui) -> Vec<ViewField<ItemValue>> {
