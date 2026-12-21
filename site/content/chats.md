@@ -9,7 +9,7 @@ group = "Chatting"
 
 ## The chat picker {#picker}
 
-The picker is the list of your chats. It opens on its own when Ashyo starts, since the last chat you were in is not reopened automatically, and you can bring it up any time with <kbd>Alt+C</kbd> or `/chat`. Its title reads "Chats — Modified ↓", naming the sort order and direction. The list takes the left half of the box, and the right half shows the [details](#details) of the highlighted chat.
+The picker is the list of your chats. It opens on its own when Ashyo starts, since the last chat you were in is not reopened automatically, and you can bring it up any time with <kbd>Alt+C</kbd> or `/chat`. Its title reads "Chats — Modified ↓", naming the sort order and direction. The list takes the left third of the box, and the rest shows the [details](#details) of the highlighted chat.
 
 Chats that are already open come first, then a rule, then every other chat on your disk. The cursor skips the rule. Opening the picker rescans the chats folder, so a file you copied in while Ashyo was running shows up.
 

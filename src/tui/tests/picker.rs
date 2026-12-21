@@ -790,7 +790,7 @@ fn pinned() -> Pinned {
 fn the_open_chats_are_pinned_above_a_rule_the_last_shown_first() {
     let Pinned { mut app, unnamed, .. } = pinned();
     assert_eq!(picker_rows(&mut app)[..3], [unnamed.as_str(), "Garden tea", "─"]);
-    assert_eq!(left_pane(&picker_box(&mut app).1[2]), format!(" {}", "─".repeat(40)));
+    assert_eq!(left_pane(&picker_box(&mut app).1[2]), format!(" {}", "─".repeat(25)));
 }
 
 #[test]
@@ -910,7 +910,7 @@ fn the_details_wrap_the_last_message_to_the_panes_width() {
     app.runtime.flush();
     relisted(&mut app);
     let rows = drawn_rows(&mut app);
-    assert_eq!(rows[9..12], ["Will you have some tea with us before", "the hatter starts another song?", ""]);
+    assert_eq!(rows[9..12], ["Will you have some tea with us before the hatter starts", "another song?", ""]);
 }
 
 #[test]
@@ -1038,8 +1038,8 @@ fn a_chat_still_saving_is_noted_on_its_row() {
     let buffer = draw(&mut app, 120, 30);
     let window = app.box_content();
     let y = row_of(&buffer, "Held");
-    assert_eq!(cells(&buffer, y, window.x, window.x + 42), format!(" Held{}Saving… ", " ".repeat(29)));
-    assert_eq!(fg_at(&buffer, window.x + 40, y), P.muted, "off the highlight");
+    assert_eq!(cells(&buffer, y, window.x, window.x + 27), format!(" Held{}Saving… ", " ".repeat(14)));
+    assert_eq!(fg_at(&buffer, window.x + 25, y), P.muted, "off the highlight");
 }
 
 #[test]

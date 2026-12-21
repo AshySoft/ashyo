@@ -302,7 +302,7 @@ impl Pane for Picker {
     }
 
     fn render(&mut self, buffer: &mut Buffer, window: Rect) {
-        let [list, details] = divide(buffer, window, window.width / 2);
+        let [list, details] = divide(buffer, window, window.width / 3);
         let details = Rect { width: details.width.saturating_sub(PAD), ..details };
         let lines = self.details(usize::from(details.width));
         draw_rows(buffer, details, lines.len(), 0, |row| lines[row].clone());
@@ -375,7 +375,7 @@ impl Pane for Picker {
         if let Mode::Popup(popup, _) = &mut self.mode {
             return (popup.click(x, y), Command::None);
         }
-        let [list, _] = split(window, window.width / 2);
+        let [list, _] = split(window, window.width / 3);
         let at = row_at(list, self.offset, x, y);
         self.cursor = at.filter(|&at| matches!(self.rows().get(at), Some(Row::Chat(_)))).unwrap_or(self.cursor);
         (false, Command::None)
