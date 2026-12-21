@@ -5,7 +5,7 @@ use ashyo::chat::INPUT_LIMIT;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use ratatui::layout::{Position, Rect};
 
-use super::app::{Action, App, Capture, Command, Drag, End, Failure, Focus, Outcome, Pointed, Selection};
+use super::app::{Act, Action, App, Capture, Command, Drag, End, Failure, Focus, Outcome, Pointed, Selection};
 use super::board::Board;
 use super::chat::Rows;
 use super::clipboard;
@@ -732,6 +732,12 @@ impl App {
         Grid { area, row: self.shown.as_ref().map_or(0, |session| session.composer_offset), columns }
     }
 
+    fn click_act(&mut self, act: Act, y: u16) {
+        self.set_focus(Focus::Transcript);
+        self.mark_at(y);
+        self.transcript_key(KeyEvent::from(act.key()));
+    }
+
     fn click(&mut self, x: u16, y: u16) {
         if self.search.is_some() && self.search_line().is_some_and(|(taken, _)| taken.contains(Position::new(x, y))) {
             if self.search.as_mut().is_some_and(|search| search.click(x, y)) {
@@ -750,7 +756,8 @@ impl App {
         match self.pointed(Position::new(x, y)) {
             Some(Pointed::Model) => return self.perform(Action::PickModel(Target::Connection("model"))),
             Some(Pointed::Thought(message)) => return self.fold(message),
-            None => {}
+            Some(Pointed::Act(act, _)) => return self.click_act(act, y),
+            Some(Pointed::Card(_)) | None => {}
         }
         let editing = self.editing;
         if self.chat_mut().and_then(|chat| chat.edit.as_mut()).is_some_and(|edit| edit.field.press(editing, x, y)) {

@@ -2158,7 +2158,7 @@ fn c_marks_the_message_under_the_history_rule_a_quarter_down_the_window() {
     assert_eq!(shown_chat(&app).marked(), Some(3));
     let rule = format!("   {}", "‐".repeat(74));
     assert_eq!((y, row(&buffer, y), fg_at(&buffer, 3, y)), (4, rule, P.warning));
-    assert_eq!(row(&buffer, y + 2), "┃  Player · #4", "the marked message under it");
+    assert_eq!(row(&buffer, y + 2), format!("{:<68}✎ ↑ ↓ ◉ ×", "┃  Player · #4"), "the marked message under it");
 }
 
 #[test]
@@ -2781,15 +2781,144 @@ fn closing_the_reasoning_that_holds_the_current_match_makes_the_next_match_curre
 }
 
 #[test]
-fn a_pointer_move_wakes_a_frame_only_onto_or_off_a_thought_line() {
+fn a_pointer_move_wakes_a_frame_only_when_what_it_lights_changes() {
     let (mut app, _events) = start();
     thought_chat(&mut app);
-    let (x, y) = (app.transcript_left(), row_of(&draw(&mut app, 80, 24), "▶ Thought"));
-    let mut stirred = Vec::new();
-    for (x, y) in [(x, y + 1), (x, y), (x + 1, y), (x, y + 1)] {
-        stirred.push(app.stirs(&StreamEvent::Terminal(Ok(turn(MouseEventKind::Moved, x, y)))));
-    }
-    assert_eq!(stirred, [false, true, false, true]);
+    let buffer = draw(&mut app, 80, 24);
+    let (x, y, next) = (app.transcript_left(), row_of(&buffer, "▶ Thought"), row_of(&buffer, "#2"));
+    let mut moved = |(x, y)| app.stirs(&StreamEvent::Terminal(Ok(turn(MouseEventKind::Moved, x, y))));
+    moved((x, y + 2));
+    let stirred = [(x, y), (x + 1, y), (x, y + 2), (x, y + 1), (x, next)].map(moved);
+    assert_eq!(stirred, [true, false, true, false, true]);
+}
+
+fn three_messages() -> App {
+    let (mut app, _events) = start();
+    chat_of(&mut app, &[Player("Hello."), Model("Answer.", ""), Player("More.")]);
+    app
+}
+
+fn header_with(app: &mut App, number: &str) -> String {
+    rows(&draw(app, 80, 24)).into_iter().find(|row| row.contains(number)).unwrap()
+}
+
+fn hover(app: &mut App, y: u16) {
+    let x = app.transcript_left();
+    mouse(app, MouseEventKind::Moved, x, y);
+}
+
+fn act_on(app: &mut App, number: &str, glyph: &str) {
+    let y = row_of(&draw(app, 80, 24), number);
+    hover(app, y);
+    let x = column_of(&row(&draw(app, 80, 24), y), glyph);
+    click(app, x, y);
+}
+
+#[test]
+fn no_header_shows_its_actions_while_a_message_is_edited_in_place() {
+    let mut app = three_messages();
+    to_transcript(&mut app);
+    press(&mut app, &[KeyCode::Char('e')]);
+    let y = row_of(&draw(&mut app, 80, 24), "Hello.");
+    hover(&mut app, y);
+    draw(&mut app, 80, 24);
+    assert!(shown_chat(&app).edit.is_some() && app.acts.is_empty());
+}
+
+#[test]
+fn the_marked_and_the_hovered_messages_headers_end_in_their_actions() {
+    let mut app = three_messages();
+    to_transcript(&mut app);
+    let y = row_of(&draw(&mut app, 80, 24), "Hello.");
+    hover(&mut app, y);
+    let acted = ["#1", "#2", "#3"].map(|number| header_with(&mut app, number).ends_with("✎ ↑ ↓ ◉ ×"));
+    assert_eq!(acted, [true, false, true]);
+}
+
+#[test]
+fn a_pointer_jump_from_one_headers_glyph_to_the_same_glyph_on_another_wakes_a_frame() {
+    let mut app = three_messages();
+    to_transcript(&mut app);
+    let first = row_of(&draw(&mut app, 80, 24), "#1");
+    hover(&mut app, first);
+    let buffer = draw(&mut app, 80, 24);
+    let (x, last) = (column_of(&row(&buffer, first), "✎"), row_of(&buffer, "#3"));
+    let moved = |y| app.stirs(&StreamEvent::Terminal(Ok(turn(MouseEventKind::Moved, x, y))));
+    assert_eq!([first, last].map(moved), [true, true]);
+}
+
+#[test]
+fn a_click_on_the_hide_glyph_hides_that_message_and_hollows_its_glyph() {
+    let mut app = three_messages();
+    act_on(&mut app, "#2", "◉");
+    assert_eq!(
+        (hidden_turns(&app), header_with(&mut app, "#2").ends_with("✎ ↑ ↓ ○ ×")),
+        (vec![false, true, false], true)
+    );
+}
+
+#[test]
+fn a_click_on_the_down_glyph_moves_that_message_down_one_place() {
+    let mut app = three_messages();
+    act_on(&mut app, "#1", "↓");
+    settle(&mut app);
+    assert_eq!(transcript(&app), ["Answer.", "Hello.", "More."]);
+}
+
+#[test]
+fn a_click_on_the_delete_glyph_asks_to_delete_that_message() {
+    let mut app = three_messages();
+    act_on(&mut app, "#2", "×");
+    assert_eq!((shown_chat(&app).mark, shown_session(&app).confirmation.is_some()), (Some(1), true));
+}
+
+#[test]
+fn a_click_on_the_edit_glyph_opens_that_messages_edit() {
+    let mut app = three_messages();
+    act_on(&mut app, "#2", "✎");
+    let edited = shown_chat(&app).edit.as_ref().map(|edit| edit.turn);
+    assert_eq!(edited, Some(shown_chat(&app).turns[1].id));
+}
+
+#[test]
+fn the_first_messages_up_and_the_last_messages_down_are_dim_and_take_no_click() {
+    let mut app = three_messages();
+    to_transcript(&mut app);
+    let y = row_of(&draw(&mut app, 80, 24), "#1");
+    hover(&mut app, y);
+    let buffer = draw(&mut app, 80, 24);
+    let at = |number: &str, glyph: &str| {
+        let y = row_of(&buffer, number);
+        (column_of(&row(&buffer, y), glyph), y)
+    };
+    let dim = [at("#1", "↑"), at("#3", "↓")].map(|(x, y)| fg_at(&buffer, x, y));
+    let (x, _) = at("#1", "↑");
+    click(&mut app, x, y);
+    settle(&mut app);
+    let kept = transcript(&app) == ["Hello.", "Answer.", "More."];
+    assert_eq!((dim, kept), ([P.dim; 2], true));
+}
+
+#[test]
+fn a_glyph_under_the_pointer_lights_in_the_text_color() {
+    let mut app = three_messages();
+    let y = row_of(&draw(&mut app, 80, 24), "#2");
+    hover(&mut app, y);
+    let x = column_of(&row(&draw(&mut app, 80, 24), y), "✎");
+    mouse(&mut app, MouseEventKind::Moved, x, y);
+    let buffer = draw(&mut app, 80, 24);
+    assert_eq!((fg_at(&buffer, x, y), fg_at(&buffer, x + 2, y)), (P.text, P.muted));
+}
+
+#[test]
+fn a_header_leaving_no_free_column_before_the_actions_shows_none() {
+    let mut app = three_messages();
+    to_transcript(&mut app);
+    let acted = [47, 48].map(|width| {
+        let line = row(&draw(&mut app, width, 24), row_of(&draw(&mut app, width, 24), "#3"));
+        line.ends_with("✎ ↑ ↓ ◉ ×")
+    });
+    assert_eq!(acted, [false, true]);
 }
 
 #[test]
@@ -3780,7 +3909,7 @@ fn scrolling_up_steps_the_real_rows_of_estimated_cards() {
     fenced_chat(&mut app, 100);
     let mut buffer = draw(&mut app, 80, 24);
     for _ in 0..20 {
-        mouse(&mut app, MouseEventKind::ScrollUp, 5, 5);
+        mouse(&mut app, MouseEventKind::ScrollUp, 1, 5);
         let next = draw(&mut app, 80, 24);
         let shifted: Vec<String> = (3..18).map(|y| row(&next, y)).collect();
         assert_eq!(shifted, (0..15).map(|y| row(&buffer, y)).collect::<Vec<_>>(), "three rows up");

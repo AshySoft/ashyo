@@ -15,7 +15,7 @@ pub use ashyo::runtime::Generate;
 use ashyo::runtime::{self, Answer, Direction, Preview, Runtime, StreamEvent, TurnChange};
 use ashyo::settings_patch;
 use ashyo::view::{ChatView, TurnView};
-use crossterm::event::{Event, MouseEventKind};
+use crossterm::event::{Event, KeyCode, MouseEventKind};
 use log::{error, info, warn};
 use ratatui::layout::{Position, Rect};
 use serde_json::{Map, Value};
@@ -174,6 +174,31 @@ pub enum Command {
 pub enum Pointed {
     Model,
     Thought(Uuid),
+    Act(Act, Uuid),
+    Card(Uuid),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Act {
+    Edit,
+    Up,
+    Down,
+    Hide,
+    Delete,
+}
+
+impl Act {
+    pub const ALL: [Act; 5] = [Act::Edit, Act::Up, Act::Down, Act::Hide, Act::Delete];
+
+    pub fn key(self) -> KeyCode {
+        match self {
+            Act::Edit => KeyCode::Char('e'),
+            Act::Up => KeyCode::Char('-'),
+            Act::Down => KeyCode::Char('+'),
+            Act::Hide => KeyCode::Char('h'),
+            Act::Delete => KeyCode::Delete,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default)]
@@ -268,6 +293,8 @@ pub struct App {
     pub pointer: Option<Position>,
     pub model_name: Option<Range<usize>>,
     pub thoughts: Vec<(Rect, Uuid)>,
+    pub acts: Vec<(Rect, Act, Uuid)>,
+    pub cards: Vec<(Rect, Uuid)>,
     pub editing: Grid,
     pub quit_prompt: bool,
     pub search: Option<Search>,
@@ -391,6 +418,8 @@ impl App {
             pointer: None,
             model_name: None,
             thoughts: Vec::new(),
+            acts: Vec::new(),
+            cards: Vec::new(),
             editing: Grid::default(),
             quit_prompt: false,
             search: None,
@@ -1481,8 +1510,14 @@ impl App {
             return Some(Pointed::Model);
         }
         let uncovered = self.boxes.is_empty() && self.confirmation().is_none();
-        let thought = self.thoughts.iter().find(|(area, _)| uncovered && area.contains(at));
-        thought.map(|&(_, message)| Pointed::Thought(message))
+        let under = |area: &Rect| uncovered && area.contains(at);
+        if let Some(&(_, act, turn)) = self.acts.iter().find(|(area, ..)| under(area)) {
+            return Some(Pointed::Act(act, turn));
+        }
+        if let Some(&(_, message)) = self.thoughts.iter().find(|(area, _)| under(area)) {
+            return Some(Pointed::Thought(message));
+        }
+        self.cards.iter().find(|(area, _)| under(area)).map(|&(_, turn)| Pointed::Card(turn))
     }
 
     pub fn status_column(&self, at: Position) -> Option<usize> {

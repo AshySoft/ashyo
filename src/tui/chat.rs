@@ -74,6 +74,7 @@ pub struct Row {
     pub content: Option<Content>,
     pub field: Option<usize>,
     pub thought: Option<Uuid>,
+    pub header: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2065,7 +2066,7 @@ impl Chat {
         if message.time_modified.is_some() {
             header.push(Span::styled(format!("{}edited", apart(&header)), fg(P.muted)));
         }
-        rows.push(Line::from(header));
+        rows.put(Row { line: Line::from(header), header: swiping.is_none(), ..Row::default() });
         let streaming = swiping.is_some_and(|live| live.received);
         let id = swiping.is_none().then_some(message.id);
         let shape = self.shape(turn.id, look);
