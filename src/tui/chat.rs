@@ -1123,8 +1123,8 @@ impl Chat {
         self.flipped.clear();
     }
 
-    fn divides(&self, turn: Uuid, ui: &Ui) -> bool {
-        ui.show_context_marker && self.marker == Some(turn)
+    fn divides(&self, turn: Uuid) -> bool {
+        self.marker == Some(turn)
     }
 
     pub fn sync(&mut self, runtime: &Runtime, look: &Look) -> Option<Batch> {
@@ -1545,7 +1545,7 @@ impl Chat {
             .map(|(at, (turn, height))| {
                 number += 1;
                 let block = Block { key: Key::Turn(turn.id), at: self.base + row(at), number };
-                let kept = !self.remeasured(&block.key) && !self.divides(turn.id, look.ui);
+                let kept = !self.remeasured(&block.key) && !self.divides(turn.id);
                 match height.filter(|_| kept) {
                     Some(height) => (block, height, false),
                     None => self.laid(block, look),
@@ -1773,7 +1773,7 @@ impl Chat {
         match &block.key {
             Key::Turn(id) if !self.streams(*id) => match self.block_turn(block) {
                 Some(turn) => {
-                    let divider = DIVIDER_ROWS * usize::from(self.divides(turn.id, look.ui));
+                    let divider = DIVIDER_ROWS * usize::from(self.divides(turn.id));
                     spaced(self.card_height(turn, look), 1 + divider)
                 }
                 None => fixed(1),
@@ -1826,7 +1826,7 @@ impl Chat {
                 let Some(turn) = self.block_turn(block) else {
                     return rows;
                 };
-                if self.divides(turn.id, look.ui) {
+                if self.divides(turn.id) {
                     divide(&mut rows, look.width);
                 }
                 let swiping = self.swiping(turn.id);

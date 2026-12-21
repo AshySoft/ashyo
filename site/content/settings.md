@@ -77,7 +77,6 @@ Everything about how chats look and sort. Each change applies on the spot, to ev
 | **Show message timestamps** | on | The time in each message header. |
 | **Show message indices** | on | The `#N` number in each header, the same number the [number commands](@/composer.md#message-numbers) use. |
 | **Show message token count** | off | How many tokens a reply took, when known. |
-| **Show context marker** | on | A row of hyphens in the warning color where the model's view of the history began on the last generation. See [Eviction](@/context.md#eviction). |
 | **Verbose mode** | off | Shows each reply's reasoning in full. <kbd>Alt+V</kbd> flips it from the chat screen and saves it here. See [Reasoning](@/transcript.md#reasoning). |
 | **Reply alert** | When unfocused | A desktop notification when a reply finishes or fails: Off, When unfocused or Always. See [Alerts](@/screen.md#alerts). |
 

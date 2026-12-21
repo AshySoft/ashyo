@@ -1897,13 +1897,6 @@ fn the_delete_question_on_the_message_under_the_rule_opens_under_its_header() {
 }
 
 #[test]
-fn with_the_marker_off_no_rule_is_drawn() {
-    let (mut app, ..) = ruled();
-    app.ui.show_context_marker = false;
-    assert_hides(&mut app, "‐");
-}
-
-#[test]
 fn stopping_a_generation_returns_before_the_backend_answers_its_abort() {
     let (mut app, _events) = start();
     let gate = Gate::default();

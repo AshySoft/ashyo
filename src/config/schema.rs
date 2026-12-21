@@ -201,8 +201,6 @@ fields! {
                 "Show the numeric message index in each message header.",
             show_message_token_count: bool => Boolean "Show message token count"
                 "Show generated token counts when available.",
-            show_context_marker: bool = true => Boolean "Show context marker"
-                "Mark where the last prompt's chat history began.",
             verbose: bool => Boolean "Verbose mode"
                 "Show each reply's reasoning in full. alt+v flips it from the chat screen.",
             reply_alert: ReplyAlert = ReplyAlert::WhenUnfocused => Enum

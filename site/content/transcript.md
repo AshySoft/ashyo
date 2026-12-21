@@ -46,7 +46,7 @@ The provider and model that wrote a reply, and how long it took to generate, are
 A few more things you will see in the transcript:
 
 - When the last reply is a message you can swipe, a counter such as "‹ 2/3 ›" sits under its text after a blank line and shows which of its turn's messages is showing, or "‹ 1/1 ›" while the turn holds only that one. See [Swiping](@/swipes.md#swipes).
-- A row of hyphens across the page in the warning color marks where the model's view of the history began on the last generation; everything above it was not sent. **Show context marker** (on) controls it, and [Context and budget](@/context.md) explains why the model sees less than you do.
+- A row of hyphens across the page in the warning color marks where the model's view of the history began on the last generation; everything above it was not sent. [Context and budget](@/context.md) explains why the model sees less than you do.
 - An empty chat reads "No messages yet."
 - Code blocks and tables are never wrapped. A line too wide for the page is cut with "…" at the page's edge, in the centered [reading page](@/screen.md#reading-format) as on a narrow window. Code blocks have a filled background across the page's full width.
 
