@@ -1148,35 +1148,8 @@ fn reach(buffer: &Buffer, text: &str, last: bool) -> (u16, u16) {
     (if last { x + text.chars().count() as u16 - 1 } else { x }, y)
 }
 
-#[derive(Clone, Copy, Default)]
-struct Figures {
-    content: Option<u32>,
-    completion: u32,
-    reasoning: u32,
-}
-
 fn queued() -> ashyo::chat::Timestamp {
     ashyo::chat::Timestamp::from_jiff("2026-03-04T09:05:07Z".parse::<jiff::Timestamp>().unwrap()).unwrap()
-}
-
-fn add_figured_turn(app: &App, id: &str, figures: Figures) {
-    add_turn(app, id, |chat| {
-        let mut message = Message::model(chat);
-        message.content = Arc::new("Answer.".into());
-        message.time_created = queued();
-        message.content_tokens = figures.content;
-        let model = message.reply_mut();
-        model.completion_tokens = figures.completion;
-        model.reasoning_tokens = figures.reasoning;
-        message
-    });
-}
-
-fn figured_chat(app: &mut App, figures: Figures) -> String {
-    let id = app.runtime.create_chat();
-    add_figured_turn(app, &id, figures);
-    open_chat(app, &id);
-    id
 }
 
 fn card_rows(app: &App) -> Vec<String> {
@@ -1185,11 +1158,6 @@ fn card_rows(app: &App) -> Vec<String> {
 
 fn header(app: &App) -> String {
     card_rows(app)[0].clone()
-}
-
-fn participant_and_time(app: &App) -> (String, String) {
-    let message = shown_chat(app).turns[0].active();
-    (message.participant.to_string(), super::format::time(message.time_created))
 }
 
 const MEASURED: &str = "Reading prose centers at its measure on any screen wide enough, so a long line of said text \

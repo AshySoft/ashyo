@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::thread;
 use std::time::Instant;
 
-use ashyo::chat::{Message, Role, Tokens};
+use ashyo::chat::{Message, Role};
 use ashyo::config::Ui;
 use ashyo::runtime::{self, Direction, Runtime, TurnChange};
 use ashyo::transcript;
@@ -1008,7 +1008,7 @@ fn rendered<'a>(rendering: &'a mut Option<Rendering>, wrapped: &mut Option<Wrapp
 fn shown(message: &Message) -> impl PartialEq + '_ {
     let model = message.reply.as_deref().map(|model| &model.reasoning);
     let said = (message.role, &message.participant, message.time_created, message.time_modified, &message.content);
-    (said, message.current_tokens(), model)
+    (said, model)
 }
 
 fn same(old: &TurnView, new: &TurnView) -> bool {
@@ -1955,12 +1955,6 @@ impl Chat {
             Some(live) => (live_text(live, now), live.reasoning.as_str()),
             None => (Cow::Borrowed(message.content.as_str()), model.map_or("", |model| model.reasoning.as_str())),
         };
-        if ui.show_message_token_count
-            && swiping.is_none()
-            && let Some(count) = token_count(message.current_tokens())
-        {
-            header.push(Span::styled(format!("{}{count}t", apart(&header)), fg(P.muted)));
-        }
         if turn.hidden {
             header.extend([Span::styled(apart(&header), fg(P.muted)), Span::styled("hidden", fg(P.warning))]);
         }
@@ -2014,11 +2008,6 @@ struct Card<'a> {
 
 fn apart(header: &[Span]) -> &'static str {
     if header.is_empty() { "" } else { " · " }
-}
-
-fn token_count(tokens: Tokens) -> Option<u64> {
-    let counted = tokens.content.or(tokens.completion.filter(|&completion| completion > 0))?;
-    Some(u64::from(counted) + u64::from(tokens.reasoning.unwrap_or(0)))
 }
 
 #[derive(Clone, Copy)]

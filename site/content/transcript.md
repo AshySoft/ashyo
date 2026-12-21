@@ -30,7 +30,7 @@ To work on several messages at once, use the commands in the composer, which tak
 Every message is a card: a header line, a blank row, the text, and another blank row after it. The header carries what you have asked for on the **Appearance** tab of Settings.
 
 ```
-Seraphina · #12 · 2026-10-17 10:42am · 128t · edited
+Seraphina · #12 · 2026-10-17 10:42am · edited
 
 "Welcome, traveler," she says, lowering her hood. *She studies you.*
 ```
@@ -38,7 +38,6 @@ Seraphina · #12 · 2026-10-17 10:42am · 128t · edited
 - The **speaker's name** in the color of its role: the chat's Player name, its Narrator name, or "System".
 - **\#N**, the [message number](@/composer.md#message-numbers).
 - The **date and time** the message was written, or when it was last edited, with **Show message timestamps** (on). An edited message also says "edited".
-- The **token count** as "128t", with **Show message token count** (off). A count is shown only while the text is unchanged since it was counted.
 - "hidden" in the warning color on a message that has been [hidden](#hiding), which keeps it in the transcript but out of the prompt. The text of a hidden message is dimmed, while its header keeps its colors.
 
 The provider and model that wrote a reply, and how long it took to generate, are listed in its [itemization](@/context.md#overview).

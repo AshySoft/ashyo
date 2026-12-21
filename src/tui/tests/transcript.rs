@@ -2274,48 +2274,6 @@ fn each_chat_recalls_only_what_was_sent_while_it_showed() {
 }
 
 #[test]
-fn the_card_header_follows_its_switches_and_its_token_figures() {
-    let (mut app, _events) = start();
-    let figures = Figures { content: Some(12), completion: 20, reasoning: 3 };
-    figured_chat(&mut app, figures);
-    let (name, time) = participant_and_time(&app);
-    for (flip, expected, why) in [
-        (None, format!("{name} · #1 · {time}"), "the defaults: the timestamp on, the count off"),
-        (Some("count"), format!("{name} · #1 · {time} · 15t"), "the token count"),
-        (Some("timestamps"), format!("{name} · #1 · 15t"), "no time"),
-    ] {
-        match flip {
-            Some("count") => app.ui.show_message_token_count = true,
-            Some("timestamps") => app.ui.show_message_timestamps = false,
-            _ => {}
-        }
-        assert_eq!(header(&app), expected, "{why}");
-    }
-    for (figures, count, why) in [
-        (Figures { content: Some(0), ..figures }, " · 3t", "a content count of zero is a count"),
-        (Figures { content: None, ..figures }, " · 23t", "uncounted content"),
-        (Figures { content: None, completion: 0, ..figures }, "", "neither above zero, nothing shown"),
-        (Figures { content: Some(7), ..Figures::default() }, " · 7t", "content alone"),
-    ] {
-        figured_chat(&mut app, figures);
-        let name = format!("{} · #1", participant_and_time(&app).0);
-        assert_eq!(header(&app).strip_prefix(&name), Some(count), "{why}");
-    }
-}
-
-#[test]
-fn a_streaming_swipe_shows_no_token_count_of_the_alternate_it_replaces() {
-    let (mut app, _events) = start();
-    let id = figured_chat(&mut app, Figures { completion: 20, ..Figures::default() });
-    let turn = shown_chat(&app).turns[0].id;
-    set_live(&mut app, Generate::Swipe(turn));
-    app.handle_event(delta(&id, "Again."));
-    app.ui.show_message_token_count = true;
-    let rows = card_rows(&app);
-    assert!(!rows.iter().any(|row| row.contains(" · 20t")), "{rows:#?}");
-}
-
-#[test]
 fn a_system_message_shows_its_name_in_the_text_color() {
     let (mut app, _events) = start();
     chat_of(&mut app, &[Player("Hello."), System("The storm passes.")]);
@@ -3458,7 +3416,7 @@ fn a_streaming_block_keeps_the_laid_out_height_as_its_reasoning_arrives() {
 fn held_window() -> App {
     let (mut app, _events) = start();
     let id = app.runtime.create_chat();
-    add_figured_turn(&app, &id, Figures::default());
+    add_model_turn(&app, &id, "Answer.", "");
     add_long_turns(&app, &id, 0..200);
     open_chat(&mut app, &id);
     draw(&mut app, 80, 24);

@@ -197,8 +197,6 @@ fields! {
                 "Choose the sort direction for a lore book's entry list.",
             show_message_timestamps: bool = true => Boolean "Show message timestamps"
                 "Show the timestamp in each message header.",
-            show_message_token_count: bool => Boolean "Show message token count"
-                "Show generated token counts when available.",
             verbose: bool => Boolean "Verbose mode"
                 "Show each reply's reasoning in full. alt+v flips it from the chat screen.",
             reply_alert: ReplyAlert = ReplyAlert::WhenUnfocused => Enum

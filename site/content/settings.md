@@ -75,7 +75,6 @@ Everything about how chats look and sort. Each change applies on the spot, to ev
 | **Lore entry sort criteria** | Book order | How a lore book's entries list in the Library: Book order, Comment or Insertion order. |
 | **Sort lore entries ascending** | on | The entry list's direction. |
 | **Show message timestamps** | on | The time in each message header. |
-| **Show message token count** | off | How many tokens a reply took, when known. |
 | **Verbose mode** | off | Shows each reply's reasoning in full. <kbd>Alt+V</kbd> flips it from the chat screen and saves it here. See [Reasoning](@/transcript.md#reasoning). |
 | **Reply alert** | When unfocused | A desktop notification when a reply finishes or fails: Off, When unfocused or Always. See [Alerts](@/screen.md#alerts). |
 
