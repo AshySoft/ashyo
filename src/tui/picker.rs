@@ -18,7 +18,9 @@ use super::field::Target;
 use super::files::{ChatExport, Pick};
 use super::format::{self, truncate, width, wrap_words};
 use super::popup::{self, Outcome, Popup};
-use super::scroll::{PAD, draw_empty, draw_list, draw_rows, follow_row, list_columns, nearest_row, row_at, scrolled};
+use super::scroll::{
+    PAD, divide, draw_empty, draw_list, draw_window, follow_row, list_columns, nearest_row, row_at, scrolled, split,
+};
 use super::surface::Pane;
 use super::theme::{P, bold, fg, highlight};
 
@@ -35,7 +37,6 @@ pub enum Row<'a> {
     Rule,
 }
 
-const DETAILS: &str = "Details";
 const RENAME: &str = "Rename";
 pub const EXPORT: &str = "Export…";
 const DELETE: &str = "Delete";
@@ -59,7 +60,6 @@ pub enum Step {
 pub enum Mode {
     Rows,
     Popup(Box<Popup>, Step),
-    Details(usize),
 }
 
 pub struct Picker {
@@ -137,7 +137,7 @@ impl Picker {
     }
 
     fn menu() -> Popup {
-        Popup::menu([DETAILS, RENAME, EXPORT, DELETE].map(str::to_owned).to_vec())
+        Popup::menu([RENAME, EXPORT, DELETE].map(str::to_owned).to_vec())
     }
 
     pub fn rows(&self) -> Vec<Row<'_>> {
@@ -168,7 +168,7 @@ impl Picker {
     pub fn popup(&self) -> Option<&Popup> {
         match &self.mode {
             Mode::Popup(popup, _) => Some(popup),
-            Mode::Rows | Mode::Details(_) => None,
+            Mode::Rows => None,
         }
     }
 
@@ -187,7 +187,6 @@ impl Picker {
         };
         match step {
             Step::Menu => match popup.items[at].as_str() {
-                DETAILS => self.mode = Mode::Details(0),
                 RENAME => {
                     let label = self.chosen().map_or_else(String::new, |entry| entry.label.clone());
                     self.mode = Mode::Popup(Box::new(Popup::field(RENAME, label)), Step::Rename);
@@ -290,7 +289,7 @@ impl Picker {
         ];
         let column = fields.iter().map(|(label, _)| width(label)).max().unwrap_or(0) + 2;
         for (label, value) in fields {
-            let tag = format!("{label}:");
+            let (tag, value) = (format!("{label}:"), truncate(&value, columns.saturating_sub(column)));
             lines.push(Line::from(vec![Span::styled(format!("{tag:<column$}"), fg(P.muted)), Span::raw(value)]));
         }
         lines
@@ -303,16 +302,13 @@ impl Pane for Picker {
     }
 
     fn render(&mut self, buffer: &mut Buffer, window: Rect) {
-        if let Mode::Details(offset) = self.mode {
-            let lines = self.details(usize::from(window.width));
-            self.mode = Mode::Details(draw_rows(buffer, window, lines.len(), offset, |row| lines[row].clone()));
-            return;
-        }
+        let [list, details] = divide(buffer, window, window.width / 2);
+        draw_window(buffer, details, &self.details(usize::from(list_columns(details))), 0, None);
         let visible = usize::from(window.height);
         let rows = listed(&self.open, &self.disk);
-        let text = usize::from(list_columns(window));
+        let text = usize::from(list_columns(list));
         if rows.is_empty() {
-            return draw_empty(buffer, window, "(no chats)");
+            return draw_empty(buffer, list, "(no chats)");
         }
         self.offset = follow_row(self.offset, self.cursor, visible, rows.len());
         let lines: Vec<Line> = (rows.iter())
@@ -323,7 +319,7 @@ impl Pane for Picker {
             })
             .collect();
         let chosen = matches!(rows.get(self.cursor), Some(Row::Chat(_))).then_some((self.cursor, highlight()));
-        draw_list(buffer, window, &lines, self.offset, chosen);
+        draw_list(buffer, list, &lines, self.offset, chosen);
         let row = self.cursor.checked_sub(self.offset).filter(|&row| row < visible);
         if let (Mode::Popup(popup, _), Some(row)) = (&mut self.mode, row) {
             popup.draw(buffer, window, (window.x + PAD, window.y + row as u16), P.raised);
@@ -344,17 +340,6 @@ impl Pane for Picker {
                 }
                 Command::None
             }
-            Mode::Details(_) => {
-                match key.code {
-                    KeyCode::Esc => self.mode = Mode::Rows,
-                    KeyCode::Up => self.scroll(-1, visible),
-                    KeyCode::Down => self.scroll(1, visible),
-                    KeyCode::PageUp => self.scroll(-(visible.max(1) as isize), visible),
-                    KeyCode::PageDown => self.scroll(visible.max(1) as isize, visible),
-                    _ => {}
-                }
-                Command::None
-            }
         }
     }
 
@@ -370,10 +355,6 @@ impl Pane for Picker {
 
     fn scroll(&mut self, rows: isize, visible: usize) {
         if self.popup().is_some() {
-            return;
-        }
-        if let Mode::Details(offset) = &mut self.mode {
-            *offset = offset.saturating_add_signed(rows);
             return;
         }
         let listed = listed(&self.open, &self.disk);
@@ -392,7 +373,8 @@ impl Pane for Picker {
         if let Mode::Popup(popup, _) = &mut self.mode {
             return (popup.click(x, y), Command::None);
         }
-        let at = row_at(window, self.offset, x, y).filter(|_| self.mode == Mode::Rows);
+        let [list, _] = split(window, window.width / 2);
+        let at = row_at(list, self.offset, x, y);
         self.cursor = at.filter(|&at| matches!(self.rows().get(at), Some(Row::Chat(_)))).unwrap_or(self.cursor);
         (false, Command::None)
     }

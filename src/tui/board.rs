@@ -19,7 +19,7 @@ use super::field::{self, Field, Row, Section, Target};
 use super::format::{self, width};
 use super::frame::Footer;
 use super::popup::{self, Outcome, Popup};
-use super::scroll::{LIST_CHROME, PAD, draw_list, follow_row, list_columns, nearest_row, row_at};
+use super::scroll::{GAP, LIST_CHROME, PAD, divide, draw_list, follow_row, list_columns, nearest_row, row_at};
 use super::search::{Search, no_matches};
 use super::surface::{Answered, Pane};
 use super::text_editor::{TextEditor, Typed};
@@ -46,8 +46,6 @@ pub const ADD_ACCOUNT: &str = "Add account…";
 pub const ACCOUNT_DELETION: &str = "Presets and chats using this account will have none.";
 
 const COLOR_SCHEME: &str = "color_scheme";
-
-const GAP: u16 = 1;
 
 pub trait Content: Any {
     fn name(&self, index: usize) -> Cow<'static, str>;
@@ -1284,13 +1282,8 @@ impl Pane for Board {
         if let Some(text) = self.text_editor() {
             return text.render(buffer, window);
         }
-        let lists = window.height;
-        let category_width = self.category_width(window.width);
-        let categories = Rect::new(window.x, window.y, category_width - GAP, lists);
-        let divider = window.x + category_width;
-        let right =
-            Rect::new(divider + 1 + GAP, window.y, window.width.saturating_sub(category_width + 1 + GAP), lists);
-        let visible = usize::from(lists);
+        let [categories, right] = divide(buffer, window, self.category_width(window.width));
+        let visible = usize::from(window.height);
         let names: Vec<Line> = (self.content.categories().into_iter().enumerate())
             .map(|(i, name)| if self.content.offered(i) { Line::raw(name) } else { Line::styled(name, fg(P.muted)) })
             .collect();
@@ -1301,9 +1294,6 @@ impl Pane for Board {
         self.category_offset = (self.category_offset).min(names.len().saturating_sub(visible));
         let chosen = |at: usize, focused: bool| (at, if focused { highlight() } else { fg(P.accent) });
         draw_list(buffer, categories, &names, self.category_offset, Some(chosen(self.category, !self.on_rows)));
-        for y in window.y..window.y + lists {
-            buffer[(divider, y)].set_symbol("│").set_style(fg(P.border));
-        }
         let right = match &mut self.mode {
             Mode::List(list) => list.search.draw(buffer, right),
             _ if self.content.opened().is_some() => right,

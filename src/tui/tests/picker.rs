@@ -83,7 +83,7 @@ fn a_wide_glyph_cut_by_a_boxs_edge_neither_covers_its_shadow_nor_leaves_a_bare_c
 #[test]
 fn a_popup_is_shifted_capped_and_scrolled_to_fit_its_container() {
     let area = Rect::new(0, 0, 40, 10);
-    let mut menu = Popup::menu(["Details", "Rename", "Export"].map(str::to_owned).to_vec());
+    let mut menu = Popup::menu(["Export…", "Rename", "Delete"].map(str::to_owned).to_vec());
     let drawn = |menu: &mut Popup| -> (Vec<String>, Option<u16>) {
         let room = Rect { height: 8, ..area };
         let mut buffer = Buffer::empty(room);
@@ -92,11 +92,11 @@ fn a_popup_is_shifted_capped_and_scrolled_to_fit_its_container() {
     };
     assert_eq!(
         drawn(&mut menu),
-        (["", "    »Details", "     Rename", ""].map(str::to_owned).to_vec(), Some(14)),
+        (["", "    »Export…", "     Rename", ""].map(str::to_owned).to_vec(), Some(14)),
         "capped in height to the room below, as wide as its widest item"
     );
     menu.handle_key(KeyEvent::from(KeyCode::Up));
-    assert_eq!(drawn(&mut menu).0[1..3], ["     Rename", "    »Export"], "scrolls to keep highlight in view");
+    assert_eq!(drawn(&mut menu).0[1..3], ["     Rename", "    »Delete"], "scrolls to keep highlight in view");
     let detail = Some("Gone for good, every one of them.".to_owned());
     let mut question = Popup::confirm("Delete everything?", detail);
     let mut buffer = Buffer::empty(area);
@@ -131,7 +131,7 @@ fn a_wide_glyph_cut_by_a_popups_edge_is_blanked_in_its_own_colors_outside_it() {
         for y in 0..room.height {
             buffer.set_string(0, y, "🙂".repeat(20), Style::new().bg(P.base));
         }
-        Popup::menu(vec!["Details".to_owned()]).draw(&mut buffer, room, (column, 0), P.raised);
+        Popup::menu(vec!["Export…".to_owned()]).draw(&mut buffer, room, (column, 0), P.raised);
         buffer
     };
     let (right, left) = (cut(0), cut(1));
@@ -708,7 +708,8 @@ fn the_picker_is_up_at_start_over_a_screen_of_only_messages() {
     assert!(matches!(app.boxes[..], [Surface::Picker(_)]));
     let buffer = draw(&mut app, 80, 24);
     assert!(row(&buffer, 22).is_empty() && row(&buffer, 0).is_empty());
-    assert_eq!(picker_box(&mut app).1[0], " (no chats)");
+    let first = picker_box(&mut app).1[0].clone();
+    assert_eq!((left_pane(&first), right_pane(&first)), (" (no chats)", Some("")));
 }
 
 #[test]
@@ -756,10 +757,8 @@ fn the_picker_lists_the_chats_newest_modified_first() {
     let (mut app, _) = listed();
     assert_eq!(picker_rows(&mut app), ["Tea party", "Garden tea", "Picnic", "Tea party"]);
     let (title, rows) = picker_box(&mut app);
-    assert_eq!(
-        (title.as_str(), &rows[..3]),
-        ("Chats — Modified ↓", &["»Tea party", " Garden tea", " Picnic"].map(str::to_owned)[..])
-    );
+    let rows: Vec<&str> = rows[..3].iter().map(|row| left_pane(row)).collect();
+    assert_eq!((title.as_str(), rows), ("Chats — Modified ↓", vec!["»Tea party", " Garden tea", " Picnic"]));
 }
 
 #[test]
@@ -791,7 +790,7 @@ fn pinned() -> Pinned {
 fn the_open_chats_are_pinned_above_a_rule_the_last_shown_first() {
     let Pinned { mut app, unnamed, .. } = pinned();
     assert_eq!(picker_rows(&mut app)[..3], [unnamed.as_str(), "Garden tea", "─"]);
-    assert_eq!(picker_box(&mut app).1[2], format!(" {}", "─".repeat(84)));
+    assert_eq!(left_pane(&picker_box(&mut app).1[2]), format!(" {}", "─".repeat(40)));
 }
 
 #[test]
@@ -806,7 +805,7 @@ fn the_pickers_rule_is_stepped_over() {
 #[test]
 fn a_click_on_a_chat_highlights_it_but_not_on_the_rule_or_under_a_popup() {
     let Pinned { mut app, .. } = pinned();
-    let at = picker_box(&mut app).1.iter().position(|row| row == " Tea party").unwrap() as u16;
+    let at = picker_box(&mut app).1.iter().position(|row| left_pane(row) == " Tea party").unwrap() as u16;
     let y = app.box_content().y + at;
     press(&mut app, &[KeyCode::Down, KeyCode::Tab]);
     click(&mut app, 20, y);
@@ -880,7 +879,7 @@ fn tab_opens_a_menu_of_the_chats_actions_that_owns_the_keys() {
     on_tea_party(&mut app);
     assert_eq!(picker(&mut app).chosen().unwrap().id, id, "past the rule");
     press(&mut app, &[KeyCode::Tab]);
-    let acts = ["Details", "Rename", EXPORT, "Delete"].map(str::to_owned).to_vec();
+    let acts = ["Rename", EXPORT, "Delete"].map(str::to_owned).to_vec();
     assert_eq!(asked(&app), (None, None, acts));
     draw(&mut app, 80, 12);
     let ((cursor, offset), window) = ((picker(&mut app).cursor, picker(&mut app).offset), app.box_content());
@@ -890,15 +889,49 @@ fn tab_opens_a_menu_of_the_chats_actions_that_owns_the_keys() {
     assert_eq!(unmoved, (cursor, offset), "the arrows and the wheel do nothing");
 }
 
+fn details(app: &mut App) -> Vec<String> {
+    drawn_rows(app).iter().map(|row| row.trim_start().to_owned()).collect()
+}
+
 #[test]
-fn a_chats_details_show_its_name_then_its_excerpt_and_esc_returns_to_the_rows() {
-    let Pinned { mut app, id, .. } = pinned();
+fn the_details_beside_the_list_follow_its_highlight() {
+    let Pinned { mut app, .. } = pinned();
     on_tea_party(&mut app);
-    run_act(&mut app, "Details");
-    let rows = box_at(&mut app, 240, 30).1;
-    assert_eq!(rows[..2], ["Tea party", "Shall we have tea?"]);
-    press(&mut app, &[KeyCode::Esc]);
-    assert!(picker(&mut app).mode == Mode::Rows && picker(&mut app).chosen().unwrap().id == id);
+    let tea = details(&mut app)[..2].to_vec();
+    press(&mut app, &[KeyCode::Down]);
+    assert_eq!(
+        (tea, details(&mut app)[0].as_str()),
+        (vec!["Tea party".to_owned(), "Shall we have tea?".to_owned()], "Picnic")
+    );
+}
+
+#[test]
+fn a_chat_never_saved_shows_no_details() {
+    let Pinned { mut app, .. } = pinned();
+    assert!(details(&mut app).iter().all(String::is_empty));
+}
+
+#[test]
+fn a_details_value_too_long_for_its_row_ends_at_the_panes_edge() {
+    let (mut app, _) = listed();
+    let rows = box_at(&mut app, 80, 30).1;
+    let path = rows.iter().find(|row| row.contains("Path:")).unwrap();
+    let edge = usize::from(app.box_content().width) - 1;
+    assert_eq!((path.ends_with('…'), path.chars().count()), (true, edge), "{path:?}");
+}
+
+#[test]
+fn a_click_on_the_details_leaves_the_highlight_and_a_wheel_turn_there_scrolls_the_list() {
+    let (mut app, _events) = start();
+    for n in 0..6 {
+        saved_chat(&app, &format!("Chat {n}"));
+    }
+    relisted(&mut app);
+    let window = (draw(&mut app, 80, 12), app.box_content()).1;
+    click(&mut app, window.right() - 3, window.y + 1);
+    let clicked = picker(&mut app).cursor;
+    mouse(&mut app, MouseEventKind::ScrollDown, window.right() - 3, window.y + 1);
+    assert_eq!((clicked, picker(&mut app).offset > 0), (0, true));
 }
 
 #[test]
@@ -944,8 +977,7 @@ fn doomed() -> (App, String, String) {
 #[test]
 fn an_open_chats_details_are_its_own_ahead_of_its_last_save() {
     let (mut app, ..) = doomed();
-    press(&mut app, &[KeyCode::Tab, KeyCode::Enter]);
-    assert!(picker_box(&mut app).1.contains(&"Turns:    2".to_owned()));
+    assert!(details(&mut app).contains(&"Turns:    2".to_owned()));
 }
 
 #[test]
@@ -998,8 +1030,8 @@ fn a_chat_still_saving_is_noted_on_its_row() {
     let buffer = draw(&mut app, 120, 30);
     let window = app.box_content();
     let y = row_of(&buffer, "Held");
-    assert_eq!(cells(&buffer, y, window.x, window.right()), format!(" Held{}Saving… ", " ".repeat(73)));
-    assert_eq!(fg_at(&buffer, window.right() - 2, y), P.muted, "off the highlight");
+    assert_eq!(cells(&buffer, y, window.x, window.x + 42), format!(" Held{}Saving… ", " ".repeat(29)));
+    assert_eq!(fg_at(&buffer, window.x + 40, y), P.muted, "off the highlight");
 }
 
 #[test]
@@ -1034,8 +1066,7 @@ fn the_details_start_every_value_one_space_after_the_widest_label() {
     let (mut app, _events) = start();
     saved_chat(&app, "Tea party");
     relisted(&mut app);
-    run_act(&mut app, "Details");
-    let rows = picker_box(&mut app).1;
+    let rows = details(&mut app);
     let tags = [
         "Player:   ",
         "Narrator: ",
@@ -1435,7 +1466,7 @@ fn every_boxs_rows_reach_its_two_blank_columns_whether_or_not_they_scroll() {
         saved_chat(&app, &format!("Chat {n}"));
     }
     begun(&mut app);
-    for open in ["/settings", "/chat", "itemization"] {
+    for open in ["/settings", "itemization"] {
         if open == "itemization" {
             app.boxes.push(itemized(synthetic_prompt(), false));
         } else {

@@ -17,6 +17,21 @@ pub fn list_columns(window: Rect) -> u16 {
 
 pub const WHEEL_STEP: isize = 3;
 
+pub const GAP: u16 = 1;
+
+pub fn split(window: Rect, left: u16) -> [Rect; 2] {
+    let right = window.width.saturating_sub(left + 1 + GAP);
+    let at = window.x + left + 1 + GAP;
+    [Rect { width: left.saturating_sub(GAP), ..window }, Rect { x: at, width: right, ..window }]
+}
+
+pub fn divide(buffer: &mut Buffer, window: Rect, left: u16) -> [Rect; 2] {
+    for y in window.top()..window.bottom() {
+        buffer[(window.x + left, y)].set_symbol("│").set_style(fg(P.border));
+    }
+    split(window, left)
+}
+
 pub fn draw_list(buffer: &mut Buffer, area: Rect, lines: &[Line], offset: usize, highlight: Option<(usize, Style)>) {
     draw_window(buffer, area, lines.get(offset..).unwrap_or_default(), offset, highlight);
 }

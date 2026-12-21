@@ -1183,6 +1183,10 @@ fn sub_rows(app: &mut App, label: &str) -> Vec<(String, String)> {
         .collect()
 }
 
+fn left_pane(row: &str) -> &str {
+    row.split('│').next().unwrap_or_default().trim_end()
+}
+
 fn right_pane(row: &str) -> Option<&str> {
     row.split('│').nth(1).map(|right| right.get(1..).unwrap_or_default())
 }

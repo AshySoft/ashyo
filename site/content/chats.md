@@ -9,7 +9,7 @@ group = "Chatting"
 
 ## The chat picker {#picker}
 
-The picker is the list of your chats. It opens on its own when Ashyo starts, since the last chat you were in is not reopened automatically, and you can bring it up any time with <kbd>Alt+C</kbd> or `/chat`. Its title reads "Chats — Modified ↓", naming the sort order and direction.
+The picker is the list of your chats. It opens on its own when Ashyo starts, since the last chat you were in is not reopened automatically, and you can bring it up any time with <kbd>Alt+C</kbd> or `/chat`. Its title reads "Chats — Modified ↓", naming the sort order and direction. The list takes the left half of the box, and the right half shows the [details](#details) of the highlighted chat.
 
 Chats that are already open come first, then a rule, then every other chat on your disk. The cursor skips the rule. Opening the picker rescans the chats folder, so a file you copied in while Ashyo was running shows up.
 
@@ -19,14 +19,14 @@ Chats that are already open come first, then a rule, then every other chat on yo
 - <kbd>Alt+N</kbd> **starts a new chat**, as `/new` does, and closes the picker.
 - <kbd>Ctrl+S</kbd> **opens Settings**, <kbd>Alt+L</kbd> **opens the Library** and <kbd>Ctrl+L</kbd> **opens the log viewer** over the picker, and <kbd>Esc</kbd> there brings you back to it.
 - <kbd>Alt+I</kbd> **imports** a transcript file from another app. See [Importing transcripts](@/import-export.md#import-transcripts).
-- <kbd>Tab</kbd> **opens the actions** for a saved chat: **Details**, **Rename**, **Export…** and **Delete**. A chat that has never been saved, or an empty list, has no actions.
-- The mouse wheel scrolls the list, and a click highlights the chat under the pointer. Opening it still takes <kbd>Enter</kbd>.
+- <kbd>Tab</kbd> **opens the actions** for a saved chat: **Rename**, **Export…** and **Delete**. A chat that has never been saved, or an empty list, has no actions.
+- The mouse wheel scrolls the list, wherever the pointer is in the box, and a click highlights the chat under the pointer. Opening it still takes <kbd>Enter</kbd>. A click on the details does nothing.
 
 While the picker is open over a chat, the composer underneath keeps its height and your draft. With no chat shown there is no composer: the screen under the picker holds only the status bar, and failures and notices show in the picker's footer.
 
 ### Details {#details}
 
-Choose **Details** to see a chat before opening it. The name is at the top in bold, then the last message's excerpt, or "No message excerpt." for a chat with no messages. Under that come the rows **Player**, **Narrator**, **Turns**, **Size**, **Path** (with your home folder shortened to `~`), **Created**, **Modified** and **Duration**, lined up in one column. Duration is the total time the model spent generating the messages showing, reasoning included. The view scrolls if it needs to; <kbd>Esc</kbd> goes back to the list.
+The details let you see a chat before opening it. The name is at the top in bold, then the last message's excerpt, or "No message excerpt." for a chat with no messages. Under that come the rows **Player**, **Narrator**, **Turns**, **Size**, **Path** (with your home folder shortened to `~`), **Created**, **Modified** and **Duration**, lined up in one column. Duration is the total time the model spent generating the messages showing, reasoning included. The details never scroll and never take your keys: in a small window a value too long for its row is cut with "…", and rows past the bottom are not shown. A chat that has never been saved shows no details.
 
 ### Deleting {#deleting}
 
