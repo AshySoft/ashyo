@@ -893,11 +893,11 @@ fn tab_opens_a_menu_of_the_chats_actions_that_owns_the_keys() {
 fn the_details_beside_the_list_follow_its_highlight() {
     let Pinned { mut app, .. } = pinned();
     on_tea_party(&mut app);
-    let tea = drawn_rows(&mut app)[..2].to_vec();
+    let tea = drawn_rows(&mut app)[8..10].to_vec();
     press(&mut app, &[KeyCode::Down]);
     assert_eq!(
-        (tea, drawn_rows(&mut app)[0].as_str()),
-        (vec!["Tea party".to_owned(), "Shall we have tea?".to_owned()], "Picnic")
+        (tea, drawn_rows(&mut app)[9].as_str()),
+        (vec![String::new(), "Shall we have tea?".to_owned()], "Hello.")
     );
 }
 
@@ -1073,7 +1073,7 @@ fn the_details_start_every_value_one_space_after_the_widest_label() {
         "Modified: ",
         "Duration: ",
     ];
-    for (row, tag) in rows[3..].iter().zip(tags) {
+    for (row, tag) in rows.iter().zip(tags) {
         let value = row.strip_prefix(tag).unwrap_or_else(|| panic!("{row:?} starts with {tag:?}"));
         assert!(!value.is_empty() && !value.starts_with(' '), "{row:?} has its value at the column");
     }

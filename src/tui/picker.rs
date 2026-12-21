@@ -16,13 +16,13 @@ use super::app::{Action, Command};
 use super::board::{Sorting, sort_chord};
 use super::field::Target;
 use super::files::{ChatExport, Pick};
-use super::format::{self, truncate, width, wrap_words};
+use super::format::{self, truncate, width};
 use super::popup::{self, Outcome, Popup};
 use super::scroll::{
     PAD, divide, draw_empty, draw_list, draw_rows, follow_row, list_columns, nearest_row, row_at, scrolled, split,
 };
 use super::surface::Pane;
-use super::theme::{P, bold, fg, highlight};
+use super::theme::{P, fg, highlight};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Entry {
@@ -265,15 +265,6 @@ impl Picker {
             return Vec::new();
         };
         let meta = &entry.meta;
-        let mut lines: Vec<Line> =
-            wrap_words(&entry.display_name, columns).into_iter().map(|line| Line::styled(line, bold(P.text))).collect();
-        let excerpt = if meta.last_message_excerpt.is_empty() {
-            "No message excerpt."
-        } else {
-            meta.last_message_excerpt.as_str()
-        };
-        lines.push(Line::styled(truncate(excerpt, columns), fg(P.muted)));
-        lines.push(Line::default());
         let none = |name: &str| {
             if name.is_empty() { "None".to_owned() } else { name.to_owned() }
         };
@@ -288,10 +279,18 @@ impl Picker {
             ("Duration", format::duration(meta.duration)),
         ];
         let column = fields.iter().map(|(label, _)| width(label)).max().unwrap_or(0) + 2;
-        for (label, value) in fields {
-            let (tag, value) = (format!("{label}:"), truncate(&value, columns.saturating_sub(column)));
-            lines.push(Line::from(vec![Span::styled(format!("{tag:<column$}"), fg(P.muted)), Span::raw(value)]));
-        }
+        let mut lines: Vec<Line> = (fields.into_iter())
+            .map(|(label, value)| {
+                let (tag, value) = (format!("{label}:"), truncate(&value, columns.saturating_sub(column)));
+                Line::from(vec![Span::styled(format!("{tag:<column$}"), fg(P.muted)), Span::raw(value)])
+            })
+            .collect();
+        let excerpt = if meta.last_message_excerpt.is_empty() {
+            "No message excerpt."
+        } else {
+            meta.last_message_excerpt.as_str()
+        };
+        lines.extend([Line::default(), Line::styled(truncate(excerpt, columns), fg(P.muted))]);
         lines
     }
 }
