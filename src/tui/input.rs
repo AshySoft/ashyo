@@ -502,13 +502,6 @@ impl App {
         self.chat().and_then(|chat| chat.edit.as_ref()).is_some_and(|edit| edit.focused)
     }
 
-    fn focus_edit(&mut self, focused: bool) {
-        if let Some(edit) = self.chat_mut().and_then(|chat| chat.edit.as_mut()) {
-            edit.focused = focused;
-        }
-        self.dock.take_if(|_| focused);
-    }
-
     fn escape(&mut self, doubled: bool) {
         if !doubled {
             self.escaped = Some(self.now());
@@ -803,16 +796,27 @@ impl App {
         }
         self.clear_selection();
         self.drag = None;
-        match self.pointed(Position::new(x, y)) {
+        let at = Position::new(x, y);
+        let inside = |turn: Uuid| {
+            self.editing.area.contains(at) || self.cards.iter().any(|&(card, id)| id == turn && card.contains(at))
+        };
+        if self.chat().and_then(|chat| chat.edit.as_ref()).is_some_and(|edit| !inside(edit.turn))
+            && let Some(chat) = self.chat_mut()
+        {
+            chat.edit = None;
+        }
+        match self.pointed(at) {
             Some(Pointed::Model) => return self.perform(Action::PickModel(Target::Connection("model"))),
             Some(Pointed::Thought(message)) => return self.fold(message),
             Some(Pointed::Act(act, turn)) => return self.click_act(act, turn),
             Some(Pointed::Card(_)) | None => {}
         }
         let editing = self.editing;
-        if self.chat_mut().and_then(|chat| chat.edit.as_mut()).is_some_and(|edit| edit.field.press(editing, x, y)) {
-            self.focus_edit(true);
-            self.drag = Some(Drag::Edit);
+        if let Some(edit) = self.chat_mut().and_then(|chat| chat.edit.as_mut())
+            && edit.field.press(editing, x, y)
+        {
+            edit.focused = true;
+            (self.dock, self.drag) = (None, Some(Drag::Edit));
             return;
         }
         let layout = self.layout;
@@ -825,7 +829,6 @@ impl App {
                 self.drag = Some(Drag::Transcript);
             }
         } else if self.search.is_none() && (layout.composer_top()..layout.status_top()).contains(&y) {
-            self.focus_edit(false);
             let grid = self.composer_grid();
             let x = x.clamp(grid.area.x, grid.area.right() - 1);
             if self.composer_mut().is_some_and(|composer| composer.press(grid, x, y)) {

@@ -460,23 +460,32 @@ fn editing_the_first(app: &mut App) {
 }
 
 #[test]
-fn a_click_in_the_composer_takes_the_keys_from_an_edit_and_one_in_the_edit_gives_them_back() {
+fn a_click_in_the_composer_drops_an_open_edit_and_takes_the_keys() {
     let mut app = two_turns();
     editing_the_first(&mut app);
     let composer = app.layout.composer_top() + 1;
     click(&mut app, 10, composer);
-    let composing = !app.edit_focused() && shown_chat(&app).edit.is_some();
-    click_in(&mut app, "message 0", 0);
-    assert_eq!((composing, app.edit_focused()), (true, true));
+    type_text(&mut app, "x");
+    assert_eq!((shown_chat(&app).edit.is_none(), editor(&app).text()), (true, "x"));
 }
 
 #[test]
-fn a_click_on_the_transcript_or_the_status_rows_leaves_the_keys_with_the_edit() {
+fn a_click_on_another_message_or_the_status_row_drops_an_open_edit() {
+    for row in [None, Some(22)] {
+        let mut app = two_turns();
+        editing_the_first(&mut app);
+        let y = row.unwrap_or_else(|| row_of(&draw(&mut app, 80, 24), "message 1"));
+        click(&mut app, 10, y);
+        assert!(shown_chat(&app).edit.is_none(), "{row:?}");
+    }
+}
+
+#[test]
+fn a_click_on_the_edited_messages_header_keeps_the_edit() {
     let mut app = two_turns();
     editing_the_first(&mut app);
-    for y in [app.layout.transcript - 1, 22, 23] {
-        click(&mut app, 10, y);
-    }
+    let header = row_of(&draw(&mut app, 80, 24), "#1");
+    click(&mut app, 10, header);
     assert!(app.edit_focused());
 }
 
