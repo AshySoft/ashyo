@@ -16,6 +16,7 @@ These work whether the composer or the transcript has focus, as long as no box i
 | <kbd>Ctrl+↑</kbd> / <kbd>Ctrl+↓</kbd> | Move focus to the transcript or the composer. |
 | <kbd>Ctrl+Q</kbd> | Stop the shown chat's reply, or quit as `/quit` does when it has none generating. Unlike the other keys here, it also works from the transcript search and inside any box or popup. |
 | <kbd>Alt+V</kbd> | Flip [Verbose mode](@/transcript.md#reasoning) and save it, also from the transcript search or a delete question. |
+| <kbd>Ctrl+F</kbd> | [Search the transcript](@/transcript.md#search), moving focus to it. |
 | <kbd>Alt+C</kbd> | Open the chat picker. |
 | <kbd>Ctrl+S</kbd> | Open [Settings](@/settings.md). |
 | <kbd>Alt+L</kbd> | Open the [Library](@/library.md). |
@@ -91,7 +92,6 @@ With the transcript focused. Explained in [Marking messages](@/transcript.md#mar
 | <kbd>-</kbd> / <kbd>+</kbd> | Move the marked message or range up or down one place. |
 | <kbd>h</kbd> | Hide or unhide the marked message or range. |
 | <kbd>←</kbd> / <kbd>→</kbd> | Swipe the last reply while idle, when it alone is marked. |
-| <kbd>/</kbd> | Open the search. |
 | <kbd>n</kbd> / <kbd>N</kbd> | Next or previous search match. |
 | <kbd>c</kbd> | Jump to the context marker, where the last prompt's history began. |
 | <kbd>Esc</kbd> | Clear the range; the mark stays. |

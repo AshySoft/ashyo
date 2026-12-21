@@ -36,7 +36,7 @@ To act on several messages at once, hold <kbd>Shift</kbd> with <kbd>↑</kbd> or
 | <kbd>-</kbd> / <kbd>+</kbd> | Move the marked message or range one place up or down, unless the chat is busy. See [Moving messages](#moving). |
 | <kbd>h</kbd> | Hide the marked message or range, or unhide it, unless the chat is busy. See [Hiding messages](#hiding). |
 | <kbd>←</kbd> / <kbd>→</kbd> | Swipe the last reply while nothing is generating, when it is the only message marked. See [Swiping](@/swipes.md#swipes). |
-| <kbd>/</kbd> | Open the [search](#search). |
+| <kbd>Ctrl+F</kbd> | Open the [search](#search), from the composer too. |
 | <kbd>n</kbd> / <kbd>N</kbd> | Jump to the next or previous search match, wrapping around. |
 | <kbd>c</kbd> | Jump to where the last prompt's history began. See [the context marker](#message-cards). |
 | <kbd>Esc</kbd> | Clear the range; the mark stays. |
@@ -115,7 +115,7 @@ While the chat is busy, <kbd>h</kbd> does nothing. `/hide` and `/unhide` in the 
 
 ## Searching the transcript {#search}
 
-With the transcript focused, press <kbd>/</kbd>. A "🔍 query" line appears over the top row of the transcript as you type; the status bar stays as it was. <kbd>Enter</kbd> runs the search and <kbd>Esc</kbd> cancels it. Your terminal's own paste goes into the field. The field has no undo.
+Press <kbd>Ctrl+F</kbd> from the transcript or the composer. Focus moves to the transcript, and a "🔍 query" line appears over the top row of the transcript as you type; the status bar stays as it was. <kbd>Enter</kbd> runs the search and <kbd>Esc</kbd> cancels it. Your terminal's own paste goes into the field. The field has no undo.
 
 The search ignores case, including accented and non-Latin letters, and looks at the text as it is shown rather than the raw markdown. The current match is bold in the accent color and the others are drawn in the search colors; the status bar reads "3/17", or "no matches". <kbd>n</kbd> and <kbd>N</kbd> step to the next and previous match, one at a time even when a line holds several, wrapping around and scrolling the match into view; if the chat has changed since you searched, they search again first. A reply being swiped is skipped, as are blank text and the text of a message you are editing, and highlights stop at the "…" of a cut line.
 

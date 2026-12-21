@@ -79,7 +79,7 @@ After the scanner come "interrupt" in bold and "ctrl+q" in the dim gray, then " 
 
 When the window is too narrow for the whole bar, the right side goes first, all of it at once. If the left side still does not fit, the pieces after the chat name, or after the scanner and its time while a reply is generating, go one at a time, starting with the nearest.
 
-While you type a transcript or log search, a "🔍 query" line appears over the top row of what you are searching, and the status bar itself is unchanged. It shows up as soon as you press <kbd>/</kbd>, even while empty, and stays until <kbd>Enter</kbd> or <kbd>Esc</kbd>. A box that opens on its own while you type, such as the chat picker when the shown chat fails to load, closes the search line as <kbd>Esc</kbd> would, dropping what you typed, and takes your keys from then on. A transcript search closes the same way when its chat closes on its own while another chat is open, and the chat shown next takes your keys.
+While you type a transcript search, a "🔍 query" line appears over the transcript's top row, and the status bar itself is unchanged. It shows up as soon as you press <kbd>Ctrl+F</kbd>, even while empty, and stays until <kbd>Enter</kbd> or <kbd>Esc</kbd>. A box that opens on its own while you type, such as the chat picker when the shown chat fails to load, closes the search line as <kbd>Esc</kbd> would, dropping what you typed, and takes your keys from then on. A transcript search closes the same way when its chat closes on its own while another chat is open, and the chat shown next takes your keys.
 
 ## Notice and quit lines {#notice-line}
 

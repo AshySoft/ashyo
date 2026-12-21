@@ -609,11 +609,7 @@ impl App {
             KeyCode::Home | KeyCode::End if bare && ranging => return self.extend_to(key.code == KeyCode::Home),
             KeyCode::Home if bare => return self.scroll_end(true),
             KeyCode::End if bare => return self.scroll_end(false),
-            KeyCode::Char('/' | 'n' | 'N') if loading => return,
-            KeyCode::Char('/') => {
-                self.search = Some(Search::default());
-                return;
-            }
+            KeyCode::Char('n' | 'N') if loading => return,
             KeyCode::Char('n') => return self.jump_match(1),
             KeyCode::Char('N') => return self.jump_match(-1),
             KeyCode::Char('c') => return self.goto_context_marker(),
@@ -629,6 +625,14 @@ impl App {
             _ => return,
         };
         self.run(command);
+    }
+
+    pub fn open_search(&mut self) {
+        if self.chat().is_none_or(|chat| chat.loading.is_some() || chat.edit.is_some()) {
+            return;
+        }
+        self.set_focus(Focus::Transcript);
+        self.search = Some(Search::default());
     }
 
     pub fn search_key(&mut self, key: KeyEvent) {

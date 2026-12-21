@@ -624,7 +624,7 @@ fn ctrl_v_pastes_the_tools_clipboard_into_the_composer_focusing_it() {
 
 fn searching(app: &mut App) {
     to_transcript(app);
-    press(app, &[KeyCode::Char('/')]);
+    ctrl(app, 'f');
 }
 
 fn moved_while_the_clipboard_is_read(read: Result<&'static str, &'static str>, moved: fn(&mut App)) -> App {
@@ -749,7 +749,7 @@ fn the_search_prompt_takes_the_terminals_paste() {
     let (mut app, _events) = start();
     new_chat(&mut app);
     to_transcript(&mut app);
-    press(&mut app, &[KeyCode::Char('/')]);
+    ctrl(&mut app, 'f');
     app.handle_input(Event::Paste("tea".to_owned()));
     assert_eq!(app.search.as_ref().unwrap().text(), "tea");
 }
@@ -1438,21 +1438,22 @@ fn off_screen_the_mark_jumps_from_the_turn_at_the_windows_top() {
     }
 }
 
-fn slashed() -> (App, String) {
+fn search_opened() -> (App, String) {
     let (mut app, _events) = start();
     chat_with_turns(&mut app, 30);
     let hidden = row(&draw(&mut app, 80, 23), 0);
     to_transcript(&mut app);
-    press(&mut app, &[KeyCode::Char('/')]);
+    ctrl(&mut app, 'f');
     (app, hidden)
 }
 
 #[test]
-fn slash_opens_the_search_line_over_the_transcripts_top_row() {
+fn ctrl_f_opens_the_search_line_over_the_transcripts_top_row() {
     let (mut app, _events) = start();
     chat_with_turns(&mut app, 30);
     to_transcript(&mut app);
-    press(&mut app, &[KeyCode::Home, KeyCode::Char('/')]);
+    press(&mut app, &[KeyCode::Home]);
+    ctrl(&mut app, 'f');
     assert_eq!(row(&draw(&mut app, 80, 24), 0), "   🔍");
     type_text(&mut app, "MESSAGE 1");
     assert_eq!(row(&draw(&mut app, 80, 24), 0), "   🔍 MESSAGE 1");
@@ -1462,8 +1463,26 @@ fn slash_opens_the_search_line_over_the_transcripts_top_row() {
 }
 
 #[test]
+fn ctrl_f_from_the_composer_opens_the_search_on_the_transcript_keeping_the_draft() {
+    let mut app = three_messages();
+    app.focus = Focus::Composer;
+    type_text(&mut app, "draft");
+    ctrl(&mut app, 'f');
+    assert_eq!((app.focus, app.search.is_some(), composer(&app)), (Focus::Transcript, true, "draft"));
+}
+
+#[test]
+fn ctrl_f_opens_no_search_while_a_message_is_edited_in_place() {
+    let mut app = three_messages();
+    to_transcript(&mut app);
+    press(&mut app, &[KeyCode::Char('e')]);
+    ctrl(&mut app, 'f');
+    assert!(app.search.is_none() && shown_chat(&app).edit.is_some());
+}
+
+#[test]
 fn a_click_on_the_search_line_leaves_the_mark_and_a_drag_onto_it_stops_below_it() {
-    let (mut app, hidden) = slashed();
+    let (mut app, hidden) = search_opened();
     let marked = shown_chat(&app).marked();
     mouse(&mut app, MouseEventKind::Down(MouseButton::Left), 10, 0);
     assert_eq!(shown_chat(&app).marked(), marked);
@@ -1474,7 +1493,7 @@ fn a_click_on_the_search_line_leaves_the_mark_and_a_drag_onto_it_stops_below_it(
 
 #[test]
 fn a_click_in_the_search_line_places_its_cursor_and_a_drag_selects() {
-    let (mut app, _) = slashed();
+    let (mut app, _) = search_opened();
     type_text(&mut app, "needle");
     click_in(&mut app, "needle", 3);
     type_text(&mut app, "X");
@@ -1484,7 +1503,7 @@ fn a_click_in_the_search_line_places_its_cursor_and_a_drag_selects() {
 }
 
 fn searched_message_1() -> (App, Vec<usize>) {
-    let (mut app, _) = slashed();
+    let (mut app, _) = search_opened();
     type_text(&mut app, "MESSAGE 1");
     press(&mut app, &[KeyCode::Enter]);
     let (blocks, turns) = (&shown_transcript(&app).blocks, &shown_chat(&app).turns);
@@ -1560,7 +1579,7 @@ fn n_and_shift_n_step_through_the_matches_wrapping() {
 #[test]
 fn esc_closes_the_search_line_leaving_the_search_standing() {
     let (mut app, _) = searched_message_1();
-    press(&mut app, &[KeyCode::Char('/')]);
+    ctrl(&mut app, 'f');
     type_text(&mut app, "zebra");
     press(&mut app, &[KeyCode::Esc]);
     assert!(app.search.is_none() && shown_transcript(&app).query == "MESSAGE 1");
@@ -1569,7 +1588,8 @@ fn esc_closes_the_search_line_leaving_the_search_standing() {
 #[test]
 fn a_search_for_nothing_clears_every_highlight() {
     let (mut app, _) = searched_message_1();
-    press(&mut app, &[KeyCode::Char('/'), KeyCode::Enter]);
+    ctrl(&mut app, 'f');
+    press(&mut app, &[KeyCode::Enter]);
     let buffer = draw(&mut app, 80, 24);
     assert!(shown_transcript(&app).matches.is_empty());
     assert!((0..20).all(|y| (0..80).all(|x| ![P.accent, P.search].contains(&buffer[(x, y)].bg))));
@@ -3539,7 +3559,8 @@ fn a_chat_still_loading_takes_no_message_or_command_keeping_the_text() {
 fn a_chat_still_loading_takes_no_search_edit_itemization_or_hide() {
     let (mut app, _) = loading();
     to_transcript(&mut app);
-    press(&mut app, &[KeyCode::Char('/'), KeyCode::Char('e'), KeyCode::Char('i'), KeyCode::Char('h')]);
+    ctrl(&mut app, 'f');
+    press(&mut app, &[KeyCode::Char('e'), KeyCode::Char('i'), KeyCode::Char('h')]);
     assert!(app.boxes.is_empty() && app.search.is_none() && shown_chat(&app).edit.is_none());
     assert!(shown_chat(&app).turns.iter().all(|turn| !turn.hidden));
 }
@@ -3594,7 +3615,7 @@ fn the_search_line_closes_with_the_chat_it_searches_and_what_shows_next_takes_th
         }
         let id = chat_of(&mut app, &[Player("Hello there.")]);
         to_transcript(&mut app);
-        press(&mut app, &[KeyCode::Char('/')]);
+        ctrl(&mut app, 'f');
         type_text(&mut app, "tea");
         let error = Error::NotLoaded { chat: "Hello".to_owned(), source: Box::new(Error::ChatNotLoaded) };
         app.handle_event(StreamEvent::LoadFailed { chat_id: id, error });

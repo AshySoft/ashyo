@@ -364,7 +364,7 @@ fn the_wheel_scrolls_the_transcript_unpinning_it_and_the_window_holds() {
 fn the_wheel_does_nothing_over_the_search_line_the_notice_line_the_blank_rows_or_the_status_bar() {
     let (mut app, _) = scrolled_transcript();
     to_transcript(&mut app);
-    press(&mut app, &[KeyCode::Char('/')]);
+    ctrl(&mut app, 'f');
     app.set_notice(Some(Report::Notice("noted".to_owned())));
     draw(&mut app, 80, 24);
     let (layout, top) = (app.layout, shown_transcript(&app).top);
@@ -802,7 +802,7 @@ fn ctrl_q_stops_the_shown_reply_from_a_box_or_the_search_but_not_under_the_quit_
     assert_eq!(take_report(&mut app), None, "so does the quit question");
     press(&mut app, &[KeyCode::Esc]);
     to_transcript(&mut app);
-    press(&mut app, &[KeyCode::Char('/')]);
+    ctrl(&mut app, 'f');
     ctrl(&mut app, 'q');
     assert_refused(&mut app, "the search lets it reach the runtime, which refuses since nothing streams there");
 }
@@ -826,7 +826,7 @@ fn a_paste_into_the_search_line_under_the_quit_question_goes_nowhere() {
     let (mut app, _events) = start();
     new_chat(&mut app);
     to_transcript(&mut app);
-    press(&mut app, &[KeyCode::Char('/')]);
+    ctrl(&mut app, 'f');
     ctrl(&mut app, 'q');
     app.handle_input(Event::Paste("x".to_owned()));
     assert_eq!(app.search.as_ref().map(Search::text), Some(""));
@@ -860,7 +860,7 @@ fn alt_v_flips_verbose_mode_over_the_search_line_and_a_delete_question() {
     let (mut app, _events) = start();
     chat_with_turns(&mut app, 1);
     to_transcript(&mut app);
-    press(&mut app, &[KeyCode::Char('/')]);
+    ctrl(&mut app, 'f');
     alt(&mut app, 'v');
     assert!(app.ui.verbose && app.search.as_ref().is_some_and(|search| search.text().is_empty()), "the search line");
     press(&mut app, &[KeyCode::Esc, KeyCode::Delete]);

@@ -175,6 +175,9 @@ impl App {
         if control(&key, 'v') {
             return self.paste_key();
         }
+        if control(&key, 'f') {
+            return self.open_search();
+        }
         if key.code == KeyCode::Char('c') && key.modifiers == KeyModifiers::ALT {
             return self.open_picker();
         }

@@ -1259,7 +1259,7 @@ fn fenced_chat(app: &mut App, count: usize) {
 }
 
 fn find(app: &mut App, query: &str) {
-    press(app, &[KeyCode::Char('/')]);
+    ctrl(app, 'f');
     submit(app, query);
 }
 

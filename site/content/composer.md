@@ -150,6 +150,9 @@ Keys always go to the part of the screen that has focus: the composer or the tra
 <kbd>Esc</kbd>
 : Does one thing in each place: in the transcript it clears the selected range, and in the composer, pressed twice within 300 ms, it puts the text aside in the [input history](#history). It leaves a selection in the composer alone, which clears when you move the cursor or type.
 
+<kbd>Ctrl+F</kbd>
+: Opens the [transcript search](@/transcript.md#search) and moves focus to the transcript, so <kbd>n</kbd> and <kbd>N</kbd> step through the matches once it runs. It does nothing while you edit a message in place.
+
 <kbd>Alt+C</kbd>
 : Opens the [chat picker](@/chats.md#picker).
 
