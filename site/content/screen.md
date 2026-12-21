@@ -41,7 +41,7 @@ The transcript, the composer, the completion dock and the lists in boxes scroll 
 
 Your keys go to the composer, to a message you are editing in place, or to the transcript search while it is open; see [Focus and global keys](@/composer.md#focus). The composer shows its cursor while it takes your keys.
 
-Ashyo sets the window title to `ashyo`. It needs a window of at least 24 columns by 12 rows; below that it shows a centered red "Terminal too small" notice saying what it needs, and holds every key until you resize. With no chat shown there is no transcript, notice line or composer, and the [chat picker](@/chats.md#picker) stays up over the screen. While a chat is being saved on the way out, or opened from the picker, the transcript's place reads "Saving *name*…" or "Opening *name*…".
+Ashyo sets the window title to `ashyo`. It needs a window of at least 80 columns by 24 rows; below that it shows a centered red "Terminal too small" notice saying what it needs, and holds every key until you resize. With no chat shown there is no transcript, notice line or composer, and the [chat picker](@/chats.md#picker) stays up over the screen. While a chat is being saved on the way out, or opened from the picker, the transcript's place reads "Saving *name*…" or "Opening *name*…".
 
 <div class="callout">
 <span class="label">Tip</span>
@@ -100,7 +100,7 @@ The **quit question** appears whenever you quit. It asks "Quit? \[y/N\]", or nam
 
 Anything bigger than a line opens as a box over the transcript: the Settings and Library board, the chat picker, the model dialog, the prompt inspector and itemization, the log viewer and the file dialog. Boxes stack, so a file dialog can open over the Library.
 
-A box is centered on the window, 80 columns wide and three quarters of the window's height, so in a window of 120 columns by 24 rows it is 80 columns wide and 18 rows tall. In a window narrower than 80 columns, a box is as wide as the window. It is filled with the scheme's [shadow color](#themes): its text sits two columns in from each side and one row in from the top and bottom. The bold title is its first row, with a blank row under it, and when there is something to note, the bottom holds a blank row, up to two rows of notes and up to two rows for a report. Every key is listed in the [Keyboard reference](@/keys.md). With nothing to note, the box's content runs down to its bottom row.
+A box is centered on the window, 80 columns wide and three quarters of the window's height, so in a window of 24 rows it is 18 rows tall. It is filled with the scheme's [shadow color](#themes): its text sits two columns in from each side and one row in from the top and bottom. The bold title is its first row, with a blank row under it, and when there is something to note, the bottom holds a blank row, up to two rows of notes and up to two rows for a report. Every key is listed in the [Keyboard reference](@/keys.md). With nothing to note, the box's content runs down to its bottom row.
 
 - The mouse wheel over a box scrolls it, and a wheel turn outside it does nothing.
 - A click anywhere outside a box closes it, even with a popup or a field open inside it, as if you had pressed <kbd>Esc</kbd> until it closed. A box opened over another box closes back to the one under it. The click does nothing on the chat picker while no chat is shown, in the text editor while it holds unsaved changes, and in the file dialog while it is writing a file.

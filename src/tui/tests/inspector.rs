@@ -167,13 +167,13 @@ fn the_overviews_budget_rows_and_skipped_lore_rows_run_together() {
 }
 
 #[test]
-fn a_narrow_overview_cuts_a_label_at_half_its_row_and_wraps_a_value_in_its_own_column() {
-    let narrow = draw(&mut recorded("the prompt"), 44, 60);
-    let y = row_of(&narrow, "Lore · Wyverns");
-    let [first, next] = [y, y + 1].map(|y| row(&narrow, y));
-    assert_eq!(column_of(&next, "budget (1,920"), column_of(&first, "Over the lore"));
-    assert!(rows(&narrow).iter().any(|line| line.ends_with("Evicted lore entrie…  1 token")));
-    assert_eq!(row_of(&narrow, "    context budget."), row_of(&narrow, "  Evicted oldest-first to fit the") + 1);
+fn the_overview_cuts_a_label_at_half_its_row_and_wraps_a_value_in_its_own_column() {
+    let mut app = recorded("the prompt");
+    itemization(&mut app).inspected.prompt.as_mut().unwrap().snapshot.lore.skipped[6].label = "Gale".repeat(10);
+    let buffer = draw(&mut app, 80, 60);
+    let [first, next] = [0, 1].map(|n| row(&buffer, row_of(&buffer, "Lore · Gale") + n));
+    assert_eq!(first, format!("    Lore · {}…  Delayed until the chat holds 10", "Gale".repeat(7)));
+    assert_eq!(column_of(&next, "messages"), column_of(&first, "Delayed"));
 }
 
 #[test]
@@ -232,28 +232,28 @@ fn up_and_down_fill_the_next_breakdown_row_over_the_rows_already_built() {
 fn an_opened_lore_rows_trigger_line_wraps() {
     let mut app = breakdown();
     press(&mut app, &[KeyCode::Down, KeyCode::Down, KeyCode::Down, KeyCode::Enter]);
-    let narrow = draw(&mut app, 58, 50);
-    let trigger = row_of(&narrow, "   Lore book “World” · Eviction: On overflow ·");
-    assert_eq!(row_of(&narrow, "   Matched “rain”, rolled 23 of 30%"), trigger + 1);
+    let open = draw(&mut app, 80, 50);
+    let trigger = row_of(&open, "   Lore book “World” · Eviction: On overflow · Matched “rain”, rolled 23 of");
+    assert_eq!(row(&open, trigger + 1), "     30%");
 }
 
 #[test]
 fn a_wheel_turn_lands_on_the_breakdown_as_a_frame_after_the_inputs_before_it_leaving_the_highlight_for_up() {
     let mut app = breakdown();
+    itemization(&mut app).inspected.prompt.as_mut().unwrap().items[0].candidate.content = ["Hi."; 11].join("\n");
     press(&mut app, &[KeyCode::Enter, KeyCode::Down, KeyCode::Down]);
-    draw(&mut app, 60, 12);
-    let window = app.box_content();
+    draw(&mut app, 80, 24);
     press(&mut app, &[KeyCode::Down]);
-    mouse(&mut app, MouseEventKind::ScrollUp, window.x, window.y);
-    draw(&mut app, 60, 12);
+    mouse(&mut app, MouseEventKind::ScrollUp, 40, 12);
+    draw(&mut app, 80, 24);
     let at = |app: &mut App| (itemization(app).cursor, itemization(app).reader.offset);
     assert_eq!(at(&mut app), (3, 4 - WHEEL_STEP as usize), "the wheel scrolls up from the last row Down showed");
     press(&mut app, &[KeyCode::Up]);
-    draw(&mut app, 60, 12);
+    draw(&mut app, 80, 24);
     assert_eq!(at(&mut app), (2, 3), "up moves it a row and scrolls it back into view");
-    mouse(&mut app, MouseEventKind::ScrollDown, window.x, window.y);
-    mouse(&mut app, MouseEventKind::ScrollUp, window.x, window.y);
-    draw(&mut app, 60, 12);
+    mouse(&mut app, MouseEventKind::ScrollDown, 40, 12);
+    mouse(&mut app, MouseEventKind::ScrollUp, 40, 12);
+    draw(&mut app, 80, 24);
     assert_eq!(at(&mut app), (2, 4 - WHEEL_STEP as usize), "a turn up after one past the end starts from the end");
 }
 
@@ -261,7 +261,7 @@ fn lowered() -> App {
     let mut app = breakdown();
     for _ in 0..2 {
         press(&mut app, &[KeyCode::Down]);
-        draw(&mut app, 80, 18);
+        draw(&mut app, 80, 24);
     }
     app
 }
@@ -269,7 +269,7 @@ fn lowered() -> App {
 #[test]
 fn down_then_up_in_one_frame_leave_the_breakdown_as_a_frame_apart() {
     let keys = |_| vec![Event::Key(key(KeyCode::Down)), Event::Key(key(KeyCode::Up))];
-    let [apart, within] = apart_and_within_a_frame(lowered, (80, 18), keys);
+    let [apart, within] = apart_and_within_a_frame(lowered, (80, 24), keys);
     assert_eq!(within, apart);
 }
 
@@ -277,7 +277,7 @@ fn down_then_up_in_one_frame_leave_the_breakdown_as_a_frame_apart() {
 fn down_then_leaving_and_returning_to_the_breakdown_in_one_frame_leave_it_as_a_frame_apart() {
     let mut keys = vec![Event::Key(key(KeyCode::Down))];
     keys.extend(vec![Event::Key(key(KeyCode::Tab)); VIEWS.len()]);
-    let [apart, within] = apart_and_within_a_frame(lowered, (80, 18), |_| keys.clone());
+    let [apart, within] = apart_and_within_a_frame(lowered, (80, 24), |_| keys.clone());
     assert_eq!(within, apart);
 }
 
@@ -334,12 +334,10 @@ fn every_itemization_tab_starts_its_content_a_blank_row_under_the_tab_strip() {
 }
 
 #[test]
-fn tab_moves_the_band_and_a_narrow_bar_keeps_the_current_tab_in_view() {
+fn tab_moves_the_band_to_the_next_view() {
     let mut app = recorded("the prompt");
     press(&mut app, &[KeyCode::Tab]);
     assert_eq!(tab_bar(&mut app, 180, 30), bar(" Breakdown "));
-    press(&mut app, &[KeyCode::Tab]);
-    assert_eq!(tab_bar(&mut app, 24, 20), (" Prompt as sent".to_owned(), " Prompt as sent ".to_owned()));
 }
 
 #[test]
@@ -389,23 +387,6 @@ fn the_breakdowns_previews_start_2_past_the_widest_label_held_to_half_the_row_an
 }
 
 #[test]
-fn a_breakdown_too_narrow_for_its_previews_cuts_every_label_4_columns_before_its_whole_counts() {
-    let mut app = breakdown();
-    let narrow = draw(&mut app, 28, 50);
-    let window = app.box_content();
-    let rows = (window.y..window.bottom()).map(|y| cells(&narrow, y, window.x, window.right()));
-    let items: Vec<String> = rows.filter(|row| row.ends_with("tokens ")).collect();
-    let cut = [
-        "»▶ Chat M…     4 tokens ",
-        " ▶ System…     3 tokens ",
-        " ▶ Chat M…    40 tokens ",
-        " ▶ Lore f…     3 tokens ",
-    ];
-    assert_eq!(items, cut);
-    assert_eq!(narrow[(window.right() - 1, row_of(&narrow, "»▶"))].bg, P.accent, "the count stops at the fill's pad");
-}
-
-#[test]
 fn a_moved_replys_itemization_notes_its_context_is_from_before_the_move() {
     let (mut app, _events) = start();
     app.boxes = vec![itemized(synthetic_prompt(), false)];
@@ -423,14 +404,15 @@ fn a_drag_on_a_cluster_in_the_prompt_as_sent_takes_it_whole() {
     let heart = "\u{2665}\u{FE0F}";
     let mut app = recorded(&format!("a{heart}b"));
     press(&mut app, &[KeyCode::Tab, KeyCode::Tab]);
-    let buffer = draw(&mut app, 60, 24);
+    let buffer = draw(&mut app, 80, 24);
     let window = app.box_areas().2;
     let y = row_of(&buffer, "a\u{2665}");
     let x = (window.x..window.right()).find(|&x| buffer[(x, y)].symbol().starts_with('\u{2665}')).unwrap();
     assert_eq!(drag_select(&mut app, (x - 1, y), (x + 1, y)), format!("a{heart}"), "its second cell takes it whole");
 }
 
-const ARTIFACT: &str = "  Leading spaces.\n\nA line long enough to wrap across the box at its width.\nEnd.";
+const ARTIFACT: &str =
+    "  Leading spaces.\n\nA line long enough to wrap across the box at its width, which no window can widen.\nEnd.";
 
 struct AsSent {
     app: App,
@@ -444,7 +426,7 @@ fn as_sent() -> AsSent {
     app.ui.color_scheme = ColorScheme::AshyoDark;
     press(&mut app, &[KeyCode::Tab, KeyCode::Tab]);
     ctrl(&mut app, 'a');
-    let buffer = draw(&mut app, 45, 24);
+    let buffer = draw(&mut app, 80, 24);
     let window = app.box_areas().2;
     let long = row_of(&buffer, "A line long");
     AsSent { app, buffer, window, long }

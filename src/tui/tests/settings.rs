@@ -79,12 +79,11 @@ fn a_first_start_opens_the_connection_defaults_over_the_picker_dimming_the_scree
 #[test]
 fn a_notice_takes_the_first_start_lines_place_in_the_footer_before_the_rows_note_and_the_content_until_the_next_key() {
     let mut app = first_start();
-    let wrapped = ["Imported 1 message from", "garden-tea-party-with-the-mad-hatter.jsonl."];
+    let wrapped = ["Imported 1 message from", "garden-tea-party-with-the-mad-hatter-and-the-march-hare.jsonl."];
     app.report(Report::Notice(wrapped.join(" ")));
-    assert_eq!(footer_rows(&mut app)[1..], ["No saved presets.".to_owned(), wrapped.join(" ")], "under the note");
+    let footer = ["No saved presets.", wrapped[0], wrapped[1]];
+    assert_eq!(footer_rows(&mut app)[1..], footer, "the two rows under the note's one row");
     assert_eq!(app.aside(), None, "nothing on the notice line under the box");
-    let smallest = draw(&mut app, 60, 12);
-    assert_eq!([7, 8].map(|y| row(&smallest, y).trim().to_owned()), wrapped, "the two rows under the note's one row");
     press(&mut app, &[KeyCode::F(5)]);
     assert_eq!(footer_rows(&mut app)[1..3], ["No saved presets.", FIRST_RUN]);
 }
@@ -112,14 +111,6 @@ fn the_settings_box_lists_the_categories_beside_the_rows_named_left_valued_right
     assert!(rows[0].starts_with("»General       │ ") && rows[1].starts_with(" Connection    │"), "{rows:?}");
     let idle = right_pane(&rows[0]).unwrap().trim_end();
     assert!(idle.starts_with(" Close idle chats after ") && idle.ends_with(" 4"), "no fill off focus: {idle:?}");
-}
-
-#[test]
-fn a_narrow_settings_box_puts_its_divider_at_half_the_content() {
-    let (mut app, _) = settings_box();
-    let buffer = draw(&mut app, 27, 30);
-    let (_, _, window) = app.box_areas();
-    assert_eq!((window.x..window.right()).find(|&x| buffer[(x, window.y)].symbol() == "│"), Some(window.x + 11));
 }
 
 #[test]
@@ -332,9 +323,9 @@ fn an_inline_fields_cursor_shows_after_a_full_rows_last_character() {
     let mut app = local();
     open_row(&mut app, "Port");
     ctrl(&mut app, 'a');
-    for typed in 1..=40 {
+    for typed in 1..=49 {
         type_text(&mut app, "1");
-        let buffer = draw(&mut app, 60, 30);
+        let buffer = draw(&mut app, 80, 24);
         let window = app.box_content();
         let mut cells = (window.y..window.bottom()).flat_map(|y| (window.x..window.right()).map(move |x| (x, y)));
         assert!(cells.any(|at| buffer[at].modifier.contains(Modifier::UNDERLINED)), "{typed} digits");
@@ -1482,7 +1473,7 @@ fn each_scheme_paints_its_base_text_shadow_and_selection_band_and_raises_a_step_
         (ColorScheme::AshyoLight, rgb(0xfa_fa_fa), rgb(0x38_3a_42), rgb(0xa0_bc_f8), [0xee_ee_ee, 0xe2_e2_e2].map(rgb)),
     ] {
         app.ui.color_scheme = scheme;
-        let buffer = draw(&mut app, 40, 20);
+        let buffer = draw(&mut app, 80, 24);
         let y = row_of(&buffer, "The quick");
         let bands = [base, selection, shadow];
         assert!(buffer.content.iter().all(|cell| bands.contains(&cell.bg)), "{scheme:?}: every cell on base but bands");
@@ -1493,7 +1484,7 @@ fn each_scheme_paints_its_base_text_shadow_and_selection_band_and_raises_a_step_
             "{scheme:?}: the message's text, the composer on the shadow, and the raised step past it"
         );
         hold(&mut app, (4, y), (12, y));
-        let buffer = draw(&mut app, 40, 20);
+        let buffer = draw(&mut app, 80, 24);
         assert_eq!(
             (buffer[(8, y)].bg, buffer[(8, y)].fg, buffer[(20, y)].bg),
             (selection, text, base),

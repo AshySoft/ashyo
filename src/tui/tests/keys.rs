@@ -314,14 +314,14 @@ fn a_long_searchs_window_holds_while_its_cursor_is_in_it() {
 fn a_terminal_too_small_shows_the_notice_and_holds_keys() {
     let (mut app, _events) = start();
     new_chat(&mut app);
-    let buffer = draw(&mut app, 23, 12);
+    let buffer = draw(&mut app, 79, 24);
     let shown = rows(&buffer).join(" ");
     let words: Vec<&str> = shown.split_whitespace().collect();
-    assert_eq!(words.join(" "), "Terminal too small: need at least 24 columns (have 23). Please resize.");
-    let first = (0..12).find(|&y| !row(&buffer, y).is_empty()).unwrap();
-    let x = (0..23).find(|&x| buffer[(x, first)].symbol() != " ").unwrap();
+    assert_eq!(words.join(" "), "Terminal too small: need at least 80 columns (have 79). Please resize.");
+    let first = (0..24).find(|&y| !row(&buffer, y).is_empty()).unwrap();
+    let x = (0..79).find(|&x| buffer[(x, first)].symbol() != " ").unwrap();
     assert_eq!(fg_at(&buffer, x, first), P.error);
-    assert!(rows(&draw(&mut app, 30, 8)).join(" ").contains("need at least 12 rows (have 8)"));
+    assert!(rows(&draw(&mut app, 80, 23)).join(" ").contains("need at least 24 rows (have 23)"));
     alt(&mut app, 'c');
     assert!(app.boxes.is_empty(), "keys are held");
     draw(&mut app, 80, 24);
@@ -429,20 +429,15 @@ fn the_command_list_covers_the_transcript_moving_none_of_its_text_and_its_rows_t
     let (mut app, _) = scrolled_transcript();
     let text = |buffer: &Buffer| (0..6).map(|y| cells(buffer, y, 2, 78)).collect::<Vec<_>>();
     let shown = text(&draw(&mut app, 80, 24));
-    draw(&mut app, 80, 12);
-    mouse(&mut app, MouseEventKind::Down(MouseButton::Left), 10, 1);
     app.handle_input(Event::Paste("/".to_owned()));
-    draw(&mut app, 80, 12);
-    mouse(&mut app, MouseEventKind::Drag(MouseButton::Left), 10, 10);
-    let held = (shown_session(&app).selection.on, app.search_line().is_none());
     let (buffer, layout) = (draw(&mut app, 80, 24), app.layout);
-    click(&mut app, 10, layout.visible());
+    hold(&mut app, (10, layout.visible()), (10, 1));
     mouse(&mut app, MouseEventKind::ScrollUp, 5, layout.transcript - 1);
     mouse(&mut app, MouseEventKind::ScrollDown, 5, layout.dock_top());
     mouse(&mut app, MouseEventKind::ScrollDown, 5, layout.text_top());
     let open = app.dock.as_ref().map(|open| (open.offset, open.cursor));
-    let kept = (held, text(&buffer), shown_transcript(&app).pinned, open);
-    assert_eq!(kept, ((false, true), shown.clone(), true, Some((3, 3))), "no click, drag, search line or wheel");
+    let kept = (shown_session(&app).selection.on, text(&buffer), shown_transcript(&app).pinned, open);
+    assert_eq!(kept, (false, shown.clone(), true, Some((3, 3))), "no click, drag or wheel");
     assert_eq!(row(&buffer, layout.visible()), "  »chat      Open the chat picker", "drawn over the transcript");
     press(&mut app, &[KeyCode::Esc]);
     assert_eq!((app.dock.is_none(), text(&draw(&mut app, 80, 24))), (true, shown), "the list closes, the text stays");
@@ -495,16 +490,6 @@ fn docked() -> App {
     draw(&mut app, 80, 24);
     type_text(&mut app, "/");
     app
-}
-
-#[test]
-fn a_resize_that_shrinks_the_dock_keeps_its_highlight_in_view() {
-    let mut app = docked();
-    draw(&mut app, 80, 24);
-    press(&mut app, &[KeyCode::Down; 9]);
-    draw(&mut app, 80, 12);
-    let dock = app.dock.as_ref().unwrap();
-    assert!((dock.offset..dock.offset + usize::from(app.layout.dock)).contains(&dock.cursor), "{}", dock.offset);
 }
 
 fn names(app: &App) -> Vec<String> {
@@ -673,8 +658,6 @@ fn the_quit_question_is_one_warning_row_in_the_pages_text_column() {
         let question = format!("{}{GENERATING}", " ".repeat(left.into()));
         assert_eq!((row(&buffer, top), fg_at(&buffer, left, top)), (question, P.warning), "{width} columns");
     }
-    let cut = row(&draw(&mut app, 45, 24), app.layout.prompt_top());
-    assert_eq!(cut, format!("   {}…", &GENERATING[..38]), "at the page's text edge");
 }
 
 #[test]
@@ -1428,7 +1411,7 @@ fn a_key_right_after_a_resize_acts_on_the_rows_of_the_new_width() {
     new_chat(&mut app);
     type_text(&mut app, &"x".repeat(100));
     draw(&mut app, 120, 30);
-    app.handle_input(Event::Resize(50, 30));
+    app.handle_input(Event::Resize(80, 30));
     press(&mut app, &[KeyCode::Home]);
     let width = app.transcript_width();
     assert_eq!((width < 100, editor(&app).cursor()), (true, 100 / width * width));

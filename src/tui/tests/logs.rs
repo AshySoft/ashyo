@@ -6,7 +6,7 @@ use crate::logging::tests::{logger, send};
 use crate::logging::{Kept, LOG_FILE, Logging};
 use crate::tui::logs::{NO_RECORDS, OFF, line};
 
-const SHORT: u16 = 18;
+const SHORT: u16 = 24;
 
 fn logs() -> PathBuf {
     staging::fixtures().join("logs")

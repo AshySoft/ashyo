@@ -19,7 +19,7 @@ A problem before the screen opens prints one line to the terminal starting with 
 | "config file …: …", "config file is not valid JSON: …", "invalid value for config field at …", "missing required config key at …", "duplicate config name … at …", "duplicate lore entry uid … at …", "unknown config key at …" | The settings file could not be read. Each message names the JSON path of the problem. | Fix the file by hand at the path named, or move it aside to start from defaults. Ashyo never repairs or rewrites a file it cannot read. See [the config file](@/files.md#config-file). |
 | "…/auth.json: the credentials file must be a regular file, not a symlink" or "…: permissions NNNN expose credentials; require 0600" | Ashyo refuses credentials other people on the machine could read. | Run `chmod 600` on the file, or replace a symlink with the real file. See [auth.json](@/files.md#auth). |
 | "…/ashyo.log: …" | The log file could not be opened, and logging is not off. | Fix the folder's permissions or free disk space. With **Log level** set to off, Ashyo starts without the file. |
-| A red "Terminal too small" in the middle of the screen | The window is under 24 columns by 12 rows; input is held until it grows. | Enlarge the terminal or shrink its font. |
+| A red "Terminal too small" in the middle of the screen | The window is under 80 columns by 24 rows; input is held until it grows. | Enlarge the terminal or shrink its font. |
 
 On the very first start there is no config file, so Settings opens on the **Connection** tab with "Set up a connection to start chatting." That is not an error; see [First run](@/_index.md#first-run). Ashyo also quits gracefully and saves every chat on SIGHUP and SIGTERM, so closing the terminal window loses nothing.
 

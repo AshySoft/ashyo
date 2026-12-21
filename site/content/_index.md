@@ -22,7 +22,7 @@ The shape of it is simple: pick who you are, start a chat, and shape what the mo
 
 ## What you need {#requirements}
 
-- A Linux machine on x86_64 and a terminal window at least 24 columns by 12 rows. Ashyo uses the mouse when your terminal offers it, but every action has a key.
+- A Linux machine on x86_64 and a terminal window at least 80 columns by 24 rows. Ashyo uses the mouse when your terminal offers it, but every action has a key.
 - A model to talk to. Ashyo connects to **KoboldCPP** or **llama.cpp** running on your own machine, to any **OpenAI-compatible** server, or to **OpenRouter** with an API key. See [Connections](@/connections.md).
 - Optional helpers: a clipboard tool such as `wl-paste`, `xclip` or `xsel` for pasting with <kbd>Ctrl+V</kbd> (copying needs nothing, it works over the terminal itself, even through SSH), and `notify-send` for a desktop notification when a reply arrives.
 

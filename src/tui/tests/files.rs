@@ -152,10 +152,10 @@ fn right_or_enter_opens_a_folder_on_its_first_entry() {
 #[test]
 fn the_wheel_scrolls_the_file_listing_and_drags_the_highlight_along() {
     let (mut app, _) = in_zed();
-    box_at(&mut app, 240, 18);
-    let window = app.box_content();
+    pick_at(&mut app, 1);
+    let window = (box_at(&mut app, 80, 24), app.box_content()).1;
     mouse(&mut app, MouseEventKind::ScrollDown, window.x, window.y);
-    assert_eq!(box_at(&mut app, 240, 18).1[1], "»02.json");
+    assert_eq!(box_at(&mut app, 80, 24).1[1], "»01.json");
 }
 
 #[test]

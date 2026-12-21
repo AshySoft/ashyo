@@ -1038,7 +1038,7 @@ fn listed_providers() -> Vec<ModelProvider> {
 
 fn dialog_rows(app: &mut App) -> Vec<String> {
     settle(app);
-    box_at(app, 60, 24).1.into_iter().filter(|row| !row.is_empty()).collect()
+    box_at(app, 80, 24).1.into_iter().filter(|row| !row.is_empty()).collect()
 }
 
 fn koboldcpp_backend(path: &str, _: &str) -> (u16, String) {

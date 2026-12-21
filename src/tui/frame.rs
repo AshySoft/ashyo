@@ -22,8 +22,8 @@ use super::surface::Surface;
 use super::theme::{self, P, bold, fg, highlight};
 use super::transcript::Drawn;
 
-pub const MIN_WIDTH: u16 = 24;
-pub const MIN_HEIGHT: u16 = 12;
+pub const MIN_WIDTH: u16 = 80;
+pub const MIN_HEIGHT: u16 = 24;
 const BOX_WIDTH: u16 = 80;
 
 const MIN_TRANSCRIPT_ROWS: i32 = 6;

@@ -26,8 +26,8 @@ fn a_box_pads_its_text_inside_two_columns_of_its_shadow() {
     let (mut app, _) = boxed();
     let (_, title, window) = app.box_areas();
     assert_eq!((title.x, title.y, window.y), (22, 4, 6));
-    let (narrow, shadow) = (draw(&mut app, 60, 30), palette(ColorScheme::AshyoDark).shadow);
-    let edge = ([0, 1].map(|x| narrow[(x, 5)].bg), cells(&narrow, 5, 0, 3));
+    let (full, shadow) = (draw(&mut app, 80, 30), palette(ColorScheme::AshyoDark).shadow);
+    let edge = ([0, 1].map(|x| full[(x, 5)].bg), cells(&full, 5, 0, 3));
     assert_eq!(edge, ([shadow, shadow], "  S".to_owned()));
 }
 
@@ -68,14 +68,15 @@ fn a_click_outside_the_picker_with_no_chat_shown_leaves_it_up() {
 #[test]
 fn a_wide_glyph_cut_by_a_boxs_edge_neither_covers_its_shadow_nor_leaves_a_bare_cell_past_it() {
     let (mut app, _events) = start();
-    draw(&mut app, 198, 14);
+    draw(&mut app, 198, 24);
     let (area, left) = (app.box_areas().0, app.transcript_left());
-    let (opening, closing) = ("🙂 left".to_owned(), format!("{}🙂", "x".repeat(usize::from(area.right() - 1 - left))));
-    chat_of(&mut app, &[Player(&opening), Player(&closing)]);
-    let shown = draw(&mut app, 198, 14);
+    let across = |edge: u16| format!("{}🙂", "x".repeat(usize::from(edge - 1 - left)));
+    let (opening, closing) = (across(area.x), across(area.right()));
+    chat_of(&mut app, &[Player("Hi."), Player(&opening), Player(&closing)]);
+    let shown = draw(&mut app, 198, 24);
     let [first, last] = [&opening, &closing].map(|text| row_of(&shown, text));
     command(&mut app, "/chat");
-    let buffer = draw(&mut app, 198, 14);
+    let buffer = draw(&mut app, 198, 24);
     assert_eq!((buffer[(area.x, first)].bg, buffer[(area.right(), last)].bg), (P.shadow, dim(P.base, P.base)));
 }
 
@@ -165,8 +166,8 @@ fn the_models_replace_the_loading_line_narrowed_by_what_was_typed_on_the_current
         dialog_rows(&mut app),
         [
             "🔍 model",
-            " Model One                               262144 context",
-            "»Model Three •                             8192 context"
+            " Model One                                                   262144 context",
+            "»Model Three •                                                 8192 context"
         ]
     );
 }
@@ -876,12 +877,18 @@ fn on_tea_party(app: &mut App) {
 #[test]
 fn tab_opens_a_menu_of_the_chats_actions_that_owns_the_keys() {
     let Pinned { mut app, id, .. } = pinned();
-    on_tea_party(&mut app);
-    assert_eq!(picker(&mut app).chosen().unwrap().id, id, "past the rule");
+    for n in 0..9 {
+        saved_chat(&app, &format!("Chat {n}"));
+    }
+    relisted(&mut app);
+    while picker(&mut app).chosen().unwrap().id != id {
+        press(&mut app, &[KeyCode::Down]);
+    }
     press(&mut app, &[KeyCode::Tab]);
     let acts = ["Rename", EXPORT, "Delete"].map(str::to_owned).to_vec();
     assert_eq!(asked(&app), (None, None, acts));
-    draw(&mut app, 80, 12);
+    draw(&mut app, 80, 24);
+    assert!(picker(&mut app).rows().len() > usize::from(app.box_content().height), "the list overflows");
     let ((cursor, offset), window) = ((picker(&mut app).cursor, picker(&mut app).offset), app.box_content());
     press(&mut app, &[KeyCode::Down, KeyCode::Down, KeyCode::Down, KeyCode::Down]);
     mouse(&mut app, MouseEventKind::ScrollDown, window.x, window.y);
@@ -921,21 +928,21 @@ fn a_chat_never_saved_shows_no_details() {
 
 #[test]
 fn a_details_value_too_long_for_its_row_ends_at_the_panes_edge() {
-    let (mut app, _) = listed();
-    let rows = box_at(&mut app, 60, 30).1;
-    let path = rows.iter().find(|row| row.contains("Path:")).unwrap();
-    let edge = usize::from(app.box_content().width) - 1;
-    assert_eq!((path.ends_with('…'), path.chars().count()), (true, edge), "{path:?}");
+    let (mut app, _events) = start();
+    app.runtime.update_defaults(&settings_patch!(player: Some(MEASURED.to_owned()))).unwrap();
+    saved_chat(&app, "Tea party");
+    relisted(&mut app);
+    assert_eq!(drawn_rows(&mut app)[0], "Player:   Reading prose centers at its measure …");
 }
 
 #[test]
 fn a_click_on_the_details_leaves_the_highlight_and_a_wheel_turn_there_scrolls_the_list() {
     let (mut app, _events) = start();
-    for n in 0..6 {
+    for n in 0..15 {
         saved_chat(&app, &format!("Chat {n}"));
     }
     relisted(&mut app);
-    let window = (draw(&mut app, 80, 12), app.box_content()).1;
+    let window = (draw(&mut app, 80, 24), app.box_content()).1;
     click(&mut app, window.right() - 3, window.y + 1);
     let clicked = picker(&mut app).cursor;
     mouse(&mut app, MouseEventKind::ScrollDown, window.right() - 3, window.y + 1);
@@ -1299,14 +1306,6 @@ fn a_click_on_a_model_highlights_it_leaving_the_dialog_open() {
 }
 
 #[test]
-fn a_page_key_in_a_model_dialog_too_short_for_a_row_leaves_its_highlight() {
-    let mut app = model_dialog();
-    draw(&mut app, 80, 12);
-    press(&mut app, &[KeyCode::PageDown]);
-    assert!(dialog_rows(&mut app)[2].starts_with("»Model Three"));
-}
-
-#[test]
 fn enter_sets_the_highlighted_model_and_closes_the_dialog() {
     let mut app = model_dialog();
     press(&mut app, &[KeyCode::Up, KeyCode::Enter]);
@@ -1368,7 +1367,7 @@ fn the_model_command_is_kept_in_the_history_and_the_chord_is_not() {
     assert_eq!(composer(&app), "/model");
 }
 
-fn priced_dialog() -> App {
+fn priced_dialog((input, output, context): (f64, f64, i64)) -> App {
     let (mut app, _events) = start();
     let priced = |input, output, model| ashyo::provider::Model {
         price: Some(ashyo::provider::Price { input, output }),
@@ -1378,7 +1377,7 @@ fn priced_dialog() -> App {
         priced(0.000_003, 0.000_015, model("test/model-1", "Model One", Some(262_144))),
         model("openrouter/auto", "Auto Router", Some(2_000_000)),
         priced(0.0, 0.0, model("test/model-3", "Model Three", None)),
-        priced(0.000_000_5, 0.000_001_25, model("test/model-4", "Model Four", Some(8192))),
+        priced(input, output, model("test/model-4", "Model Four", Some(context))),
     ]);
     new_chat(&mut app);
     on_openrouter(&mut app, "test/model-3");
@@ -1387,29 +1386,29 @@ fn priced_dialog() -> App {
     app
 }
 
-fn priced_model_row(app: &mut App, width: u16) -> Vec<String> {
+fn priced_model_row(app: &mut App) -> Vec<String> {
     press(app, &[KeyCode::Esc]);
     open_settings(app, Category::Connection);
     open_row(app, "Model");
     settle(app);
-    box_at(app, width, 30).1[..4].to_vec()
+    box_at(app, 80, 30).1[..4].to_vec()
 }
 
 #[test]
 fn openrouter_prices_show_left_of_the_context_in_the_dialog_and_the_model_row() {
-    let mut app = priced_dialog();
+    let mut app = priced_dialog((0.000_000_5, 0.000_001_25, 8192));
     assert_eq!(
         dialog_rows(&mut app),
         [
-            " Model One                $3/$15 per M   262144 context",
-            " Auto Router                            2000000 context",
-            "»Model Three •                    free",
-            " Model Four           $0.5/$1.25 per M     8192 context",
+            " Model One                                    $3/$15 per M   262144 context",
+            " Auto Router                                                2000000 context",
+            "»Model Three •                                        free",
+            " Model Four                               $0.5/$1.25 per M     8192 context",
         ],
         "dollars per million tokens in and out, free at zero, none for a router, the context at the edge"
     );
     assert_eq!(
-        priced_model_row(&mut app, 120),
+        priced_model_row(&mut app),
         [
             " General       │  Model One  test/model-1     $3/$15 per M   262144 context",
             " Connection    │  Auto Router  openrouter/auto              2000000 context",
@@ -1422,36 +1421,36 @@ fn openrouter_prices_show_left_of_the_context_in_the_dialog_and_the_model_row() 
 
 #[test]
 fn a_model_list_too_narrow_for_the_price_and_the_context_drops_the_context() {
-    let mut app = priced_dialog();
+    let mut app = priced_dialog((0.012_345_678_912, 0.098_765_432_198, i64::MAX));
     assert_eq!(
-        box_at(&mut app, 48, 24).1[..4],
+        box_at(&mut app, 80, 24).1[..4],
         [
-            " Model One                     $3/$15 per M",
+            " Model One                                                     $3/$15 per M",
             " Auto Router",
-            "»Model Three •                         free",
-            " Model Four                $0.5/$1.25 per M",
+            "»Model Three •                                                         free",
+            " Model Four                               $12345.678912/$98765.432198 per M",
         ],
         "the price takes the right edge of a dialog too narrow for both"
     );
     assert_eq!(
-        priced_model_row(&mut app, 60),
+        priced_model_row(&mut app),
         [
-            " General       │  Model One  test/model-1  $3/$15 per M",
+            " General       │  Model One  test/model-1                      $3/$15 per M",
             " Connection    │  Auto Router  openrouter/auto",
-            " Samplers      │ »Model Three •  test/model-3      free",
-            " Prompt        │  Model Four  test/m…  $0.5/$1.25 per M",
+            " Samplers      │ »Model Three •  test/model-3                          free",
+            " Prompt        │  Model Four  test/mode…  $12345.678912/$98765.432198 per M",
         ],
-        "and of an 80-column Model row, each name keeping what its own price leaves"
+        "and of the Model row, each name keeping what its own price leaves"
     );
 }
 
 #[test]
 fn a_priced_list_with_no_context_puts_the_price_at_the_edge() {
-    let mut app = priced_dialog();
+    let mut app = priced_dialog((0.000_000_5, 0.000_001_25, 8192));
     type_text(&mut app, "three");
     assert_eq!(
         dialog_rows(&mut app),
-        ["🔍 three", "»Model Three •                                     free"],
+        ["🔍 three", "»Model Three •                                                         free"],
         "at the right edge where the context would end"
     );
 }
@@ -1470,26 +1469,20 @@ fn edge(app: &mut App, (width, height): (u16, u16)) -> (bool, bool, u16) {
 #[test]
 fn every_boxs_rows_reach_its_two_blank_columns_whether_or_not_they_scroll() {
     let (mut app, _events) = start();
-    for n in 0..6 {
-        saved_chat(&app, &format!("Chat {n}"));
-    }
     begun(&mut app);
     for open in ["/settings", "itemization"] {
-        if open == "itemization" {
+        let keys = if open == "itemization" {
             app.boxes.push(itemized(synthetic_prompt(), false));
+            [vec![KeyCode::Tab], [KeyCode::Down, KeyCode::Enter].repeat(3)].concat()
         } else {
             command(&mut app, open);
-        }
-        let keys: &[KeyCode] = match open {
-            "/settings" => &[KeyCode::Down, KeyCode::Right],
-            "itemization" => &[KeyCode::Tab, KeyCode::Down, KeyCode::Enter],
-            _ => &[],
+            vec![KeyCode::Down, KeyCode::Down, KeyCode::Right]
         };
-        draw(&mut app, 80, 14);
-        for &code in keys {
+        draw(&mut app, 80, 24);
+        for code in keys {
             app.handle_input(Event::Key(key(code)));
         }
-        assert_eq!(edge(&mut app, (80, 14)), (true, true, 2), "{open}: scrolling");
+        assert_eq!(edge(&mut app, (80, 24)), (true, true, 2), "{open}: scrolling");
         assert_eq!(edge(&mut app, (200, 80)), (true, false, 2), "{open}: fitting");
         app.boxes.clear();
     }

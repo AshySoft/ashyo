@@ -143,27 +143,27 @@ fn too_wide() -> Buffer {
     let (mut app, _events) = start();
     reply_chat(
         &mut app,
-        "Prose beside them wraps across rows at forty columns.\n\n\
-         ```\nlet said = \"a code line far too wide for its room\";\nnext();\n```\n\n\
-         | a | b |\n|---|---|\n| 1 | a cell far too wide to fit in forty |",
+        "Prose beside them wraps across rows at seventy-four columns, the width of its page.\n\n\
+         ```\nlet said = \"a code line far too wide for its room on a page of seventy-four columns\";\nnext();\n```\n\n\
+         | a | b |\n|---|---|\n| 1 | a cell far too wide to fit on a page of seventy-four columns of text |",
     );
-    draw(&mut app, 40, 30)
+    draw(&mut app, 80, 30)
 }
 
 #[test]
 fn prose_wraps_across_rows() {
     let buffer = too_wide();
     let at = row_of(&buffer, "Prose");
-    let rows = (row(&buffer, at), row(&buffer, at + 1));
-    assert_eq!(rows, ("   Prose beside them wraps across".to_owned(), "   rows at forty columns.".to_owned()));
+    let rows = [row(&buffer, at), row(&buffer, at + 1)];
+    assert_eq!(rows, ["   Prose beside them wraps across rows at seventy-four columns, the width of", "   its page."]);
 }
 
 #[test]
 fn a_code_line_wider_than_its_room_is_cut_in_the_fill() {
     let buffer = too_wide();
     let code = row_of(&buffer, "let said");
-    assert_eq!(row(&buffer, code), "    let said = \"a code line far too …");
-    assert_eq!((buffer[(36, code)].symbol(), buffer[(36, code)].bg), ("…", P.code_fill));
+    assert_eq!(row(&buffer, code), "    let said = \"a code line far too wide for its room on a page of seventy-f…");
+    assert_eq!((buffer[(76, code)].symbol(), buffer[(76, code)].bg), ("…", P.code_fill));
     assert_eq!(row(&buffer, code + 1).trim_end(), "    next();", "the next code line on the next row");
 }
 
@@ -172,21 +172,19 @@ fn a_table_wider_than_its_room_is_cut_at_its_right_edge_in_the_borders_style() {
     let buffer = too_wide();
     let table = row_of(&buffer, "┌───┬");
     let rows: Vec<String> = (table..table + 2).map(|y| row(&buffer, y)).collect();
-    assert_eq!(rows, ["   ┌───┬────────────────────────────…", "   │ a │ b                          …"]);
-    assert!((table..table + 5).all(|y| fg_at(&buffer, 36, y) == P.border));
+    assert_eq!(rows, [format!("   ┌───┬{}…", "─".repeat(68)), format!("   │ a │ b{}…", " ".repeat(66))]);
+    assert!((table..table + 5).all(|y| fg_at(&buffer, 76, y) == P.border));
 }
 
 #[test]
 fn a_quote_and_its_wrapped_rows_draw_a_heavy_bar_repeated_when_nested() {
     let (mut app, _events) = start();
-    draw(&mut app, 40, 30);
-    reply_chat(&mut app, "> A quoted line that wraps at forty columns.\n>\n> > Nested.");
-    let buffer = draw(&mut app, 40, 30);
+    let quoted = "A quoted line that wraps at seventy-two columns, the width of its page";
+    reply_chat(&mut app, &format!("> {quoted} less its bar.\n>\n> > Nested."));
+    let buffer = draw(&mut app, 80, 30);
     let at = row_of(&buffer, "A quoted");
-    assert_eq!(
-        (at..at + 4).map(|y| row(&buffer, y)).collect::<Vec<_>>(),
-        ["   ┃ A quoted line that wraps at", "   ┃ forty columns.", "   ┃", "   ┃ ┃ Nested."]
-    );
+    let rows: Vec<String> = (at..at + 4).map(|y| row(&buffer, y)).collect();
+    assert_eq!(rows, [format!("   ┃ {quoted}"), "   ┃ less its bar.".into(), "   ┃".into(), "   ┃ ┃ Nested.".into()]);
 }
 
 #[test]
@@ -445,13 +443,13 @@ fn an_edit_to_a_message_shows_in_the_transcript_even_at_its_length() {
     assert_shows(&mut app, "Six.");
 }
 
-const SAID: &str = "**Bold** start of a line that wraps across rows at forty columns.\n\n\
+const SAID: &str = "**Bold** start of a line that wraps across rows at seventy-four columns, the width of its page.\n\n\
                     - An item.\n\n| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n\n---\n\nThe end.";
 
 fn dragged() -> (App, Buffer) {
     let (mut app, _events) = start();
     reply_chat(&mut app, SAID);
-    let buffer = draw(&mut app, 40, 30);
+    let buffer = draw(&mut app, 80, 30);
     (app, buffer)
 }
 
@@ -462,7 +460,7 @@ fn said_from(text: &str) -> usize {
 #[test]
 fn a_drag_over_every_row_copies_the_markdown_as_said() {
     let (mut app, buffer) = dragged();
-    assert_eq!(drag_copy(&mut app, (3, row_of(&buffer, "Bold")), (39, row_of(&buffer, "The end"))), SAID);
+    assert_eq!(drag_copy(&mut app, (3, row_of(&buffer, "Bold")), (79, row_of(&buffer, "The end"))), SAID);
 }
 
 #[test]
@@ -485,7 +483,7 @@ fn a_drag_across_rows_copies_from_the_first_characters_byte_to_the_lasts() {
 fn a_drag_over_a_table_copies_its_markdown_and_its_border_keeps_the_selection_whole() {
     let (mut app, buffer) = dragged();
     let table = row_of(&buffer, "┌───┬");
-    assert_eq!(drag_copy(&mut app, (3, table), (39, table + 5)), &SAID[said_from("| a")..said_from("| 3 | 4 |") + 9]);
+    assert_eq!(drag_copy(&mut app, (3, table), (79, table + 5)), &SAID[said_from("| a")..said_from("| 3 | 4 |") + 9]);
     let inside = drag_copy(&mut app, (5, row_of(&buffer, "a │ b")), (5, row_of(&buffer, "1 │ 2")));
     assert_eq!(inside, &SAID[said_from("a |")..=said_from("1 |")]);
 }
@@ -495,7 +493,7 @@ fn a_drag_over_a_tables_border_or_a_gap_before_a_bullet_copies_nothing() {
     let (mut app, buffer) = dragged();
     let table = row_of(&buffer, "┌───┬");
     let drags = [(3, table), (3, table + 2), (3, table + 5)].map(|(x, y)| ((x, y), (10, y)));
-    for (from, to) in [&drags[..], &[((39, row_of(&buffer, "columns.")), (3, row_of(&buffer, "An item")))]].concat() {
+    for (from, to) in [&drags[..], &[((79, row_of(&buffer, "page.")), (3, row_of(&buffer, "An item")))]].concat() {
         drag(&mut app, from, to);
         assert!(app.output.is_empty() && app.notice.is_none(), "{from:?} to {to:?}");
     }
@@ -504,12 +502,12 @@ fn a_drag_over_a_tables_border_or_a_gap_before_a_bullet_copies_nothing() {
 #[test]
 fn a_drag_over_a_cut_code_row_copies_its_whole_line_or_the_cells_covered() {
     let (mut app, _events) = start();
-    let cut = "let a = \"a code line far too wide for its room\";";
+    let cut = "let a = \"a code line far too wide for its room on a page of seventy-four columns\";";
     reply_chat(&mut app, &format!("```rust\n{cut}\nlet b = 2;\n```"));
-    let buffer = draw(&mut app, 40, 30);
+    let buffer = draw(&mut app, 80, 30);
     let at = row_of(&buffer, "let a");
-    assert_eq!(drag_copy(&mut app, (3, at), (39, at)), cut);
-    assert_eq!(drag_copy(&mut app, (4, at), (35, at)), &cut[..32], "short of the …");
+    assert_eq!(drag_copy(&mut app, (3, at), (79, at)), cut);
+    assert_eq!(drag_copy(&mut app, (4, at), (75, at)), &cut[..72], "short of the …");
 }
 
 #[test]
@@ -517,19 +515,19 @@ fn the_selection_band_covers_only_the_text_a_copy_takes() {
     let (mut app, _events) = start();
     app.ui.color_scheme = ColorScheme::AshyoDark;
     let selection = palette(ColorScheme::AshyoDark).selection;
-    reply_chat(&mut app, "A paragraph that wraps across rows at forty columns.\n\n- An item.\n\nThe end.");
-    let buffer = draw(&mut app, 40, 30);
+    let said = "A paragraph that wraps across rows at seventy-four columns, the width of its page.";
+    reply_chat(&mut app, &format!("{said}\n\n- An item.\n\nThe end."));
+    let buffer = draw(&mut app, 80, 30);
     let (first, last) = (row_of(&buffer, "A paragraph"), row_of(&buffer, "The end"));
-    hold(&mut app, (3, first), (39, last));
-    let buffer = draw(&mut app, 40, 30);
+    hold(&mut app, (3, first), (79, last));
+    let buffer = draw(&mut app, 80, 30);
     let band = |y: u16| {
-        let x: Vec<u16> = (0..40).filter(|&x| buffer[(x, y)].bg == selection).collect();
+        let x: Vec<u16> = (0..80).filter(|&x| buffer[(x, y)].bg == selection).collect();
         x.first().map(|&from| (from, x.len() as u16))
     };
-    let bands: Vec<_> = (first..=last).map(band).collect();
     assert_eq!(
-        bands,
-        [Some((3, 34)), Some((3, 17)), None, Some((5, 8)), None, Some((3, 8))],
+        (first..=last).map(band).collect::<Vec<_>>(),
+        [Some((3, 72)), Some((3, 9)), None, Some((5, 8)), None, Some((3, 8))],
         "from the text column after the bullet lead to the text end, the blank rows bare"
     );
 }
@@ -554,10 +552,10 @@ fn crlf_and_non_ascii_text_renders_as_said() {
 #[test]
 fn crlf_and_non_ascii_text_copies_as_said() {
     let mut app = crlf();
-    let buffer = draw(&mut app, 40, 30);
+    let buffer = draw(&mut app, 80, 30);
     let at = |text: &str| row_of(&buffer, text);
     let from = |text: &str| CRLF.find(text).unwrap();
-    assert_eq!(drag_copy(&mut app, (3, at("Café")), (39, at("Énd"))), CRLF);
+    assert_eq!(drag_copy(&mut app, (3, at("Café")), (79, at("Énd"))), CRLF);
     assert_eq!(drag_copy(&mut app, (5, at("Naïve")), (10, at("Naïve"))), &CRLF[from("ïve")..from("bôld") + "bô".len()]);
     assert_eq!(
         drag_copy(&mut app, (7, at("Naïve")), (5, at("sécond"))),
@@ -586,7 +584,7 @@ const FENCED: &str = "Before the code.\n\n```rust\nlet a = 1;\nlet b = 2;\nlet c
 fn copied(said: &str, from: &str, to: &str) -> String {
     let (mut app, _events) = start();
     reply_chat(&mut app, said);
-    let buffer = draw(&mut app, 40, 30);
+    let buffer = draw(&mut app, 80, 30);
     drag_copy(&mut app, reach(&buffer, from, false), reach(&buffer, to, true))
 }
 
@@ -619,7 +617,7 @@ fn hidden_text_is_neither_found_nor_dragged_while_copy_copies_it() {
     let said = "Hi.\n<thinking>\nA secret.\n</thinking>\nThere.\n\n<thinking>\nA secret.\n</thinking>\n\nBye.";
     let (mut app, _events) = start();
     reply_chat(&mut app, said);
-    let buffer = draw(&mut app, 40, 30);
+    let buffer = draw(&mut app, 80, 30);
     let dragged = drag_copy(&mut app, reach(&buffer, "Hi.", false), reach(&buffer, "Bye.", true));
     assert_eq!(dragged, "Hi.\nThere.\n\nBye.", "one newline between adjacent rows, two across a blank one");
     command(&mut app, "/copy");
@@ -639,7 +637,7 @@ fn a_drag_cuts_hidden_lines_inside_one_row_and_keeps_one_blank_line_around_them(
 fn a_copy_from_a_quoted_blocks_bar_keeps_the_quote() {
     let (mut app, _events) = start();
     reply_chat(&mut app, "> ```rust\n> let q = 1;\n> let r = 2;\n> ```");
-    let buffer = draw(&mut app, 40, 30);
+    let buffer = draw(&mut app, 80, 30);
     let start = reach(&buffer, "let q", false).1;
     let bar = (column_of(&row(&buffer, start), "┃"), start);
     assert_eq!(
