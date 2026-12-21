@@ -26,7 +26,7 @@ While the picker is open over a chat, the composer underneath keeps its height a
 
 ### Details {#details}
 
-The details let you see a chat before opening it. They are the rows **Player**, **Narrator**, **Turns**, **Size**, **Path** (with your home folder shortened to `~`), **Created**, **Modified** and **Duration**, lined up in one column, and under them, after a blank row, the start of the last message, or "No message excerpt." for a chat with no messages. Duration is the total time the model spent generating the messages showing, reasoning included. The details never scroll and never take your keys: in a small window a value too long for its row is cut with "…", and rows past the bottom are not shown. A chat that has never been saved shows no details.
+The details let you see a chat before opening it. They are the rows **Player**, **Narrator**, **Turns**, **Size**, **Path** (with your home folder shortened to `~`), **Created**, **Modified** and **Duration**, lined up in one column, and under them, after a blank row, the last message, wrapped to fill the rest of the pane, or "No message excerpt." for a chat with no messages. Duration is the total time the model spent generating the messages showing, reasoning included. The details never scroll and never take your keys: in a small window a value too long for its row is cut with "…", and rows past the bottom are not shown. A chat that has never been saved shows no details.
 
 ### Deleting {#deleting}
 

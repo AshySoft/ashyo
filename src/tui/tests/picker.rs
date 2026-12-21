@@ -902,6 +902,18 @@ fn the_details_beside_the_list_follow_its_highlight() {
 }
 
 #[test]
+fn the_details_wrap_the_last_message_to_the_panes_width() {
+    let (mut app, _events) = start();
+    let id = app.runtime.create_chat();
+    add_player_turn(&app, &id, "Will you have some tea with us before the hatter starts another song?");
+    app.runtime.close_chat(&id).unwrap();
+    app.runtime.flush();
+    relisted(&mut app);
+    let rows = drawn_rows(&mut app);
+    assert_eq!(rows[9..12], ["Will you have some tea with us before", "the hatter starts another song?", ""]);
+}
+
+#[test]
 fn a_chat_never_saved_shows_no_details() {
     let Pinned { mut app, .. } = pinned();
     assert!(drawn_rows(&mut app).iter().all(String::is_empty));

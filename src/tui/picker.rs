@@ -16,7 +16,7 @@ use super::app::{Action, Command};
 use super::board::{Sorting, sort_chord};
 use super::field::Target;
 use super::files::{ChatExport, Pick};
-use super::format::{self, truncate, width};
+use super::format::{self, truncate, width, wrap_words};
 use super::popup::{self, Outcome, Popup};
 use super::scroll::{
     PAD, divide, draw_empty, draw_list, draw_rows, follow_row, list_columns, nearest_row, row_at, scrolled, split,
@@ -290,7 +290,8 @@ impl Picker {
         } else {
             meta.last_message_excerpt.as_str()
         };
-        lines.extend([Line::default(), Line::styled(truncate(excerpt, columns), fg(P.muted))]);
+        lines.push(Line::default());
+        lines.extend(wrap_words(excerpt, columns).into_iter().map(|line| Line::styled(line, fg(P.muted))));
         lines
     }
 }
