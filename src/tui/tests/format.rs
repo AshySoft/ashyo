@@ -655,7 +655,7 @@ fn the_prose_centers_in_a_page_its_header_and_text_at_the_pages_edge() {
     measured_chat(&mut app);
     let buffer = draw(&mut app, 160, 40);
     let header = row_of(&buffer, "Player · #2");
-    let mut expected = vec![format!("{:<146}✎ ↑ ↓ ◉ ×", "  ┃  Player · #2")];
+    let mut expected = vec![format!("{:<144}⎘ ✎ ↑ ↓ ◉ ×", "  ┃  Player · #2")];
     expected.extend(wrap(MEASURED, 150).iter().map(|line| format!("  ┃  {line}")));
     let shown: Vec<String> = (header..header + expected.len() as u16).map(|y| row(&buffer, y)).collect();
     assert_eq!(shown, expected, "the page at (W − 150) / 2, the bar three cells left of it");

@@ -735,7 +735,7 @@ impl App {
     fn click_act(&mut self, act: Act, y: u16) {
         self.set_focus(Focus::Transcript);
         self.mark_at(y);
-        self.transcript_key(KeyEvent::from(act.key()));
+        self.transcript_key(act.key());
     }
 
     fn click(&mut self, x: u16, y: u16) {

@@ -61,7 +61,7 @@ Seraphina · #12 · 2026-10-17 10:42am · 128t · edited
 
 The provider and model that wrote a reply, and how long it took to generate, are listed in its [itemization](@/context.md#overview).
 
-The marked message's header, and the header of the message under the mouse pointer, end in a row of buttons: ✎ to [edit](#inline-editing) it, ↑ and ↓ to [move](#moving) it one place, ◉ to [hide](#hiding) it, shown as ○ on a hidden message to unhide it, and × to [delete](#deleting) it. A click on one does exactly what its key does on that message, so deleting still asks first, and nothing happens while the chat is busy. The button under the pointer lights up. ↑ is dimmed on the first message and ↓ on the last, since there is nowhere to move, and a header too long to leave room for the buttons goes without them. While you edit a message in place, no header shows its buttons.
+The marked message's header, and the header of the message under the mouse pointer, end in a row of buttons: ⎘ to [copy](#copying) it, ✎ to [edit](#inline-editing) it, ↑ and ↓ to [move](#moving) it one place, ◉ to [hide](#hiding) it, shown as ○ on a hidden message to unhide it, and × to [delete](#deleting) it. A click on one does exactly what its key does on that message, so deleting still asks first. While the chat is busy, ⎘ still copies and the other buttons do nothing. The button under the pointer lights up. ↑ is dimmed on the first message and ↓ on the last, since there is nowhere to move, and a header too long to leave room for the buttons goes without them. While you edit a message in place, no header shows its buttons.
 
 A few more things you will see in the transcript:
 

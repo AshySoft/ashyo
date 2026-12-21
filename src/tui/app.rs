@@ -15,7 +15,7 @@ pub use ashyo::runtime::Generate;
 use ashyo::runtime::{self, Answer, Direction, Preview, Runtime, StreamEvent, TurnChange};
 use ashyo::settings_patch;
 use ashyo::view::{ChatView, TurnView};
-use crossterm::event::{Event, KeyCode, MouseEventKind};
+use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers, MouseEventKind};
 use log::{error, info, warn};
 use ratatui::layout::{Position, Rect};
 use serde_json::{Map, Value};
@@ -180,6 +180,7 @@ pub enum Pointed {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Act {
+    Copy,
     Edit,
     Up,
     Down,
@@ -188,16 +189,18 @@ pub enum Act {
 }
 
 impl Act {
-    pub const ALL: [Act; 5] = [Act::Edit, Act::Up, Act::Down, Act::Hide, Act::Delete];
+    pub const ALL: [Act; 6] = [Act::Copy, Act::Edit, Act::Up, Act::Down, Act::Hide, Act::Delete];
 
-    pub fn key(self) -> KeyCode {
-        match self {
+    pub fn key(self) -> KeyEvent {
+        let code = match self {
+            Act::Copy => return KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL),
             Act::Edit => KeyCode::Char('e'),
             Act::Up => KeyCode::Char('-'),
             Act::Down => KeyCode::Char('+'),
             Act::Hide => KeyCode::Char('h'),
             Act::Delete => KeyCode::Delete,
-        }
+        };
+        KeyEvent::from(code)
     }
 }
 

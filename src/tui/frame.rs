@@ -42,6 +42,7 @@ fn draw_acts(
     for (n, act) in (0..).step_by(2).zip(Act::ALL) {
         let cell = Rect::new(x + n, y, 1, 1);
         let glyph = match act {
+            Act::Copy => "⎘",
             Act::Edit => "✎",
             Act::Up => "↑",
             Act::Down => "↓",

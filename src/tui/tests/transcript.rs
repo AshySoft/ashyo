@@ -2158,7 +2158,7 @@ fn c_marks_the_message_under_the_history_rule_a_quarter_down_the_window() {
     assert_eq!(shown_chat(&app).marked(), Some(3));
     let rule = format!("   {}", "‐".repeat(74));
     assert_eq!((y, row(&buffer, y), fg_at(&buffer, 3, y)), (4, rule, P.warning));
-    assert_eq!(row(&buffer, y + 2), format!("{:<68}✎ ↑ ↓ ◉ ×", "┃  Player · #4"), "the marked message under it");
+    assert_eq!(row(&buffer, y + 2), format!("{:<66}⎘ ✎ ↑ ↓ ◉ ×", "┃  Player · #4"), "the marked message under it");
 }
 
 #[test]
@@ -2831,7 +2831,7 @@ fn the_marked_and_the_hovered_messages_headers_end_in_their_actions() {
     to_transcript(&mut app);
     let y = row_of(&draw(&mut app, 80, 24), "Hello.");
     hover(&mut app, y);
-    let acted = ["#1", "#2", "#3"].map(|number| header_with(&mut app, number).ends_with("✎ ↑ ↓ ◉ ×"));
+    let acted = ["#1", "#2", "#3"].map(|number| header_with(&mut app, number).ends_with("⎘ ✎ ↑ ↓ ◉ ×"));
     assert_eq!(acted, [true, false, true]);
 }
 
@@ -2852,7 +2852,7 @@ fn a_click_on_the_hide_glyph_hides_that_message_and_hollows_its_glyph() {
     let mut app = three_messages();
     act_on(&mut app, "#2", "◉");
     assert_eq!(
-        (hidden_turns(&app), header_with(&mut app, "#2").ends_with("✎ ↑ ↓ ○ ×")),
+        (hidden_turns(&app), header_with(&mut app, "#2").ends_with("⎘ ✎ ↑ ↓ ○ ×")),
         (vec![false, true, false], true)
     );
 }
@@ -2870,6 +2870,13 @@ fn a_click_on_the_delete_glyph_asks_to_delete_that_message() {
     let mut app = three_messages();
     act_on(&mut app, "#2", "×");
     assert_eq!((shown_chat(&app).mark, shown_session(&app).confirmation.is_some()), (Some(1), true));
+}
+
+#[test]
+fn a_click_on_the_copy_glyph_copies_that_message() {
+    let mut app = three_messages();
+    act_on(&mut app, "#2", "⎘");
+    assert_eq!(app.output.last(), Some(&clipboard::copy("Answer.")));
 }
 
 #[test]
@@ -2914,9 +2921,9 @@ fn a_glyph_under_the_pointer_lights_in_the_text_color() {
 fn a_header_leaving_no_free_column_before_the_actions_shows_none() {
     let mut app = three_messages();
     to_transcript(&mut app);
-    let acted = [47, 48].map(|width| {
+    let acted = [49, 50].map(|width| {
         let line = row(&draw(&mut app, width, 24), row_of(&draw(&mut app, width, 24), "#3"));
-        line.ends_with("✎ ↑ ↓ ◉ ×")
+        line.ends_with("⎘ ✎ ↑ ↓ ◉ ×")
     });
     assert_eq!(acted, [false, true]);
 }
