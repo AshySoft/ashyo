@@ -24,6 +24,7 @@ use super::transcript::Drawn;
 
 pub const MIN_WIDTH: u16 = 24;
 pub const MIN_HEIGHT: u16 = 12;
+const BOX_WIDTH: u16 = 80;
 
 const MIN_TRANSCRIPT_ROWS: i32 = 6;
 const MAX_BODY_ROWS: i32 = 12;
@@ -133,7 +134,7 @@ impl Layout {
 }
 
 pub fn box_areas(screen: Rect) -> (Rect, Rect, Rect) {
-    let (width, height) = (screen.width / 2, screen.height * 3 / 4);
+    let (width, height) = (screen.width.min(BOX_WIDTH), screen.height * 3 / 4);
     let area = Rect::new((screen.width - width) / 2, (screen.height - height) / 2, width, height);
     let content = Rect::new(area.x + 2, area.y + 1, area.width.saturating_sub(4), area.height.saturating_sub(2));
     let title = Rect { height: 1, ..content };
@@ -149,7 +150,7 @@ pub fn width_at(screen: u16) -> usize {
 pub struct Footer {
     pub note: Option<Line<'static>>,
     pub notice: Option<Line<'static>>,
-    pub question: Option<String>,
+    pub question: Option<Line<'static>>,
 }
 
 fn footer_lines(footer: &Footer, window: Rect) -> Vec<Line<'static>> {
@@ -160,8 +161,7 @@ fn footer_lines(footer: &Footer, window: Rect) -> Vec<Line<'static>> {
             rows.into_iter().map(|row| Line::styled(row, note.style)).collect()
         })
     };
-    let question: Vec<Line> =
-        footer.question.iter().map(|text| Line::styled(truncate(text, width), fg(P.warning))).collect();
+    let question = wrap(&footer.question, NOTE_ROWS);
     let notice = wrap(&footer.notice, NOTE_ROWS);
     let note = wrap(&footer.note, rows.saturating_sub(FOOTER_CHROME + notice.len() + question.len()));
     let lines = [note, notice, question].concat();
@@ -541,7 +541,8 @@ impl App {
         let resting = surface.board().and_then(|board| board.notice).map(|notice| (notice.to_owned(), P.muted));
         let notice = self.reported().filter(|_| !self.paged_notice()).or(resting);
         let notice = notice.map(|(text, color)| Line::styled(text, fg(color)));
-        Some(Footer { notice, question: self.quit_prompt.then(|| self.quit_question()), ..surface.footer() })
+        let question = self.quit_prompt.then(|| Line::styled(self.quit_question(), fg(P.warning)));
+        Some(Footer { notice, question, ..surface.footer() })
     }
 
     pub fn box_content(&self) -> Rect {

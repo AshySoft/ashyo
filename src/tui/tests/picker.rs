@@ -4,16 +4,16 @@ fn boxed() -> (App, Buffer) {
     let (mut app, _events) = start();
     app.ui.color_scheme = ColorScheme::AshyoDark;
     ctrl(&mut app, 's');
-    let buffer = draw(&mut app, 80, 24);
+    let buffer = draw(&mut app, 120, 24);
     (app, buffer)
 }
 
 #[test]
-fn a_box_is_half_the_window_wide_three_quarters_tall_centered_on_it_filled_with_the_shadow() {
+fn a_box_is_80_columns_wide_three_quarters_tall_centered_on_it_filled_with_the_shadow() {
     let (app, buffer) = boxed();
-    assert_eq!(app.box_areas().0, Rect::new(20, 3, 40, 18));
+    assert_eq!(app.box_areas().0, Rect::new(20, 3, 80, 18));
     let (shadow, dimmed) = (palette(ColorScheme::AshyoDark).shadow, Color::Rgb(5, 6, 7));
-    let shaded = [(19, 3), (20, 3), (59, 3), (20, 20), (59, 20), (60, 3)].map(|at| buffer[at].bg);
+    let shaded = [(19, 3), (20, 3), (99, 3), (20, 20), (99, 20), (100, 3)].map(|at| buffer[at].bg);
     assert_eq!(
         shaded,
         [dimmed, shadow, shadow, shadow, shadow, dimmed],
@@ -26,15 +26,15 @@ fn a_box_pads_its_text_inside_two_columns_of_its_shadow() {
     let (mut app, _) = boxed();
     let (_, title, window) = app.box_areas();
     assert_eq!((title.x, title.y, window.y), (22, 4, 6));
-    let (wide, shadow) = (draw(&mut app, 240, 30), palette(ColorScheme::AshyoDark).shadow);
-    let edge = ([60, 61].map(|x| wide[(x, 5)].bg), cells(&wide, 5, 60, 63));
+    let (narrow, shadow) = (draw(&mut app, 60, 30), palette(ColorScheme::AshyoDark).shadow);
+    let edge = ([0, 1].map(|x| narrow[(x, 5)].bg), cells(&narrow, 5, 0, 3));
     assert_eq!(edge, ([shadow, shadow], "  S".to_owned()));
 }
 
 #[test]
 fn a_boxs_title_is_its_name_in_bold() {
     let (_, buffer) = boxed();
-    assert_eq!(cells(&buffer, 4, 20, 60), format!("  Settings{}", " ".repeat(30)));
+    assert_eq!(cells(&buffer, 4, 20, 100), format!("  Settings{}", " ".repeat(70)));
     assert!(buffer[(22, 4)].modifier.contains(Modifier::BOLD));
 }
 
@@ -789,7 +789,7 @@ fn pinned() -> Pinned {
 fn the_open_chats_are_pinned_above_a_rule_the_last_shown_first() {
     let Pinned { mut app, unnamed, .. } = pinned();
     assert_eq!(picker_rows(&mut app)[..3], [unnamed.as_str(), "Garden tea", "─"]);
-    assert_eq!(left_pane(&picker_box(&mut app).1[2]), format!(" {}", "─".repeat(25)));
+    assert_eq!(left_pane(&picker_box(&mut app).1[2]), format!(" {}", "─".repeat(22)));
 }
 
 #[test]
@@ -910,7 +910,7 @@ fn the_details_wrap_the_last_message_to_the_panes_width() {
     app.runtime.flush();
     relisted(&mut app);
     let rows = drawn_rows(&mut app);
-    assert_eq!(rows[9..12], ["Will you have some tea with us before the hatter starts", "another song?", ""]);
+    assert_eq!(rows[9..12], ["Will you have some tea with us before the hatter", "starts another song?", ""]);
 }
 
 #[test]
@@ -922,7 +922,7 @@ fn a_chat_never_saved_shows_no_details() {
 #[test]
 fn a_details_value_too_long_for_its_row_ends_at_the_panes_edge() {
     let (mut app, _) = listed();
-    let rows = box_at(&mut app, 80, 30).1;
+    let rows = box_at(&mut app, 60, 30).1;
     let path = rows.iter().find(|row| row.contains("Path:")).unwrap();
     let edge = usize::from(app.box_content().width) - 1;
     assert_eq!((path.ends_with('…'), path.chars().count()), (true, edge), "{path:?}");
@@ -1038,8 +1038,8 @@ fn a_chat_still_saving_is_noted_on_its_row() {
     let buffer = draw(&mut app, 120, 30);
     let window = app.box_content();
     let y = row_of(&buffer, "Held");
-    assert_eq!(cells(&buffer, y, window.x, window.x + 17), format!(" Held{}Saving… ", " ".repeat(4)));
-    assert_eq!(fg_at(&buffer, window.x + 15, y), P.muted, "off the highlight");
+    assert_eq!(cells(&buffer, y, window.x, window.x + 24), format!(" Held{}Saving… ", " ".repeat(11)));
+    assert_eq!(fg_at(&buffer, window.x + 22, y), P.muted, "off the highlight");
 }
 
 #[test]
@@ -1409,12 +1409,12 @@ fn openrouter_prices_show_left_of_the_context_in_the_dialog_and_the_model_row() 
         "dollars per million tokens in and out, free at zero, none for a router, the context at the edge"
     );
     assert_eq!(
-        priced_model_row(&mut app, 180),
+        priced_model_row(&mut app, 120),
         [
-            " General       │  Model One  test/model-1               $3/$15 per M   262144 context",
-            " Connection    │  Auto Router  openrouter/auto                        2000000 context",
-            " Samplers      │ »Model Three •  test/model-3                   free",
-            " Prompt        │  Model Four  test/model-4          $0.5/$1.25 per M     8192 context",
+            " General       │  Model One  test/model-1     $3/$15 per M   262144 context",
+            " Connection    │  Auto Router  openrouter/auto              2000000 context",
+            " Samplers      │ »Model Three •  test/model-3         free",
+            " Prompt        │  Model Four  test/mode…  $0.5/$1.25 per M     8192 context",
         ],
         "the Model row lists them alike"
     );
@@ -1424,7 +1424,7 @@ fn openrouter_prices_show_left_of_the_context_in_the_dialog_and_the_model_row() 
 fn a_model_list_too_narrow_for_the_price_and_the_context_drops_the_context() {
     let mut app = priced_dialog();
     assert_eq!(
-        box_at(&mut app, 96, 24).1[..4],
+        box_at(&mut app, 48, 24).1[..4],
         [
             " Model One                     $3/$15 per M",
             " Auto Router",
@@ -1434,7 +1434,7 @@ fn a_model_list_too_narrow_for_the_price_and_the_context_drops_the_context() {
         "the price takes the right edge of a dialog too narrow for both"
     );
     assert_eq!(
-        priced_model_row(&mut app, 120),
+        priced_model_row(&mut app, 60),
         [
             " General       │  Model One  test/model-1  $3/$15 per M",
             " Connection    │  Auto Router  openrouter/auto",

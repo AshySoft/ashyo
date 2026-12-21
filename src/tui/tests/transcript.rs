@@ -19,7 +19,7 @@ fn an_empty_screen_is_the_transcript_over_a_blank_row_a_one_row_composer_band_an
 #[test]
 fn with_no_chat_shown_the_page_under_the_picker_draws_no_composer() {
     let (mut app, _events) = start();
-    let buffer = draw(&mut app, 80, 24);
+    let buffer = draw(&mut app, 120, 24);
     assert_eq!([19, 20, 21].map(|y| buffer[(2, y)].bg), [buffer[(2, 0)].bg; 3]);
 }
 
@@ -111,7 +111,7 @@ fn the_composers_cursor_dims_with_its_text_under_a_box() {
     let mut app = composing("");
     command(&mut app, "/settings");
     app.composer_mut().unwrap().editor.set("hi".to_owned(), 1);
-    let buffer = draw(&mut app, 80, 24);
+    let buffer = draw(&mut app, 120, 24);
     let cell = &buffer[(4, app.layout.text_top())];
     assert_eq!((cell.symbol(), cell.modifier, cell.fg), ("i", Modifier::UNDERLINED, dim(P.text, P.text)));
 }

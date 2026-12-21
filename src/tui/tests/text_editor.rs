@@ -57,7 +57,8 @@ fn ctrl_q_over_unsaved_text_names_it_after_a_running_generation_and_y_quits() {
     assert_eq!(footer(&mut app), "The text editor has unsaved changes. Quit anyway? [y/N]");
     set_live(&mut app, Generate::Send(String::new()));
     let both = "A generation is running and the text editor has unsaved changes. Quit anyway? [y/N]";
-    assert_eq!(footer(&mut app), both);
+    let rows = footer_rows(&mut app);
+    assert_eq!(rows[rows.len() - 2..].join(" "), both);
     press(&mut app, &[KeyCode::Char('y')]);
     wait_until(&mut app, |app| app.quit);
 }
