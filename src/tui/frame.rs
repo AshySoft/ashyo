@@ -132,8 +132,8 @@ impl Layout {
     }
 }
 
-pub fn box_areas(screen: Rect) -> (Rect, Rect, Rect) {
-    let (width, height) = (screen.width * 3 / 4, screen.height * 3 / 4);
+pub fn box_areas(screen: Rect, width: u16) -> (Rect, Rect, Rect) {
+    let height = screen.height * 3 / 4;
     let area = Rect::new((screen.width - width) / 2, (screen.height - height) / 2, width, height);
     let content = Rect::new(area.x + 2, area.y + 1, area.width.saturating_sub(4), area.height.saturating_sub(2));
     let title = Rect { height: 1, ..content };
@@ -242,7 +242,9 @@ impl App {
     }
 
     pub fn box_areas(&self) -> (Rect, Rect, Rect) {
-        box_areas(self.frame_area())
+        let screen = self.frame_area();
+        let picker = matches!(self.boxes.last(), Some(Surface::Picker(_)));
+        box_areas(screen, if picker { screen.width / 2 } else { screen.width * 3 / 4 })
     }
 
     fn layout_with(&self, dock: usize) -> Layout {

@@ -3,8 +3,7 @@ use super::*;
 fn boxed() -> (App, Buffer) {
     let (mut app, _events) = start();
     app.ui.color_scheme = ColorScheme::AshyoDark;
-    saved_chat(&app, "Chat 0");
-    relisted(&mut app);
+    ctrl(&mut app, 's');
     let buffer = draw(&mut app, 80, 24);
     (app, buffer)
 }
@@ -29,13 +28,20 @@ fn a_box_pads_its_text_inside_two_columns_of_its_shadow() {
     assert_eq!((title.x, title.y, window.y), (12, 4, 6));
     let (wide, shadow) = (draw(&mut app, 240, 30), palette(ColorScheme::AshyoDark).shadow);
     let edge = ([30, 31].map(|x| wide[(x, 5)].bg), cells(&wide, 5, 30, 33));
-    assert_eq!(edge, ([shadow, shadow], "  C".to_owned()));
+    assert_eq!(edge, ([shadow, shadow], "  S".to_owned()));
+}
+
+#[test]
+fn the_chat_picker_is_half_the_windows_width() {
+    let (mut app, _events) = start();
+    draw(&mut app, 80, 24);
+    assert_eq!(app.box_areas().0, Rect::new(20, 3, 40, 18));
 }
 
 #[test]
 fn a_boxs_title_is_its_name_in_bold() {
     let (_, buffer) = boxed();
-    assert_eq!(cells(&buffer, 4, 10, 70), format!("  Chats — Modified ↓{}", " ".repeat(40)));
+    assert_eq!(cells(&buffer, 4, 10, 70), format!("  Settings{}", " ".repeat(50)));
     assert!(buffer[(12, 4)].modifier.contains(Modifier::BOLD));
 }
 
@@ -790,7 +796,7 @@ fn pinned() -> Pinned {
 fn the_open_chats_are_pinned_above_a_rule_the_last_shown_first() {
     let Pinned { mut app, unnamed, .. } = pinned();
     assert_eq!(picker_rows(&mut app)[..3], [unnamed.as_str(), "Garden tea", "─"]);
-    assert_eq!(left_pane(&picker_box(&mut app).1[2]), format!(" {}", "─".repeat(25)));
+    assert_eq!(left_pane(&picker_box(&mut app).1[2]), format!(" {}", "─".repeat(15)));
 }
 
 #[test]
@@ -807,12 +813,13 @@ fn a_click_on_a_chat_highlights_it_but_not_on_the_rule_or_under_a_popup() {
     let Pinned { mut app, .. } = pinned();
     let at = picker_box(&mut app).1.iter().position(|row| left_pane(row) == " Tea party").unwrap() as u16;
     let y = app.box_content().y + at;
+    let x = app.box_content().x + 2;
     press(&mut app, &[KeyCode::Down, KeyCode::Tab]);
-    click(&mut app, 20, y);
+    click(&mut app, x, y);
     assert_eq!(picker(&mut app).cursor, 1, "the actions menu takes no click");
     press(&mut app, &[KeyCode::Esc]);
-    click(&mut app, 20, y);
-    click(&mut app, 20, y - 1);
+    click(&mut app, x, y);
+    click(&mut app, x, y - 1);
     assert_eq!(picker(&mut app).cursor, 3, "the rule takes no click");
 }
 
@@ -910,7 +917,7 @@ fn the_details_wrap_the_last_message_to_the_panes_width() {
     app.runtime.flush();
     relisted(&mut app);
     let rows = drawn_rows(&mut app);
-    assert_eq!(rows[9..12], ["Will you have some tea with us before the hatter starts", "another song?", ""]);
+    assert_eq!(rows[9..12], ["Will you have some tea with us", "before the hatter starts another", "song?"]);
 }
 
 #[test]
@@ -1038,8 +1045,8 @@ fn a_chat_still_saving_is_noted_on_its_row() {
     let buffer = draw(&mut app, 120, 30);
     let window = app.box_content();
     let y = row_of(&buffer, "Held");
-    assert_eq!(cells(&buffer, y, window.x, window.x + 27), format!(" Held{}Saving… ", " ".repeat(14)));
-    assert_eq!(fg_at(&buffer, window.x + 25, y), P.muted, "off the highlight");
+    assert_eq!(cells(&buffer, y, window.x, window.x + 17), format!(" Held{}Saving… ", " ".repeat(4)));
+    assert_eq!(fg_at(&buffer, window.x + 15, y), P.muted, "off the highlight");
 }
 
 #[test]
