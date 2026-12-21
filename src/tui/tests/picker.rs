@@ -889,18 +889,14 @@ fn tab_opens_a_menu_of_the_chats_actions_that_owns_the_keys() {
     assert_eq!(unmoved, (cursor, offset), "the arrows and the wheel do nothing");
 }
 
-fn details(app: &mut App) -> Vec<String> {
-    drawn_rows(app).iter().map(|row| row.trim_start().to_owned()).collect()
-}
-
 #[test]
 fn the_details_beside_the_list_follow_its_highlight() {
     let Pinned { mut app, .. } = pinned();
     on_tea_party(&mut app);
-    let tea = details(&mut app)[..2].to_vec();
+    let tea = drawn_rows(&mut app)[..2].to_vec();
     press(&mut app, &[KeyCode::Down]);
     assert_eq!(
-        (tea, details(&mut app)[0].as_str()),
+        (tea, drawn_rows(&mut app)[0].as_str()),
         (vec!["Tea party".to_owned(), "Shall we have tea?".to_owned()], "Picnic")
     );
 }
@@ -908,7 +904,7 @@ fn the_details_beside_the_list_follow_its_highlight() {
 #[test]
 fn a_chat_never_saved_shows_no_details() {
     let Pinned { mut app, .. } = pinned();
-    assert!(details(&mut app).iter().all(String::is_empty));
+    assert!(drawn_rows(&mut app).iter().all(String::is_empty));
 }
 
 #[test]
@@ -977,7 +973,7 @@ fn doomed() -> (App, String, String) {
 #[test]
 fn an_open_chats_details_are_its_own_ahead_of_its_last_save() {
     let (mut app, ..) = doomed();
-    assert!(details(&mut app).contains(&"Turns:    2".to_owned()));
+    assert!(drawn_rows(&mut app).contains(&"Turns:    2".to_owned()));
 }
 
 #[test]
@@ -1066,7 +1062,7 @@ fn the_details_start_every_value_one_space_after_the_widest_label() {
     let (mut app, _events) = start();
     saved_chat(&app, "Tea party");
     relisted(&mut app);
-    let rows = details(&mut app);
+    let rows = drawn_rows(&mut app);
     let tags = [
         "Player:   ",
         "Narrator: ",

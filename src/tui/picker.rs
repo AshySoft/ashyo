@@ -19,7 +19,7 @@ use super::files::{ChatExport, Pick};
 use super::format::{self, truncate, width, wrap_words};
 use super::popup::{self, Outcome, Popup};
 use super::scroll::{
-    PAD, divide, draw_empty, draw_list, draw_window, follow_row, list_columns, nearest_row, row_at, scrolled, split,
+    PAD, divide, draw_empty, draw_list, draw_rows, follow_row, list_columns, nearest_row, row_at, scrolled, split,
 };
 use super::surface::Pane;
 use super::theme::{P, bold, fg, highlight};
@@ -303,7 +303,9 @@ impl Pane for Picker {
 
     fn render(&mut self, buffer: &mut Buffer, window: Rect) {
         let [list, details] = divide(buffer, window, window.width / 2);
-        draw_window(buffer, details, &self.details(usize::from(list_columns(details))), 0, None);
+        let details = Rect { width: details.width.saturating_sub(PAD), ..details };
+        let lines = self.details(usize::from(details.width));
+        draw_rows(buffer, details, lines.len(), 0, |row| lines[row].clone());
         let visible = usize::from(window.height);
         let rows = listed(&self.open, &self.disk);
         let text = usize::from(list_columns(list));
