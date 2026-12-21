@@ -799,7 +799,7 @@ fn card_size(
 ) -> Height {
     let message = turn.active();
     let model = message.reply.as_deref();
-    let mut rows = 1;
+    let mut rows = 2;
     let id = Some(message.id);
     let reasoning = model.map_or("", |model| model.reasoning.as_str());
     let mut height = 0;
@@ -810,7 +810,7 @@ fn card_size(
         bodies.push((indent, profile));
     };
     if !reasoning.is_empty() {
-        rows += 2 + usize::from(edit.is_some() || !blank(&message.content));
+        rows += 1 + usize::from(edit.is_some() || !blank(&message.content));
         if opened {
             add((id, true), reasoning, 2);
         }
@@ -1849,6 +1849,7 @@ impl Chat {
             return self.card(rows, &card);
         }
         rows.push(Line::from(Self::named(look.ui, &self.narrator, bold(P.narrator), block.number)));
+        rows.push(Line::default());
         let text = live_text(live, look.now);
         let said = Said { which: (None, false), text: &text, streaming: live.received };
         self.body(rows, said, Shape::new(0, look));
@@ -1973,11 +1974,11 @@ impl Chat {
             header.push(Span::styled(format!("{}edited", apart(&header)), fg(P.muted)));
         }
         rows.put(Row { line: Line::from(header), header: swiping.is_none(), ..Row::default() });
+        rows.push(Line::default());
         let streaming = swiping.is_some_and(|live| live.received);
         let id = swiping.is_none().then_some(message.id);
         let shape = self.shape(turn.id, look);
         if !reasoning.is_empty() {
-            rows.push(Line::default());
             let summary = if swiping.is_some() && blank(&content) { "Thinking…" } else { "Thought" };
             let opened = self.opened(message.id, ui.verbose);
             let line = Line::styled(format!("{} {summary}", if opened { "▼" } else { "▶" }), fg(P.muted));

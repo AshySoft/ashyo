@@ -13,9 +13,11 @@ From top to bottom, the window holds these rows. Only the transcript, the compos
 
 ```
    Player · #1 · 2026-10-17 10:42am                                ┐
+                                                                   │
    Hello there.                                                    │
                                                                    │ transcript
    Seraphina · #2 · 2026-10-17 10:42am                             │
+                                                                   │
    "Welcome, traveler," she says, lowering her hood.               ┘
    no message #9; the chat has 2 messages                          notice line
    model       Open the model picker…                              completion dock, while typing a command

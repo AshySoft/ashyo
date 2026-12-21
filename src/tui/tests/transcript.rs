@@ -1171,7 +1171,7 @@ fn a_reply_starting_closes_a_delete_question() {
 fn search_opened() -> (App, String) {
     let (mut app, _events) = start();
     chat_with_turns(&mut app, 30);
-    let hidden = row(&draw(&mut app, 80, 23), 0);
+    let hidden = row(&draw(&mut app, 80, 22), 0);
     ctrl(&mut app, 'f');
     (app, hidden)
 }
@@ -1234,7 +1234,7 @@ fn searched_message_1() -> (App, Vec<usize>) {
         blocks.start(blocks.position(&super::chat::Key::Turn(turn.id)).unwrap())
     };
     let found =
-        listed(&shown_transcript(&app).matches).iter().map(|(_, said, (_, line), _)| block(said) + 1 + line).collect();
+        listed(&shown_transcript(&app).matches).iter().map(|(_, said, (_, line), _)| block(said) + 2 + line).collect();
     (app, found)
 }
 
@@ -1599,7 +1599,7 @@ fn header_scrolled_off() -> App {
     let (session, look, visible) = app.session().expect("a chat is shown");
     let blocks = &session.transcript.blocks;
     let start = blocks.start(session.chat.block_at(blocks, 1).unwrap());
-    session.place_window(start + 1, &look, visible);
+    session.place_window(start + 2, &look, visible);
     button(&mut app, Glyph::Delete, 1);
     app
 }
@@ -1892,7 +1892,7 @@ fn the_history_rule_sits_in_the_warning_color_over_the_oldest_message_the_prompt
 #[test]
 fn the_history_rule_is_never_copied() {
     let (mut app, _, y) = ruled();
-    assert_eq!(drag_copy(&mut app, (2, y), (20, y + 3)), "message 3");
+    assert_eq!(drag_copy(&mut app, (2, y), (20, y + 4)), "message 3");
 }
 
 #[test]
@@ -3548,11 +3548,11 @@ fn deleting_the_last_card_on_top_puts_the_previous_one_there() {
     let last = shown_chat(&app).turns.len() - 1;
     top_at(&mut app, last);
     let buffer = draw(&mut app, 80, 24);
-    assert_eq!((row_of(&buffer, "Narrator"), row_of(&buffer, "Taller 0.")), (0, 1));
+    assert_eq!((row_of(&buffer, "Narrator"), row_of(&buffer, "Taller 0.")), (0, 2));
     app.perform(Action::DeleteTurns(vec![turn_id(&app, "Taller 0.")]));
     settle(&mut app);
     let buffer = draw(&mut app, 80, 24);
-    assert_eq!((row_of(&buffer, "Narrator"), row_of(&buffer, "Tall 0.")), (0, 1));
+    assert_eq!((row_of(&buffer, "Narrator"), row_of(&buffer, "Tall 0.")), (0, 2));
 }
 
 #[test]
@@ -3590,7 +3590,7 @@ fn the_row_total_settles_as_estimates_become_rows_shown() {
     let mut buffer = draw(&mut app, 80, 24);
     assert_eq!(
         shown_transcript(&app).blocks.total(),
-        6 * 7 + 94 * 9,
+        6 * 8 + 94 * 10,
         "three cards drawn at each end, the rest estimated"
     );
     for _ in 0..20 {
@@ -3605,7 +3605,7 @@ fn the_row_total_settles_as_estimates_become_rows_shown() {
         assert!(shown_transcript(&app).blocks.total() <= total);
         buffer = next;
     }
-    assert_eq!(shown_transcript(&app).blocks.total(), 20 * 7 + 80 * 9, "settled where the window went and at the end");
+    assert_eq!(shown_transcript(&app).blocks.total(), 18 * 8 + 82 * 10, "settled where the window went and at the end");
 }
 
 #[test]

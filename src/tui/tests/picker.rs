@@ -69,14 +69,14 @@ fn a_click_outside_the_picker_with_no_chat_shown_leaves_it_up() {
 #[test]
 fn a_wide_glyph_cut_by_a_boxs_edge_neither_covers_its_shadow_nor_leaves_a_bare_cell_past_it() {
     let (mut app, _events) = start();
-    draw(&mut app, 198, 12);
+    draw(&mut app, 198, 14);
     let (area, left) = (app.box_areas().0, app.transcript_left());
     let (opening, closing) = ("🙂 left".to_owned(), format!("{}🙂", "x".repeat(usize::from(area.right() - 1 - left))));
     chat_of(&mut app, &[Player(&opening), Player(&closing)]);
-    let shown = draw(&mut app, 198, 12);
+    let shown = draw(&mut app, 198, 14);
     let [first, last] = [&opening, &closing].map(|text| row_of(&shown, text));
     command(&mut app, "/chat");
-    let buffer = draw(&mut app, 198, 12);
+    let buffer = draw(&mut app, 198, 14);
     assert_eq!((buffer[(area.x, first)].bg, buffer[(area.right(), last)].bg), (P.shadow, dim(P.base, P.base)));
 }
 

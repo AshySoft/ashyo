@@ -195,7 +195,7 @@ fn a_streamed_reply_keeps_its_committed_blocks_as_the_pending_one_grows() {
     let chat_id = new_chat(&mut app);
     set_live(&mut app, Generate::Send(String::new()));
     let streamed = |app: &App| -> Vec<String> {
-        (all_rows(app).iter().skip(1)).map(|row| super::format::spans_text(&row.line.spans)).collect()
+        (all_rows(app).iter().skip(2)).map(|row| super::format::spans_text(&row.line.spans)).collect()
     };
     let send = |app: &mut App, text: &str| {
         events.send(delta(&chat_id, text)).unwrap();
@@ -577,7 +577,7 @@ fn a_streamed_crlf_reply_renders_its_lines() {
         all_rows(&app);
     }
     let rows: Vec<String> =
-        (all_rows(&app).iter().skip(1)).map(|row| super::format::spans_text(&row.line.spans)).collect();
+        (all_rows(&app).iter().skip(2)).map(|row| super::format::spans_text(&row.line.spans)).collect();
     assert_eq!(rows, ["Ünï cödé one", "two é", "", "three"]);
 }
 
@@ -654,7 +654,7 @@ fn the_prose_centers_in_a_page_its_header_and_text_at_the_pages_edge() {
     measured_chat(&mut app);
     let buffer = draw(&mut app, 160, 40);
     let header = row_of(&buffer, "Player · #2");
-    let mut expected = vec!["     Player · #2".to_owned()];
+    let mut expected = vec!["     Player · #2".to_owned(), String::new()];
     expected.extend(wrap(MEASURED, 150).iter().map(|line| format!("     {line}")));
     let shown: Vec<String> = (header..header + expected.len() as u16).map(|y| row(&buffer, y)).collect();
     assert_eq!(shown, expected, "the page at (W − 150) / 2");

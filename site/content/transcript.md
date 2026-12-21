@@ -27,10 +27,11 @@ To work on several messages at once, use the commands in the composer, which tak
 
 ## Message cards {#message-cards}
 
-Every message is a card: a header line, the text, and a blank row after it. The header carries what you have asked for on the **Appearance** tab of Settings.
+Every message is a card: a header line, a blank row, the text, and another blank row after it. The header carries what you have asked for on the **Appearance** tab of Settings.
 
 ```
 Seraphina · #12 · 2026-10-17 10:42am · 128t · edited
+
 "Welcome, traveler," she says, lowering her hood. *She studies you.*
 ```
 
