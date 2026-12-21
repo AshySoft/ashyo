@@ -1686,7 +1686,6 @@ fn ctrl_x_cuts_the_edit_fields_selection_and_ctrl_v_pastes_into_it() {
 #[test]
 fn an_edit_in_the_card_takes_delete_and_saves_nothing_while_typed() {
     let mut app = editing_first();
-    assert_shows(&mut app, "   editing (enter: save, esc: cancel)");
     press(&mut app, &[KeyCode::Delete]);
     assert!(app.confirmation().is_none());
     chord(&mut app, KeyCode::Enter, KeyModifiers::SHIFT);
@@ -1707,7 +1706,6 @@ fn edited_first() -> App {
 fn enter_saves_the_edit_patching_the_transcript_and_marking_the_header_edited() {
     let mut app = edited_first();
     assert!(shown_chat(&app).edit.is_none());
-    assert_hides(&mut app, "editing (enter");
     assert_eq!(transcript(&app), ["first edited\nline", "Answer."]);
     app.ui.show_message_timestamps = false;
     assert!(header(&app).ends_with(" · edited"), "timestamps hidden too");
@@ -1730,19 +1728,17 @@ fn the_edit_field_wraps_at_the_page_width() {
     replace(&mut app, "The quick brown fox jumps over the lazy dog");
     let buffer = draw(&mut app, 40, 24);
     let y = row_of(&buffer, "The quick");
-    let rows: Vec<String> = (y..y + 3).map(|y| row(&buffer, y)).collect();
-    assert_eq!(rows, ["   The quick brown fox jumps over the", "   lazy dog", "   editing (enter: save, esc: cancel)"]);
+    let rows: Vec<String> = (y..y + 2).map(|y| row(&buffer, y)).collect();
+    assert_eq!(rows, ["   The quick brown fox jumps over the", "   lazy dog"]);
 }
 
 #[test]
-fn the_edit_fields_cursor_after_a_full_row_sits_in_the_right_space_and_nothing_else_reaches_it() {
+fn the_edit_fields_cursor_after_a_full_row_sits_in_the_right_space() {
     let mut app = editing_first();
     replace(&mut app, &"a".repeat(24));
     let buffer = draw(&mut app, 30, 24);
     let y = row_of(&buffer, "aaaa");
-    let reach = |y: u16| (buffer[(27, y)].symbol().to_owned(), buffer[(27, y)].modifier);
-    let (cursor, plain) = ((" ".to_owned(), Modifier::UNDERLINED), (" ".to_owned(), Modifier::empty()));
-    assert_eq!([reach(y), reach(y + 1)], [cursor, plain], "the cursor reaches the right space, the hint stays cut");
+    assert_eq!((buffer[(27, y)].symbol(), buffer[(27, y)].modifier), (" ", Modifier::UNDERLINED));
 }
 
 #[test]

@@ -25,8 +25,6 @@ use super::markdown::{self, Changed, Fenced, Flags, Rendering};
 use super::theme::{P, bold, dim, fg};
 use super::transcript::{fold_into, folded};
 
-const EDIT_HINT: &str = "editing (enter: save, esc: cancel)";
-
 const CONTEXT_RULE: &str = "‐";
 
 const DIVIDER_ROWS: usize = 2;
@@ -191,7 +189,6 @@ impl Rows {
             }
             self.put(Row { line: editor.row(range, cursor), field: Some(row), ..Row::default() });
         }
-        self.push(Line::styled(EDIT_HINT, fg(P.muted)));
     }
 }
 
@@ -1020,7 +1017,7 @@ fn same(old: &TurnView, new: &TurnView) -> bool {
 }
 
 fn field_height(edit: &Edit, width: usize) -> usize {
-    edit.field.editor.layout(width.max(1)).len() + 1
+    edit.field.editor.layout(width.max(1)).len()
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
