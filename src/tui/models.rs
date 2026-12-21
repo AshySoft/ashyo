@@ -61,7 +61,7 @@ impl Pane for Models {
     }
 
     fn handle_key(&mut self, key: KeyEvent, window: Rect) -> Command {
-        let page = self.search.listed(usize::from(window.height)).max(1) as isize;
+        let page = self.search.listed(usize::from(window.height)) as isize;
         match key.code {
             KeyCode::Esc if self.search.is_empty() => return Command::Back,
             KeyCode::Esc => {

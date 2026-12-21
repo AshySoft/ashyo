@@ -26,7 +26,6 @@ pub const MIN_WIDTH: u16 = 80;
 pub const MIN_HEIGHT: u16 = 24;
 const BOX_WIDTH: u16 = 80;
 
-const MIN_TRANSCRIPT_ROWS: i32 = 6;
 const MAX_BODY_ROWS: i32 = 12;
 const FIXED_ROWS: i32 = 5;
 const TRANSCRIPT_GUTTER: u16 = 3;
@@ -66,16 +65,6 @@ fn draw_acts(
     (acts, tip)
 }
 
-fn draw_tip(buffer: &mut Buffer, (cell, name): Tip, (left, text, rows): (u16, u16, u16)) {
-    let y = if cell.y == 0 { 1 } else { cell.y - 1 };
-    let label = format!(" {name} ");
-    let cells = width(&label) as u16;
-    if y >= rows || cells > text {
-        return;
-    }
-    let x = cell.x.saturating_sub(cells / 2).clamp(left, left + text - cells);
-    buffer.set_line(x, y, &Line::styled(label, fg(P.text).bg(P.shadow)), cells);
-}
 pub const PAGE: usize = 150;
 const NOTE_ROWS: usize = 2;
 const FOOTER_CHROME: usize = 2;
@@ -97,10 +86,10 @@ impl Layout {
         let height = i32::from(height);
         let (prompt, refusal) = (u16::from(asked), u16::from(refused));
         let avail = height - i32::from(prompt + refusal) - FIXED_ROWS;
-        let cap = (height / 4).min(MAX_BODY_ROWS).min(avail - MIN_TRANSCRIPT_ROWS);
+        let cap = (height / 4).min(MAX_BODY_ROWS);
         let body = (text as i32).clamp(1, cap.max(1));
         let transcript = (avail - body).max(0) as u16;
-        let dock = rows.min(LIMIT).min(usize::from(transcript + refusal + 1)) as u16;
+        let dock = rows.min(LIMIT) as u16;
         Layout { transcript, prompt, refusal, body: body as u16, dock }
     }
 
@@ -459,8 +448,11 @@ impl App {
                 }
             }
         }
-        if let Some(tip) = tip {
-            draw_tip(buffer, tip, (left, text, visible as u16));
+        if let Some((cell, name)) = tip {
+            let (y, label) = (if cell.y == 0 { 1 } else { cell.y - 1 }, format!(" {name} "));
+            let cells = width(&label) as u16;
+            let x = cell.x.saturating_sub(cells / 2).clamp(left, left + text - cells);
+            buffer.set_line(x, y, &Line::styled(label, fg(P.text).bg(P.shadow)), cells);
         }
         let anchor = at_asked(&shown, &session.transcript.blocks);
         (self.thoughts, self.editing, self.acts, self.cards) = (thoughts, editing, acts, cards);

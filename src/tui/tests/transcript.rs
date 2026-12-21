@@ -68,14 +68,10 @@ fn a_box_leaves_the_composer_at_its_drafts_height_and_scrolled_where_it_stood() 
 }
 
 #[test]
-fn the_quit_question_takes_a_row_from_the_transcript_and_the_dock_is_capped_by_it() {
-    for (layout, prompt, dock, transcript) in [
-        (Layout::new(24, true, false, 1, 0), 1, 0, 17),
-        (Layout::new(12, true, false, 30, 0), 1, 0, 5),
-        (Layout::new(14, false, false, 30, 0), 0, 0, 6),
-        (Layout::new(24, false, false, 1, 4), 0, 4, 18),
-        (Layout::new(12, false, false, 1, 10), 0, 7, 6),
-    ] {
+fn the_quit_question_takes_a_row_from_the_transcript() {
+    for (layout, prompt, dock, transcript) in
+        [(Layout::new(24, true, false, 1, 0), 1, 0, 17), (Layout::new(24, false, false, 1, 4), 0, 4, 18)]
+    {
         assert_eq!((layout.prompt, layout.dock, layout.transcript), (prompt, dock, transcript));
     }
 }

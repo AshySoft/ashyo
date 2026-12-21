@@ -199,7 +199,7 @@ impl Itemization {
             .collect();
         let counts = rows.iter().map(|(_, estimate)| format::width(estimate)).max().unwrap_or(0);
         let labels = rows.iter().map(|(title, _)| format::width(title)).max().unwrap_or(0);
-        let labels = labels.min(width / 2).min(width.saturating_sub(counts + 4));
+        let labels = labels.min(width / 2);
         let room = width.saturating_sub(labels + 4 + counts);
         let mut headers = Vec::new();
         for (index, (item, (title, estimate))) in prompt.items.iter().zip(rows).enumerate() {
@@ -432,12 +432,7 @@ fn overview(prompt: &ItemizedPrompt, pace: Pace, width: usize) -> Vec<Line<'stat
             EvictionStrategy::OldestFirst => "Evicted messages",
         };
         budgeted.push(row(format!("{heading} ({})", grouped(run.count)), tokens(run.estimate_sum)));
-        let label = run.strategy.label();
-        let first = wrap_ranges(label, width.saturating_sub(2)).swap_remove(0);
-        let rest =
-            wrap(label[first.end..].trim_start(), width.saturating_sub(4)).into_iter().filter(|line| !line.is_empty());
-        let explained = std::iter::once(format!("  {}", &label[first])).chain(rest.map(|line| format!("    {line}")));
-        budgeted.push(Entry::Lines(explained.map(|line| Line::styled(line, fg(P.muted))).collect()));
+        budgeted.push(Entry::Lines(vec![Line::styled(format!("  {}", run.strategy.label()), fg(P.muted))]));
         for entry in &run.entries {
             budgeted.push(row(format!("  {}", entry.header), tokens(entry.estimate)));
         }

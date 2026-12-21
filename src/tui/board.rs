@@ -1213,10 +1213,9 @@ impl Board {
         Command::None
     }
 
-    fn category_width(&self, columns: u16) -> u16 {
-        let longest = self.content.categories().into_iter().map(width).max();
-        let least = LIST_CHROME + 1 + GAP;
-        (longest.unwrap_or(0) as u16 + LIST_CHROME + GAP).clamp(least, (columns / 2).max(least))
+    fn category_width(&self) -> u16 {
+        let longest = self.content.categories().into_iter().map(width).max().unwrap_or(0);
+        longest as u16 + LIST_CHROME + GAP
     }
 
     fn note(&self) -> Option<Line<'static>> {
@@ -1282,7 +1281,7 @@ impl Pane for Board {
         if let Some(text) = self.text_editor() {
             return text.render(buffer, window);
         }
-        let [categories, right] = divide(buffer, window, self.category_width(window.width));
+        let [categories, right] = divide(buffer, window, self.category_width());
         let visible = usize::from(window.height);
         let names: Vec<Line> = (self.content.categories().into_iter().enumerate())
             .map(|(i, name)| if self.content.offered(i) { Line::raw(name) } else { Line::styled(name, fg(P.muted)) })
@@ -1415,7 +1414,7 @@ impl Pane for Board {
         if let Some(text) = self.text_editor() {
             return text.scroll(rows);
         }
-        let categories = x < window.x + self.category_width(window.width);
+        let categories = x < window.x + self.category_width();
         let offset = match &mut self.mode {
             _ if categories => &mut self.category_offset,
             Mode::List(list) => &mut list.offset,
