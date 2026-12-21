@@ -87,7 +87,7 @@ Every chat also carries its own settings: which connection, samplers, system pro
 
 A chat with thousands of turns does not make you wait for all of it. It opens on the newest screenful right away and loads the older turns in batches above it while you read. While that is going on, the notice line shows the progress, "loading 1.2K/3K messages".
 
-Until the load finishes, anything that would need the unloaded turns is refused with "The chat is still loading.": sending a message, editing, deleting and moving. Message numbers already account for the unloaded part, so they do not jump around as older turns arrive. The chat's duration uses the stored value for the unread part until then.
+Until the load finishes, anything that would need the unloaded turns is refused with "The chat is still loading.": sending a message, editing, deleting and moving. `/copy` waits until the load finishes. Message numbers already account for the unloaded part, so they do not jump around as older turns arrive. The chat's duration uses the stored value for the unread part until then.
 
 ## Drafts {#drafts}
 

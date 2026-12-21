@@ -43,7 +43,7 @@ use super::editor::{Editing, Editor};
 use super::field::{Field, Target};
 use super::format::{self, width, wrap};
 use super::frame::{IDLE_QUIT_QUESTION, Layout};
-use super::input::{FORKING, OPENING, SAVING};
+use super::input::{FORKING, NOTHING_TO_COPY, OPENING, SAVING};
 use super::inspector::{Itemization, View as ItemizationView};
 use super::library::{DELETE_ITEM, EMPTY, Library, NEW_ITEM};
 use super::markdown::{Flags, Rendering};

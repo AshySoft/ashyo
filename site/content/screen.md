@@ -157,7 +157,7 @@ The mouse is ignored while a popup menu is open, except that a click outside a b
 Copying goes out through your terminal itself (the OSC 52 escape), so it reaches your system clipboard even when Ashyo runs on another machine over SSH, as long as your terminal allows it. Every copy shows "copied" on the status bar for three seconds. Where a copy comes from depends on where you are:
 
 - In the **composer**, a message you are [editing in place](@/transcript.md#inline-editing) and the **full-screen text editor**, select text with <kbd>Shift</kbd> and the arrow keys or a mouse drag. In the [log viewer](@/files.md#log-viewer) and the [Prompt as sent](@/context.md#prompt-as-sent) tab of a prompt itemization, select it with a mouse drag, or all of it with <kbd>Ctrl+A</kbd>. Then press <kbd>Ctrl+C</kbd> or <kbd>Ctrl+Shift+C</kbd>. The selection is cleared after the copy. <kbd>Ctrl+X</kbd> cuts in the composer, a message you are editing and the text editor.
-- In the **transcript**, releasing a mouse drag copies at once, and <kbd>Ctrl+C</kbd> or <kbd>Ctrl+Shift+C</kbd> copies the marked message or range. See [Copying from the transcript](@/transcript.md#copying).
+- In the **transcript**, releasing a mouse drag copies at once, and the `/copy` command copies whole messages by number. See [Copying from the transcript](@/transcript.md#copying).
 
 In the text editor, the log viewer and the Prompt as sent tab, <kbd>Esc</kbd> clears a selection. A selection in the composer clears when you move the cursor or type, and a drag in the transcript clears itself when you let go.
 

@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::ops::Range;
 use std::time::Duration;
 
@@ -10,8 +11,8 @@ use super::board::Board;
 use super::chat::Rows;
 use super::clipboard;
 use super::commands::{
-    CHAT, CLOSE, COMMANDS, DELETE, FORK, HIDE, INSPECT, LIBRARY, LOG, MODEL, MOVE, NEW, QUIT, RENAME, SEND, SETTINGS,
-    UNHIDE, Unnumbered, lookup, message_numbers, number, sent_from,
+    CHAT, CLOSE, COMMANDS, COPY, DELETE, FORK, HIDE, INSPECT, LIBRARY, LOG, MODEL, MOVE, NEW, QUIT, RENAME, SEND,
+    SETTINGS, UNHIDE, Unnumbered, lookup, message_numbers, number, sent_from,
 };
 use super::completion::Dock;
 use super::composer::Composer;
@@ -28,6 +29,8 @@ pub const NO_CHAT: &str = "no chat is shown";
 pub const OPENING: &str = "the chat is still opening";
 
 pub const FORKING: &str = "the fork is still opening";
+
+pub const NOTHING_TO_COPY: &str = "The chat has no messages to copy.";
 
 pub const SAVING: &str = "the chat is still saving; try again in a moment";
 
@@ -595,6 +598,7 @@ impl App {
                 CLOSE => self.command(Action::CloseChat),
                 MODEL => self.command(Action::PickModel(Target::Connection("model"))),
                 DELETE | HIDE | UNHIDE | MOVE => self.by_number(name, argument),
+                COPY => self.copy_messages(argument),
                 FORK => self.fork(argument),
                 INSPECT => {
                     if let Some(chat) = self.chat_mut() {
@@ -633,6 +637,30 @@ impl App {
         self.chat().zip(command.and_then(|command| command.held)).is_some_and(|(chat, held)| held(chat))
     }
 
+    fn numbered(name: &str, list: &str, count: usize) -> Result<BTreeSet<usize>, Failure> {
+        message_numbers(list, count).map_err(|unnumbered| match unnumbered {
+            Unnumbered::Malformed => usage_hinted(name),
+            Unnumbered::Missing(number) => {
+                let count = format::count(count, "message");
+                Failure::refusal(format!("no message #{number}; the chat has {count}"))
+            }
+        })
+    }
+
+    fn copy_messages(&mut self, argument: &str) -> Outcome {
+        let Some(chat) = self.chat() else {
+            return Ok(());
+        };
+        let numbers = match chat.turns.len() {
+            count if !argument.is_empty() => App::numbered(COPY, argument, count)?,
+            0 => return Err(Failure::refusal(NOTHING_TO_COPY)),
+            last => BTreeSet::from([last]),
+        };
+        let text = chat.copied(&numbers);
+        self.copy_out(&text);
+        Ok(())
+    }
+
     fn by_number(&mut self, name: &str, argument: &str) -> Outcome {
         let Some(chat) = self.chat() else {
             return Ok(());
@@ -642,14 +670,8 @@ impl App {
             MOVE => argument.rsplit_once(char::is_whitespace).ok_or_else(|| usage_hinted(name))?,
             _ => (argument, ""),
         };
-        let turns: Vec<_> = match message_numbers(list, count) {
-            Ok(numbers) => numbers.into_iter().map(|number| chat.turns[number - 1].id).collect(),
-            Err(Unnumbered::Malformed) => return Err(usage_hinted(name)),
-            Err(Unnumbered::Missing(number)) => {
-                let count = format::count(count, "message");
-                return Err(Failure::refusal(format!("no message #{number}; the chat has {count}")));
-            }
-        };
+        let numbers = App::numbered(name, list, count)?;
+        let turns: Vec<_> = numbers.into_iter().map(|number| chat.turns[number - 1].id).collect();
         self.command(match name {
             DELETE => Action::DeleteTurns(turns),
             MOVE => {
@@ -735,7 +757,23 @@ impl App {
     fn click_act(&mut self, act: Act, y: u16) {
         self.set_focus(Focus::Transcript);
         self.mark_at(y);
-        self.transcript_key(act.key());
+        let code = match act {
+            Act::Copy => {
+                if let Some(chat) = self.chat()
+                    && let Some(at) = chat.marked()
+                {
+                    let text = chat.copied(&BTreeSet::from([at + 1]));
+                    self.copy_out(&text);
+                }
+                return;
+            }
+            Act::Edit => KeyCode::Char('e'),
+            Act::Up => KeyCode::Char('-'),
+            Act::Down => KeyCode::Char('+'),
+            Act::Hide => KeyCode::Char('h'),
+            Act::Delete => KeyCode::Delete,
+        };
+        self.transcript_key(KeyEvent::from(code));
     }
 
     fn click(&mut self, x: u16, y: u16) {

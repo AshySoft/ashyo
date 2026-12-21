@@ -615,16 +615,16 @@ fn a_copied_tilde_block_keeps_its_fence_and_an_unclosed_one_is_closed() {
 }
 
 #[test]
-fn hidden_text_is_neither_found_nor_dragged_while_ctrl_c_copies_it() {
+fn hidden_text_is_neither_found_nor_dragged_while_copy_copies_it() {
     let said = "Hi.\n<thinking>\nA secret.\n</thinking>\nThere.\n\n<thinking>\nA secret.\n</thinking>\n\nBye.";
     let (mut app, _events) = start();
     reply_chat(&mut app, said);
     let buffer = draw(&mut app, 40, 30);
     let dragged = drag_copy(&mut app, reach(&buffer, "Hi.", false), reach(&buffer, "Bye.", true));
     assert_eq!(dragged, "Hi.\nThere.\n\nBye.", "one newline between adjacent rows, two across a blank one");
-    to_transcript(&mut app);
-    ctrl(&mut app, 'c');
+    command(&mut app, "/copy");
     assert_eq!(app.output.pop(), Some(clipboard::copy(said)));
+    to_transcript(&mut app);
     find(&mut app, "secret");
     assert_eq!(shown_transcript(&app).matches.len(), 0);
 }

@@ -36,6 +36,7 @@ pub const NEW: &str = "/new";
 pub const FORK: &str = "/fork";
 pub const CHAT: &str = "/chat";
 pub const CLOSE: &str = "/close";
+pub const COPY: &str = "/copy";
 pub const DELETE: &str = "/delete";
 pub const MOVE: &str = "/move";
 pub const HIDE: &str = "/hide";
@@ -56,6 +57,8 @@ pub const COMMANDS: &[Command] = &[
     Command::text(FORK, "[<n>]", "Copy this chat into a new one").held(Chat::busy),
     Command::bare(CHAT, "Open the chat picker"),
     Command::bare(CLOSE, "Close this chat"),
+    Command::text(COPY, "[<n,n-m>]", "Copy the last message, or messages by number or range")
+        .held(|chat| chat.loading.is_some()),
     Command::text(DELETE, NUMBERS, "Delete messages by number or range").held(Chat::busy),
     Command::text(MOVE, "<n,n-m> <position>", "Move messages to a position").held(Chat::busy),
     Command::text(HIDE, NUMBERS, "Hide messages by number or range").held(Chat::busy),

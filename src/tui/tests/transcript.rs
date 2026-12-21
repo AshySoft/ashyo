@@ -295,8 +295,6 @@ fn ctrl_c_copies_the_composers_selection_only_while_the_composer_has_focus() {
     type_text(&mut app, "draft");
     chord(&mut app, KeyCode::Left, KeyModifiers::SHIFT);
     to_transcript(&mut app);
-    ctrl(&mut app, 'c');
-    assert_eq!(app.output.pop(), Some(clipboard::copy("the message")), "the marked message in the transcript");
     press(&mut app, &[KeyCode::Char('e')]);
     ctrl(&mut app, 'c');
     assert!(app.output.is_empty(), "nothing while a message is edited in place");
@@ -481,7 +479,7 @@ fn the_status_line_counts_a_range_of_one() {
 fn copied_range() -> (App, String) {
     let (mut app, base) = ranged();
     chord(&mut app, KeyCode::Up, KeyModifiers::SHIFT);
-    ctrl(&mut app, 'c');
+    app.copy_out("copied");
     (app, base)
 }
 
@@ -1590,45 +1588,46 @@ fn run_done() -> (App, TurnView) {
 }
 
 #[test]
-fn ctrl_c_copies_a_reply_without_its_reasoning_and_a_message_as_stored() {
+fn copy_copies_a_reply_without_its_reasoning_and_a_message_as_stored() {
     let (mut app, _) = run_done();
-    mark(&mut app, 1);
-    ctrl(&mut app, 'c');
+    command(&mut app, "/copy 2");
     assert_eq!(app.output.pop(), Some(clipboard::copy("Done.")));
-    mark(&mut app, 0);
-    chord(&mut app, KeyCode::Char('C'), KeyModifiers::CONTROL | KeyModifiers::SHIFT);
+    command(&mut app, "/copy 1");
     assert_eq!(app.output.pop(), Some(clipboard::copy(RUN)), "line ends too");
 }
 
-fn hidden_range() -> (App, TurnView) {
+#[test]
+fn copy_copies_a_range_as_a_plain_transcript_with_the_hidden_message_and_never_the_text_arriving() {
     let (mut app, reply) = run_done();
     mark(&mut app, 0);
     press(&mut app, &[KeyCode::Char('h')]);
-    chord(&mut app, KeyCode::Down, KeyModifiers::SHIFT);
-    (app, reply)
-}
-
-#[test]
-fn ctrl_c_copies_a_range_as_plain_text_the_hidden_message_too() {
-    let (mut app, _) = hidden_range();
-    ctrl(&mut app, 'c');
+    let id = shown_chat(&app).id.clone();
+    set_live(&mut app, Generate::Swipe(reply.id));
+    app.handle_event(delta(&id, "Again."));
+    command(&mut app, "/copy 1-2");
     let range = "Player: Run:\n~~~sh\nls\n~~~\n\nNarrator: Done.";
     assert_eq!(app.output.pop(), Some(clipboard::copy(range)));
 }
 
 #[test]
-fn ctrl_c_copies_nothing_holding_the_message_being_written_and_every_other_message() {
-    let (mut app, reply) = hidden_range();
-    set_live(&mut app, Generate::Swipe(reply.id));
-    ctrl(&mut app, 'c');
-    assert!(app.output.is_empty(), "a range holding it");
-    press(&mut app, &[KeyCode::Esc]);
-    mark(&mut app, 1);
-    ctrl(&mut app, 'c');
-    assert!(app.output.is_empty(), "it alone");
-    mark(&mut app, 0);
-    ctrl(&mut app, 'c');
-    assert_eq!(app.output.pop(), Some(clipboard::copy(RUN)));
+fn copy_alone_copies_the_last_messages_text() {
+    let mut app = three_messages();
+    command(&mut app, "/copy");
+    assert_eq!(app.output.pop(), Some(clipboard::copy("More.")));
+}
+
+#[test]
+fn copy_refuses_a_number_the_chat_lacks_and_an_empty_chat() {
+    let mut app = three_messages();
+    command(&mut app, "/copy 9");
+    let lacking = refused(&mut app);
+    let (mut empty, _events) = start();
+    chat_of(&mut empty, &[]);
+    command(&mut empty, "/copy");
+    assert_eq!(
+        (lacking.as_deref(), refused(&mut empty).as_deref()),
+        (Some("no message #9; the chat has 3 messages"), Some(NOTHING_TO_COPY))
+    );
 }
 
 fn deleting_swipes() -> App {
@@ -3510,6 +3509,13 @@ fn loading() -> (App, String) {
     let id = chat_of(&mut app, &[Player("Hello there."), Model("Reply.", "")]);
     shown_chat_mut(&mut app).loading = Some(Loading { read: 3, total: 12_345 });
     (app, id)
+}
+
+#[test]
+fn copy_waits_while_the_chat_loads_in_the_composer() {
+    let (mut app, _) = loading();
+    command(&mut app, "/copy 1");
+    assert_eq!((app.output.is_empty(), composer(&app)), (true, "/copy 1"));
 }
 
 #[test]

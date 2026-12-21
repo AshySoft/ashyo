@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::ops::Range;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
@@ -1423,17 +1423,12 @@ impl Chat {
         !self.busy() && turns.iter().any(|&id| self.place(id).is_some())
     }
 
-    pub fn copied(&self) -> Option<String> {
-        let (first, last) = self.selection()?;
-        let turns = self.turns.range(first..=last);
-        if turns.clone().any(|turn| self.streams(turn.id)) {
-            return None;
+    pub fn copied(&self, numbers: &BTreeSet<usize>) -> String {
+        let message = |&number: &usize| self.turns[number - 1].active();
+        match numbers.first() {
+            Some(number) if numbers.len() == 1 => message(number).content.to_string(),
+            _ => transcript::plain_messages(numbers.iter().map(message)),
         }
-        Some(if first == last {
-            self.turns[first].active().content.to_string()
-        } else {
-            transcript::plain_messages(turns.map(|turn| turn.active()))
-        })
     }
 
     pub fn toggle_hidden(&self) -> Command {

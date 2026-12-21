@@ -520,7 +520,7 @@ fn the_command_list_reads_down_to_the_band_on_its_shadow_from_its_first_command_
     let buffer = draw(&mut app, 80, 24);
     let top = app.layout.dock_top();
     assert_eq!((app.layout.dock, top + 9, app.layout.status_top()), (10, app.layout.composer_top(), 22));
-    let listed = ["   fork      Copy this chat into a new one", "   move      Move messages to a position"];
+    let listed = ["   delete    Delete messages by number or range", "   model     Open the model picker"];
     assert_eq!([row(&buffer, top + 3), row(&buffer, top + 9)], listed);
     let edges = [top, top + 1].map(|y| [1, 2, 77, 78].map(|x| buffer[(x, y)].bg));
     let (fill, shadow) = ([P.base, P.accent, P.accent, P.base], [P.base, P.shadow, P.shadow, P.base]);

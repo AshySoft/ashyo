@@ -87,7 +87,6 @@ With the transcript focused. Explained in [Marking messages](@/transcript.md#mar
 | <kbd>PageUp</kbd> / <kbd>PageDown</kbd> | Scroll by a screen, or extend a range by a screen. |
 | <kbd>e</kbd> | Edit the marked message in place. |
 | <kbd>i</kbd> | Open the marked reply's prompt itemization. |
-| <kbd>Ctrl+C</kbd>, <kbd>Ctrl+Shift+C</kbd> | Copy the marked message or range. |
 | <kbd>Delete</kbd> | Ask to delete the marked message or range. |
 | <kbd>-</kbd> / <kbd>+</kbd> | Move the marked message or range up or down one place. |
 | <kbd>h</kbd> | Hide or unhide the marked message or range. |
