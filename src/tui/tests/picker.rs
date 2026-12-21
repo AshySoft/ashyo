@@ -434,13 +434,15 @@ fn while_a_fork_opens_a_new_chat_and_the_chats_boxes_are_refused() {
 }
 
 #[test]
-fn while_a_fork_opens_the_transcripts_changes_are_refused() {
+fn while_a_fork_opens_a_messages_buttons_and_a_swipe_are_refused() {
     let (mut app, _) = fork_pending();
-    to_transcript(&mut app);
-    for code in [KeyCode::Char('e'), KeyCode::Delete, KeyCode::Char('h'), KeyCode::Right] {
-        press(&mut app, &[code]);
+    for glyph in [Some(Glyph::Edit), Some(Glyph::Delete), Some(Glyph::Hide), None] {
+        match glyph {
+            Some(glyph) => button(&mut app, glyph, 0),
+            None => press(&mut app, &[KeyCode::Right]),
+        }
         let untouched = app.confirmation().is_none() && shown_chat(&app).edit.is_none();
-        assert!(failure(&mut app).as_deref() == Some(FORKING) && untouched, "{code:?}");
+        assert!(failure(&mut app).as_deref() == Some(FORKING) && untouched, "{glyph:?}");
     }
 }
 
@@ -703,7 +705,7 @@ fn a_box_popup_opens_under_its_row_in_the_raised_color() {
 #[test]
 fn the_picker_is_up_at_start_over_a_screen_of_only_messages() {
     let (mut app, _events) = launch();
-    assert!(matches!(app.boxes[..], [Surface::Picker(_)]) && app.focus == Focus::Composer);
+    assert!(matches!(app.boxes[..], [Surface::Picker(_)]));
     let buffer = draw(&mut app, 80, 24);
     assert!(row(&buffer, 22).is_empty() && row(&buffer, 0).is_empty());
     assert_eq!(picker_box(&mut app).1[0], " (no chats)");
@@ -766,7 +768,7 @@ fn enter_opens_the_highlighted_chat_leaving_the_picker_up_until_it_shows() {
     press(&mut app, &[KeyCode::Down, KeyCode::Enter]);
     assert!(app.boxes.len() == 1 && app.chat().is_none(), "the chat still opening");
     opened(&mut app);
-    assert!(shown_chat(&app).name == "Garden tea" && app.boxes.is_empty() && app.focus == Focus::Composer);
+    assert!(shown_chat(&app).name == "Garden tea" && app.boxes.is_empty());
 }
 
 struct Pinned {
@@ -823,27 +825,26 @@ fn esc_closes_the_picker() {
 }
 
 #[test]
-fn ctrl_s_opens_settings_from_the_composer_and_alt_l_the_library_from_the_transcript() {
+fn ctrl_s_opens_settings_and_alt_l_the_library() {
     let (mut app, _events) = start();
     new_chat(&mut app);
     ctrl(&mut app, 's');
     assert!(box_title(&mut app).starts_with("Settings"));
     press(&mut app, &[KeyCode::Esc]);
-    to_transcript(&mut app);
     alt(&mut app, 'l');
     assert_eq!(box_title(&mut app), "Library");
 }
 
 #[test]
-fn ctrl_l_opens_the_log_viewer_from_the_composer_and_the_transcript() {
+fn ctrl_l_opens_the_log_viewer_from_the_composer_and_an_edit() {
     let (mut app, _events) = start();
-    new_chat(&mut app);
+    chat_of(&mut app, &[Player("Hi.")]);
     ctrl(&mut app, 'l');
     assert_eq!(box_title(&mut app), "Log viewer");
     press(&mut app, &[KeyCode::Esc]);
-    to_transcript(&mut app);
+    button(&mut app, Glyph::Edit, 0);
     ctrl(&mut app, 'l');
-    assert_eq!(box_title(&mut app), "Log viewer", "from the transcript");
+    assert_eq!(box_title(&mut app), "Log viewer", "from an edit");
 }
 
 #[test]
@@ -958,15 +959,12 @@ fn deleting_the_shown_chat_shows_the_one_shown_before_it_and_keeps_the_picker_up
 }
 
 #[test]
-fn alt_w_closes_the_chat_from_the_composer_and_the_transcript() {
+fn alt_w_closes_the_shown_chat() {
     let (mut app, _events) = start();
     let first = begun(&mut app);
     new_chat(&mut app);
     alt(&mut app, 'w');
-    let composed = shown_chat(&app).id == first && app.parked.is_empty();
-    to_transcript(&mut app);
-    alt(&mut app, 'w');
-    assert!(composed && app.chat().is_none() && matches!(app.boxes[..], [Surface::Picker(_)]));
+    assert!(shown_chat(&app).id == first && app.parked.is_empty());
 }
 
 #[test]
@@ -977,7 +975,7 @@ fn the_last_close_opens_the_picker() {
     while app.chat().is_some() {
         command(&mut app, "/close");
     }
-    assert!(matches!(app.boxes[..], [Surface::Picker(_)]) && app.focus == Focus::Composer);
+    assert!(matches!(app.boxes[..], [Surface::Picker(_)]));
 }
 
 fn still_saving() -> (App, String) {

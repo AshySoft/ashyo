@@ -5,10 +5,11 @@ use std::time::Duration;
 use ashyo::chat::INPUT_LIMIT;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use ratatui::layout::{Position, Rect};
+use uuid::Uuid;
 
-use super::app::{Act, Action, App, Capture, Command, Drag, End, Failure, Focus, Outcome, Pointed, Selection};
+use super::app::{Act, Action, App, Capture, Command, Confirmation, Drag, End, Failure, Outcome, Pointed, Selection};
 use super::board::Board;
-use super::chat::Rows;
+use super::chat::{Edit, Rows};
 use super::clipboard;
 use super::commands::{
     CHAT, CLOSE, COMMANDS, COPY, DELETE, FORK, HIDE, INSPECT, LIBRARY, LOG, MODEL, MOVE, NEW, QUIT, RENAME, SEND,
@@ -20,6 +21,7 @@ use super::editor::{EditKind, Editing, Grid, copying, line_breaks};
 use super::field::Target;
 use super::format::{self, clusters};
 use super::markdown::Fenced;
+use super::popup::Popup;
 use super::scroll::WHEEL_STEP;
 use super::session::Session;
 use super::surface::Surface;
@@ -159,17 +161,17 @@ impl App {
         if self.confirmation().is_some() {
             return self.confirmation_key(key);
         }
-        let chord = key.modifiers == KeyModifiers::CONTROL;
+        let (chord, composing) = (key.modifiers == KeyModifiers::CONTROL, !self.edit_focused());
         match key.code {
             KeyCode::PageUp | KeyCode::PageDown if key.modifiers.is_empty() => {
                 return self.page(key.code == KeyCode::PageUp);
             }
-            KeyCode::Home | KeyCode::End if chord && self.focus == Focus::Composer => {
+            KeyCode::Home | KeyCode::End if chord && composing => {
                 return self.scroll_end(key.code == KeyCode::Home);
             }
             _ => {}
         }
-        if self.focus == Focus::Transcript && self.edit_key(&key) {
+        if !composing && self.edit_key(&key) {
             return;
         }
         if control(&key, 'v') {
@@ -193,23 +195,20 @@ impl App {
         if key.code == KeyCode::Char('w') && key.modifiers == KeyModifiers::ALT {
             return self.perform(Action::CloseChat);
         }
-        if key.modifiers == KeyModifiers::ALT && self.focus == Focus::Composer {
+        if key.modifiers == KeyModifiers::ALT && composing {
             match key.code {
                 KeyCode::Char('m') => return self.perform(Action::PickModel(Target::Connection("model"))),
                 KeyCode::Char('n') => return self.perform(Action::CreateChat),
                 _ => {}
             }
         }
-        match key.code {
-            KeyCode::Up if chord => return self.step_focus(-1),
-            KeyCode::Down if chord => return self.step_focus(1),
-            KeyCode::Esc if key.modifiers.is_empty() => return self.escape(doubled),
-            _ => {}
+        if !composing {
+            return;
         }
-        match self.focus {
-            Focus::Transcript => self.transcript_key(key),
-            Focus::Composer => self.composer_key(key),
+        if plain(&key, KeyCode::Esc) {
+            return self.escape(doubled);
         }
+        self.composer_key(key);
     }
 
     fn capture_key(&mut self, key: &KeyEvent) -> bool {
@@ -248,14 +247,15 @@ impl App {
     pub fn selected_text(&self) -> Option<&str> {
         match self.boxes.last() {
             Some(surface) => surface.text(),
-            None if self.focus == Focus::Transcript => self.chat()?.edit.as_ref()?.field.editor.selected_text(),
+            None if self.search.is_some() => None,
+            None if self.edit_focused() => self.chat()?.edit.as_ref()?.field.editor.selected_text(),
             None => self.composer()?.editor.selected_text(),
         }
     }
 
     fn field_mut(&mut self) -> Option<&mut Composer> {
         let Session { chat, transcript, composer, .. } = self.shown.as_mut()?;
-        if let Some(edit) = chat.edit.as_mut().filter(|_| self.focus == Focus::Transcript) {
+        if let Some(edit) = chat.edit.as_mut().filter(|edit| edit.focused) {
             transcript.follow = true;
             return Some(&mut edit.field);
         }
@@ -423,7 +423,7 @@ impl App {
     }
 
     fn derive_dock(&mut self) {
-        let shown = self.shown.as_ref().filter(|_| self.focus == Focus::Composer);
+        let shown = self.shown.as_ref().filter(|_| !self.edit_focused());
         self.dock = shown.and_then(|session| Dock::derive(session.composer.text(), session.chat.inspector));
     }
 
@@ -475,8 +475,12 @@ impl App {
         if text.is_empty() || self.quit_prompt {
             return;
         }
+        let ran = self.search_ran();
         if let Some(search) = &mut self.search {
-            return search.paste(text);
+            if !ran {
+                search.paste(text);
+            }
+            return;
         }
         if let Some(surface) = self.boxes.last_mut() {
             return surface.paste(text);
@@ -485,9 +489,6 @@ impl App {
             return;
         }
         let text = line_breaks(text);
-        if self.focus != Focus::Transcript || self.chat().is_none_or(|chat| chat.edit.is_none()) {
-            self.set_focus(Focus::Composer);
-        }
         let before = self.composer_text();
         if let Some(field) = self.field_mut() {
             field.edit(EditKind::Other, |editor| editor.insert_str(&text));
@@ -497,41 +498,28 @@ impl App {
         }
     }
 
-    fn step_focus(&mut self, delta: isize) {
-        let order = [Focus::Transcript, Focus::Composer];
-        let at = order.iter().position(|&focus| focus == self.focus).unwrap_or(order.len() - 1);
-        let to = at.saturating_add_signed(delta).min(order.len() - 1);
-        self.set_focus(order[to]);
+    pub fn edit_focused(&self) -> bool {
+        self.chat().and_then(|chat| chat.edit.as_ref()).is_some_and(|edit| edit.focused)
     }
 
-    pub fn set_focus(&mut self, focus: Focus) {
-        if focus != self.focus
-            && let Some(chat) = self.chat_mut()
-        {
-            chat.reset_mark(focus == Focus::Transcript);
+    fn focus_edit(&mut self, focused: bool) {
+        if let Some(edit) = self.chat_mut().and_then(|chat| chat.edit.as_mut()) {
+            edit.focused = focused;
         }
-        self.dock.take_if(|_| focus != Focus::Composer);
-        self.focus = focus;
+        self.dock.take_if(|_| focused);
     }
 
     fn escape(&mut self, doubled: bool) {
-        if let Some(chat) = self.chat_mut().filter(|chat| chat.anchor.is_some()) {
-            chat.anchor = None;
-        } else if self.focus == Focus::Composer && !doubled {
+        if !doubled {
             self.escaped = Some(self.now());
-        } else if self.focus == Focus::Composer {
-            let text = self.composer_text().trim().to_owned();
-            self.record_input(self.chat().map(|chat| chat.id.clone()), &text);
-            self.put_composer(String::new());
+            return;
         }
+        let text = self.composer_text().trim().to_owned();
+        self.record_input(self.chat().map(|chat| chat.id.clone()), &text);
+        self.put_composer(String::new());
     }
 
     fn page(&mut self, up: bool) {
-        if self.focus == Focus::Transcript
-            && self.chat().is_some_and(|chat| chat.anchor.is_some() && chat.edit.is_none())
-        {
-            return self.page_mark(up);
-        }
         let rows = self.layout.visible().max(1) as isize;
         self.scroll_transcript(if up { -rows } else { rows });
     }
@@ -757,31 +745,52 @@ impl App {
         Grid { area, row: self.shown.as_ref().map_or(0, |session| session.composer_offset), columns }
     }
 
-    fn click_act(&mut self, act: Act, y: u16) {
-        self.set_focus(Focus::Transcript);
-        self.mark_at(y);
-        let code = match act {
+    pub fn click_act(&mut self, act: Act, turn: Uuid) {
+        let forking = self.forking.is_some();
+        let Some((chat, at)) = self.chat().and_then(|chat| Some((chat, chat.place(turn)?))) else {
+            return;
+        };
+        let command = match act {
             Act::Copy => {
-                if let Some(chat) = self.chat()
-                    && let Some(at) = chat.marked()
-                {
-                    let text = chat.copied(&BTreeSet::from([at + 1]));
-                    self.copy_out(&text);
+                let text = chat.copied(&BTreeSet::from([at + 1]));
+                return self.copy_out(&text);
+            }
+            Act::Itemize if chat.loading.is_none() && chat.itemizes(at) => {
+                Command::Do(Action::Itemization(chat.turns[at].active().id))
+            }
+            Act::Itemize => return,
+            Act::Edit | Act::Delete if forking => return self.fail(Failure::refusal(FORKING)),
+            _ if chat.busy() => return,
+            Act::Up | Act::Down => {
+                let to = if act == Act::Up { at.checked_sub(1) } else { (at + 1 < chat.turns.len()).then_some(at + 1) };
+                to.map_or(Command::None, |to| Command::Do(Action::MoveTurns(vec![turn], to)))
+            }
+            Act::Hide => Command::Do(Action::SetTurnsHidden(vec![turn], !chat.turns[at].hidden)),
+            Act::Edit => {
+                let message = chat.turns[at].active();
+                let field = Composer::new(message.content.to_string());
+                let edit = Edit { turn, message: message.id, field, focused: true };
+                if let Some(Session { chat, transcript, .. }) = &mut self.shown {
+                    (chat.edit, transcript.follow) = (Some(edit), true);
                 }
+                self.dock = None;
                 return;
             }
-            Act::Edit => KeyCode::Char('e'),
-            Act::Up => KeyCode::Char('-'),
-            Act::Down => KeyCode::Char('+'),
-            Act::Hide => KeyCode::Char('h'),
-            Act::Delete => KeyCode::Delete,
+            Act::Delete => {
+                if let Some(session) = &mut self.shown {
+                    session.confirmation = Some(Confirmation { turn, popup: Popup::confirm("Delete?", None) });
+                }
+                self.dock = None;
+                return;
+            }
         };
-        self.transcript_key(KeyEvent::from(code));
+        self.run(command);
     }
 
     fn click(&mut self, x: u16, y: u16) {
         if self.search.is_some() && self.search_line().is_some_and(|(taken, _)| taken.contains(Position::new(x, y))) {
-            if self.search.as_mut().is_some_and(|search| search.click(x, y)) {
+            let ran = self.search_ran();
+            if !ran && self.search.as_mut().is_some_and(|search| search.click(x, y)) {
                 self.drag = Some(Drag::Search);
             }
             return;
@@ -797,28 +806,26 @@ impl App {
         match self.pointed(Position::new(x, y)) {
             Some(Pointed::Model) => return self.perform(Action::PickModel(Target::Connection("model"))),
             Some(Pointed::Thought(message)) => return self.fold(message),
-            Some(Pointed::Act(act, _)) => return self.click_act(act, y),
+            Some(Pointed::Act(act, turn)) => return self.click_act(act, turn),
             Some(Pointed::Card(_)) | None => {}
         }
         let editing = self.editing;
         if self.chat_mut().and_then(|chat| chat.edit.as_mut()).is_some_and(|edit| edit.field.press(editing, x, y)) {
-            self.set_focus(Focus::Transcript);
+            self.focus_edit(true);
             self.drag = Some(Drag::Edit);
             return;
         }
         let layout = self.layout;
         if y < layout.prompt_top() {
             let cell = (self.chat().is_some() && y < layout.visible()).then(|| self.transcript_cell(x, y));
-            self.set_focus(Focus::Transcript);
             if let Some(cell) = cell {
-                self.mark_at(y);
                 if let Some(session) = &mut self.shown {
                     session.selection = Selection { anchor: cell.clone(), head: cell, on: false };
                 }
                 self.drag = Some(Drag::Transcript);
             }
-        } else if (layout.composer_top()..layout.status_top()).contains(&y) {
-            self.set_focus(Focus::Composer);
+        } else if self.search.is_none() && (layout.composer_top()..layout.status_top()).contains(&y) {
+            self.focus_edit(false);
             let grid = self.composer_grid();
             let x = x.clamp(grid.area.x, grid.area.right() - 1);
             if self.composer_mut().is_some_and(|composer| composer.press(grid, x, y)) {

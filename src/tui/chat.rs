@@ -70,7 +70,6 @@ fn replace_range<T>(deque: &mut VecDeque<T>, range: Range<usize>, laid: Vec<T>) 
 pub struct Row {
     pub line: Line<'static>,
     pub source: Option<Source>,
-    pub marked: bool,
     pub content: Option<Content>,
     pub field: Option<usize>,
     pub thought: Option<Uuid>,
@@ -726,7 +725,6 @@ impl Blocks {
 
 pub struct Look<'a> {
     pub width: usize,
-    pub focused: bool,
     pub now: Instant,
     pub ui: &'a Ui,
 }
@@ -771,7 +769,7 @@ impl Batch {
     pub fn estimate(&mut self) {
         let Sizing { shape, ui } = &self.sizing;
         let shape = *shape;
-        let look = Look { width: shape.width, focused: false, now: Instant::now(), ui };
+        let look = Look { width: shape.width, now: Instant::now(), ui };
         let mut bodies = Vec::new();
         let laid = (self.turns.iter())
             .map(|turn| {
@@ -1037,6 +1035,7 @@ pub struct Edit {
     pub turn: Uuid,
     pub message: Uuid,
     pub field: Composer,
+    pub focused: bool,
 }
 
 #[derive(Default)]
@@ -1046,11 +1045,9 @@ pub struct Chat {
     pub turns: VecDeque<TurnView>,
     pub loading: Option<Loading>,
     pub narrator: String,
-    pub mark: Option<usize>,
-    pub anchor: Option<usize>,
     pub inspector: bool,
     pub edit: Option<Edit>,
-    marker: Option<Uuid>,
+    pub marker: Option<Uuid>,
     pub pending: Option<(u64, TurnChange)>,
     pub refresh_failed: Option<String>,
     pub refresh_logged: Option<String>,
@@ -1134,10 +1131,6 @@ impl Chat {
         ui.show_context_marker && self.marker == Some(turn)
     }
 
-    pub fn context_marker(&self, ui: &Ui) -> Option<usize> {
-        self.marker.filter(|_| ui.show_context_marker).and_then(|turn| self.place(turn))
-    }
-
     pub fn sync(&mut self, runtime: &Runtime, look: &Look) -> Option<Batch> {
         let top = match self.sent.back() {
             Some(&(_, top)) => top,
@@ -1195,8 +1188,6 @@ impl Chat {
             self.places.insert(turn.id, self.base + row(at));
             self.turns.push_front(turn);
         }
-        self.mark = self.mark.map(|mark| mark + count);
-        self.anchor = self.anchor.map(|anchor| anchor + count);
         for (_, change) in &mut self.changes {
             match change {
                 Change::Turn(at) | Change::Tail(at) => *at += count,
@@ -1272,10 +1263,6 @@ impl Chat {
         blocks.turn(self.base + row(turn))
     }
 
-    pub fn turn_at(&self, block: &Block) -> usize {
-        (block.at - self.base) as usize
-    }
-
     pub fn put(&mut self, turn: TurnView) {
         let (at, id) = (turn.index as usize, turn.id);
         if self.place(id).is_none() {
@@ -1341,20 +1328,11 @@ impl Chat {
     }
 
     pub fn changed(&mut self, change: ChangedTurns) {
-        let id = |at: Option<usize>| at.and_then(|at| self.turns.get(at)).map(|turn| turn.id);
-        let (first, anchor, mark) = (self.selection().map(|(first, _)| first), id(self.anchor), id(self.marked()));
         let (from, count) = (change.from, change.turns.len());
         let removed = self.splice(from, change.gone, change.turns);
         self.forget(removed, from..from + count);
         if self.edit.as_ref().is_some_and(|edit| self.place(edit.turn).is_none()) {
             self.edit = None;
-        }
-        match (anchor.map(|id| self.place(id)), mark.map(|id| self.place(id))) {
-            (anchor @ (Some(Some(_)) | None), Some(Some(at))) => {
-                (self.anchor, self.mark) = (anchor.flatten(), Some(at));
-            }
-            (_, Some(None)) | (Some(None), _) => (self.anchor, self.mark) = (None, first),
-            _ => {}
         }
     }
 
@@ -1371,40 +1349,12 @@ impl Chat {
         self.revised
     }
 
-    pub fn marked(&self) -> Option<usize> {
-        let last = self.turns.len().checked_sub(1)?;
-        self.mark.map(|mark| mark.min(last))
-    }
-
-    pub fn reset_mark(&mut self, focused: bool) {
-        self.anchor = None;
-        self.mark = self.turns.len().checked_sub(1).filter(|_| focused);
-    }
-
-    pub fn selection(&self) -> Option<(usize, usize)> {
-        let mark = self.marked()?;
-        let anchor = self.anchor.map_or(mark, |anchor| anchor.min(self.turns.len() - 1));
-        Some((anchor.min(mark), anchor.max(mark)))
-    }
-
-    pub fn selected(&self) -> Vec<Uuid> {
-        let Some((first, last)) = self.selection() else {
-            return Vec::new();
-        };
-        self.turns.range(first..=last).map(|turn| turn.id).collect()
-    }
-
     fn swipeable(&self) -> Option<&TurnView> {
         self.turns.back().filter(|turn| swipes(turn.active()))
     }
 
     pub fn generate(&self, generate: Generate) -> Command {
         Command::Do(if self.inspector { Action::Inspect(generate) } else { Action::Generate(generate) })
-    }
-
-    pub fn swipe_marked(&self, direction: Direction) -> Command {
-        let tail = self.selection().is_some_and(|(first, last)| first == last && last + 1 == self.turns.len());
-        if tail { self.swipe(direction) } else { Command::None }
     }
 
     fn swipe(&self, direction: Direction) -> Command {
@@ -1419,8 +1369,8 @@ impl Chat {
         }
     }
 
-    pub fn actionable(&self, turns: &[Uuid]) -> bool {
-        !self.busy() && turns.iter().any(|&id| self.place(id).is_some())
+    pub fn actionable(&self, turn: Uuid) -> bool {
+        !self.busy() && self.place(turn).is_some()
     }
 
     pub fn copied(&self, numbers: &BTreeSet<usize>) -> String {
@@ -1431,43 +1381,9 @@ impl Chat {
         }
     }
 
-    pub fn toggle_hidden(&self) -> Command {
-        let Some((first, last)) = self.selection() else {
-            return Command::None;
-        };
-        let turns = self.turns.range(first..=last);
-        let hide = !turns.clone().any(|turn| turn.hidden);
-        Command::Do(Action::SetTurnsHidden(turns.map(|turn| turn.id).collect(), hide))
-    }
-
-    pub fn move_selected(&self, up: bool) -> Command {
-        let Some((first, last)) = self.selection() else {
-            return Command::None;
-        };
-        let to = if up { first.checked_sub(1) } else { (last + 1 < self.turns.len()).then_some(first + 1) };
-        to.map_or(Command::None, |to| Command::Do(Action::MoveTurns(self.selected(), to)))
-    }
-
-    pub fn itemize_selected(&self) -> Command {
-        let Some((at, _)) = self.selection().filter(|&(first, last)| first == last && self.loading.is_none()) else {
-            return Command::None;
-        };
+    pub fn itemizes(&self, at: usize) -> bool {
         let message = self.turns[at].active();
-        if message.role == Role::Narrator || message.reply.is_some() {
-            Command::Do(Action::Itemization(message.id))
-        } else {
-            Command::None
-        }
-    }
-
-    pub fn edit_selected(&mut self) -> bool {
-        let Some((at, _)) = self.selection().filter(|&(first, last)| first == last) else {
-            return false;
-        };
-        let turn = &self.turns[at];
-        let field = Composer::new(turn.active().content.to_string());
-        self.edit = Some(Edit { turn: turn.id, message: turn.active().id, field });
-        true
+        message.role == Role::Narrator || message.reply.is_some()
     }
 
     pub fn edit_key(&mut self, key: KeyEvent) -> Option<Command> {
@@ -1735,7 +1651,9 @@ impl Chat {
                 Some(splice) => {
                     let (start, end) = (splice.from + splice.laid, relaid.unwrap_or(usize::MAX));
                     let moved = |block: &Block| match block.key {
-                        Key::Turn(_) => splice.moved(self.turn_at(block)).filter(|&at| at >= start && at < end),
+                        Key::Turn(_) => {
+                            splice.moved((block.at - self.base) as usize).filter(|&at| at >= start && at < end)
+                        }
                         _ => None,
                     };
                     (removed.into_iter())
@@ -1915,17 +1833,10 @@ impl Chat {
                 if self.divides(turn.id, look.ui) {
                     divide(&mut rows, look.width);
                 }
-                let top = rows.drawn.len();
                 let swiping = self.swiping(turn.id);
                 let shown = swiping.and_then(|live| live.turn.as_ref()).unwrap_or(turn);
                 let card = Card { turn: shown, number: block.number, swiping, look };
                 self.card(&mut rows, &card);
-                let at = self.place(turn.id);
-                if self.selection().zip(at).is_some_and(|((first, last), at)| (first..=last).contains(&at)) {
-                    for row in &mut rows.drawn[top..] {
-                        row.marked = true;
-                    }
-                }
                 rows.push(Line::default());
             }
         }
@@ -2035,7 +1946,7 @@ impl Chat {
 
     fn card(&self, rows: &mut Rows, card: &Card) {
         let Card { turn, number, swiping, look } = *card;
-        let Look { width, focused, now, ui, .. } = *look;
+        let Look { width, now, ui, .. } = *look;
         let message = turn.active();
         let edit = self.edit.as_ref().filter(|edit| edit.turn == turn.id);
         let role_style = bold(message.role.pick([P.player, P.narrator, P.system]));
@@ -2081,7 +1992,7 @@ impl Chat {
         }
         let (from, dimmed) = (rows.drawn.len(), turn.hidden && edit.is_none());
         match edit {
-            Some(edit) => rows.field(edit, width, focused),
+            Some(edit) => rows.field(edit, width, edit.focused),
             None => self.body(rows, Said { which: (id, false), text: &content, streaming }, shape),
         }
         for span in rows.drawn[from..].iter_mut().filter(|_| dimmed).flat_map(|row| &mut row.line.spans) {

@@ -90,9 +90,6 @@ pub fn line(
         if chat.inspector {
             left.push(vec![Span::styled("inspect", fg(P.warning))]);
         }
-        if let Some((first, last)) = chat.selection().filter(|_| chat.anchor.is_some()) {
-            left.push(plain(format!("{} selected", last - first + 1)));
-        }
         if !transcript.query.is_empty() {
             left.push(plain(match transcript.matches.len() {
                 0 => "no matches".to_owned(),

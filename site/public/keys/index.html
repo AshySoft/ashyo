@@ -75,12 +75,11 @@
 <h1>Keyboard reference</h1>
 <p class="lead">Every key Ashyo understands, grouped by where you are when you press it. Keybindings are fixed, so this is the page to keep open while you learn. The mouse wheel scrolls whatever is under the pointer, so while a box is open it scrolls the box only with the pointer over it.</p>
 <h2 id="global"><a class="zola-anchor" href="#global" aria-label="Anchor link for: global">Anywhere in the chat screen</a></h2>
-<p>These work whether the composer or the transcript has focus, as long as no box is open. Explained in <a href="https://ashysoft.github.io/ashyo/composer/#focus">Focus and global keys</a>.</p>
+<p>These work from the composer, and most of them from a message you are editing, as long as no box is open. Explained in <a href="https://ashysoft.github.io/ashyo/composer/#focus">Focus and global keys</a>.</p>
 <table><thead><tr><th>Key</th><th>Does</th></tr></thead><tbody>
-<tr><td><kbd>Ctrl+↑</kbd> / <kbd>Ctrl+↓</kbd></td><td>Move focus to the transcript or the composer.</td></tr>
 <tr><td><kbd>Ctrl+Q</kbd></td><td>Stop the shown chat's reply, or quit as <code>/quit</code> does when it has none generating. Unlike the other keys here, it also works from the transcript search and inside any box or popup.</td></tr>
 <tr><td><kbd>Alt+V</kbd></td><td>Flip <a href="https://ashysoft.github.io/ashyo/transcript/#reasoning">Verbose mode</a> and save it, also from the transcript search or a delete question.</td></tr>
-<tr><td><kbd>Ctrl+F</kbd></td><td><a href="https://ashysoft.github.io/ashyo/transcript/#search">Search the transcript</a>, moving focus to it.</td></tr>
+<tr><td><kbd>Ctrl+F</kbd></td><td><a href="https://ashysoft.github.io/ashyo/transcript/#search">Search the transcript</a>, from the composer only.</td></tr>
 <tr><td><kbd>Alt+C</kbd></td><td>Open the chat picker.</td></tr>
 <tr><td><kbd>Ctrl+S</kbd></td><td>Open <a href="https://ashysoft.github.io/ashyo/settings/">Settings</a>.</td></tr>
 <tr><td><kbd>Alt+L</kbd></td><td>Open the <a href="https://ashysoft.github.io/ashyo/library/">Library</a>.</td></tr>
@@ -88,9 +87,9 @@
 <tr><td><kbd>Alt+M</kbd></td><td>Open the model dialog, from the composer only.</td></tr>
 <tr><td><kbd>Alt+N</kbd></td><td>Start a new chat, from the composer only.</td></tr>
 <tr><td><kbd>Alt+W</kbd></td><td>Close the shown chat, as <code>/close</code> does.</td></tr>
-<tr><td><kbd>PageUp</kbd> / <kbd>PageDown</kbd></td><td>Scroll the transcript by a screen, or extend a transcript range by a screen. They never scroll the composer.</td></tr>
+<tr><td><kbd>PageUp</kbd> / <kbd>PageDown</kbd></td><td>Scroll the transcript by a screen. They never scroll the composer.</td></tr>
 <tr><td><kbd>Ctrl+Home</kbd> / <kbd>Ctrl+End</kbd></td><td>From the composer, jump the transcript to its top or bottom.</td></tr>
-<tr><td><kbd>Ctrl+V</kbd></td><td>Paste from the system clipboard into the composer.</td></tr>
+<tr><td><kbd>Ctrl+V</kbd></td><td>Paste from the system clipboard into the composer, or into a message you are editing.</td></tr>
 <tr><td><kbd>y</kbd>, <kbd>n</kbd>, <kbd>Esc</kbd></td><td>Answer the quit question: quit, or keep working.</td></tr>
 </tbody></table>
 <h2 id="composer"><a class="zola-anchor" href="#composer" aria-label="Anchor link for: composer">Composer</a></h2>
@@ -133,22 +132,12 @@
 <tr><td><kbd>Esc</kbd></td><td>Clear the search first, then close the dialog.</td></tr>
 </tbody></table>
 <h2 id="transcript"><a class="zola-anchor" href="#transcript" aria-label="Anchor link for: transcript">Transcript</a></h2>
-<p>With the transcript focused. Explained in <a href="https://ashysoft.github.io/ashyo/transcript/#mark">Marking messages</a>.</p>
-<table><thead><tr><th>Key</th><th>Does</th></tr></thead><tbody>
-<tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>Move the mark from message to message, or extend a range.</td></tr>
-<tr><td><kbd>Shift+↑</kbd> / <kbd>Shift+↓</kbd></td><td>Select a range from the mark.</td></tr>
-<tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>Scroll to either end, or extend a range to it.</td></tr>
-<tr><td><kbd>PageUp</kbd> / <kbd>PageDown</kbd></td><td>Scroll by a screen, or extend a range by a screen.</td></tr>
-<tr><td><kbd>e</kbd></td><td>Edit the marked message in place.</td></tr>
-<tr><td><kbd>i</kbd></td><td>Open the marked reply's prompt itemization.</td></tr>
-<tr><td><kbd>Delete</kbd></td><td>Ask to delete the marked message or range.</td></tr>
-<tr><td><kbd>-</kbd> / <kbd>+</kbd></td><td>Move the marked message or range up or down one place.</td></tr>
-<tr><td><kbd>h</kbd></td><td>Hide or unhide the marked message or range.</td></tr>
-<tr><td><kbd>←</kbd> / <kbd>→</kbd></td><td>Swipe the last reply while idle, when it alone is marked.</td></tr>
-<tr><td><kbd>n</kbd> / <kbd>N</kbd></td><td>Next or previous search match.</td></tr>
-<tr><td><kbd>c</kbd></td><td>Jump to the context marker, where the last prompt's history began.</td></tr>
-<tr><td><kbd>Esc</kbd></td><td>Clear the range; the mark stays.</td></tr>
-<tr><td>mouse drag, release</td><td>Select text and copy it on release.</td></tr>
+<p>The transcript takes no keys of its own. You act on a message with the buttons in its header, and on several messages with commands in the composer. Explained in <a href="https://ashysoft.github.io/ashyo/transcript/#buttons">Message buttons</a>.</p>
+<table><thead><tr><th>Mouse</th><th>Does</th></tr></thead><tbody>
+<tr><td>pointer over a message</td><td>Show the buttons in its header.</td></tr>
+<tr><td>click on a header button</td><td>Copy, itemize, edit, move, hide or delete that message.</td></tr>
+<tr><td>click on a "Thought" line</td><td>Open or fold that reply's reasoning.</td></tr>
+<tr><td>drag, release</td><td>Select text and copy it on release.</td></tr>
 </tbody></table>
 <h3 id="popups"><a class="zola-anchor" href="#popups" aria-label="Anchor link for: popups">Popups</a></h3>
 <table><thead><tr><th>Key</th><th>Does</th></tr></thead><tbody>
@@ -168,9 +157,10 @@
 <h2 id="search"><a class="zola-anchor" href="#search" aria-label="Anchor link for: search">Search and filter fields</a></h2>
 <p>The transcript search and the filter line that appears over a list when you type. Explained in <a href="https://ashysoft.github.io/ashyo/transcript/#search">Searching the transcript</a>.</p>
 <table><thead><tr><th>Key</th><th>Does</th></tr></thead><tbody>
-<tr><td>printable characters</td><td>Type into the field; in a list, start filtering.</td></tr>
+<tr><td>printable characters</td><td>Type into the field, until a transcript search runs; in a list, start filtering.</td></tr>
 <tr><td><kbd>Enter</kbd></td><td>Run the search.</td></tr>
-<tr><td><kbd>Esc</kbd></td><td>Cancel the search, or clear the filter.</td></tr>
+<tr><td><kbd>n</kbd> / <kbd>N</kbd></td><td>Once a transcript search runs, step to the next or previous match.</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>End the transcript search, clearing its highlights, or clear the filter.</td></tr>
 <tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>PageUp</kbd> <kbd>PageDown</kbd></td><td>Always go to the list behind a filter, not the field.</td></tr>
 </tbody></table>
 <p>Filter fields have no undo, so <kbd>Ctrl+Z</kbd> and <kbd>Ctrl+R</kbd> do nothing in them. Your terminal's own paste works in all of them.</p>

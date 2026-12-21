@@ -21,7 +21,7 @@ The system prompt sits at the top of the prompt, the only text above the history
 <div class="callout">
 <span class="label">Tip</span>
 
-Turn on `/inspect` and every send pauses to show you the finished prompt before it leaves. Once a reply has arrived, marking it in the transcript and pressing <kbd>i</kbd> opens its itemization, which breaks the prompt it came from into items with token counts. See [Context and budget](@/context.md#inspector).
+Turn on `/inspect` and every send pauses to show you the finished prompt before it leaves. Once a reply has arrived, the ⓘ button in its header opens its itemization, which breaks the prompt it came from into items with token counts. See [Context and budget](@/context.md#inspector).
 
 </div>
 

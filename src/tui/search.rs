@@ -90,7 +90,7 @@ impl Search {
         let list = self.list(area);
         self.area = Rect::default();
         if list != area {
-            self.line(buffer, Rect { height: area.height - list.height, ..area });
+            self.line(buffer, Rect { height: area.height - list.height, ..area }, true);
         }
         list
     }
@@ -118,11 +118,11 @@ impl Search {
         self.field.go((self.byte_at(x), false), true);
     }
 
-    pub fn line(&mut self, buffer: &mut Buffer, area: Rect) {
+    pub fn line(&mut self, buffer: &mut Buffer, area: Rect, cursor: bool) {
         let (start, end) = self.window(usize::from(area.width).saturating_sub(width(GLASS)));
         (self.start, self.area) = (start, area);
         let text = fg(P.text);
-        let shown = self.field.row(start..end, true).spans.into_iter();
+        let shown = self.field.row(start..end, cursor).spans.into_iter();
         let spans = std::iter::once(Span::raw(GLASS))
             .chain((start > 0).then(|| Span::styled(CUT, text)))
             .chain(shown.map(|span| Span { style: text.patch(span.style), ..span }))

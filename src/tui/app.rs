@@ -85,12 +85,6 @@ impl From<runtime::Error> for Failure {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Focus {
-    Transcript,
-    Composer,
-}
-
 #[derive(Debug, Clone, PartialEq)]
 pub struct Live {
     pub generate: Generate,
@@ -181,6 +175,7 @@ pub enum Pointed {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Act {
     Copy,
+    Itemize,
     Edit,
     Up,
     Down,
@@ -189,7 +184,7 @@ pub enum Act {
 }
 
 impl Act {
-    pub const ALL: [Act; 6] = [Act::Copy, Act::Edit, Act::Up, Act::Down, Act::Hide, Act::Delete];
+    pub const ALL: [Act; 7] = [Act::Copy, Act::Itemize, Act::Edit, Act::Up, Act::Down, Act::Hide, Act::Delete];
 }
 
 #[derive(Debug, Clone, Default)]
@@ -207,7 +202,7 @@ pub struct Transcript {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Confirmation {
-    pub turns: Vec<Uuid>,
+    pub turn: Uuid,
     pub popup: Popup,
 }
 
@@ -274,7 +269,6 @@ pub struct App {
     pub boxes: Vec<Surface>,
     typing: (u64, Option<Instant>),
     framed: Option<Instant>,
-    pub focus: Focus,
     pub dock: Option<Dock>,
     pub recall: Option<(usize, String)>,
     pub escaped: Option<Instant>,
@@ -324,7 +318,7 @@ type Laid = (String, runtime::Result<Session>);
 type Clipped = Result<String, String>;
 
 fn look_at(screen: u16, now: Instant, ui: &Ui) -> Look<'_> {
-    Look { width: super::frame::width_at(screen), focused: false, now, ui }
+    Look { width: super::frame::width_at(screen), now, ui }
 }
 
 fn estimator(wake: Sender<StreamEvent>) -> (Sender<Batch>, Receiver<Batch>) {
@@ -399,7 +393,6 @@ impl App {
             boxes: Vec::new(),
             typing: (0, None),
             framed: None,
-            focus: Focus::Composer,
             dock: None,
             recall: None,
             escaped: None,
@@ -533,7 +526,8 @@ impl App {
         if let Some(Surface::Board(board)) = self.boxes.last_mut() {
             board.cover();
         }
-        (self.dock, self.search) = (None, None);
+        self.dock = None;
+        self.end_search();
         self.boxes.push(surface);
     }
 
@@ -675,7 +669,8 @@ impl App {
     fn leave_draft(&mut self) {
         if self.shown.is_some() {
             self.keep_draft();
-            (self.dock, self.search) = (None, None);
+            self.dock = None;
+            self.end_search();
             self.recall = None;
         }
     }
@@ -1041,12 +1036,10 @@ impl App {
             }
         };
         session.chat.changed(changed);
-        match change {
-            TurnChange::Move(..) => session.transcript.follow = true,
-            TurnChange::Delete(turns) if shown => {
-                self.flash(format!("deleted {}", format::count(turns.len(), "message")));
-            }
-            TurnChange::Delete(_) => {}
+        if let TurnChange::Delete(turns) = change
+            && shown
+        {
+            self.flash(format!("deleted {}", format::count(turns.len(), "message")));
         }
         self.recheck(true);
     }
@@ -1242,17 +1235,17 @@ impl App {
         self.park();
         self.present(session);
         self.close_picker();
-        self.set_focus(Focus::Composer);
     }
 
     fn present(&mut self, mut session: Session) {
-        session.chat.reset_mark(self.focus == Focus::Transcript);
+        if let Some(edit) = &mut session.chat.edit {
+            edit.focused = false;
+        }
         if self.notice_drawn {
             self.set_notice(None);
         }
         self.typing = (session.composer.editor.changed(), None);
         self.shown = Some(session);
-        self.search_again();
     }
 
     fn park(&mut self) {
@@ -1316,7 +1309,6 @@ impl App {
     }
 
     fn show_next(&mut self) {
-        self.set_focus(Focus::Composer);
         if !self.parked.is_empty() {
             let session = self.parked.remove(0);
             self.present(session);
@@ -1403,9 +1395,11 @@ impl App {
                 if self.ui.verbose != verbose {
                     for session in self.shown.iter_mut().chain(&mut self.parked) {
                         session.chat.unfold();
-                        session.transcript.found = None;
                     }
-                    self.search_again();
+                    let query = self.transcript().map(|view| view.query.clone());
+                    if let Some(query) = query.filter(|query| !query.is_empty()) {
+                        self.search(query);
+                    }
                 }
                 if self.ui.log_level != level
                     && let Some(logging) = &self.logging
@@ -1790,7 +1784,7 @@ impl App {
         };
         self.saving = self.runtime.saving().iter().map(|id| (id.clone(), name(id))).collect();
         self.boxes.clear();
-        self.search = None;
+        self.end_search();
         self.quit_prompt = false;
         if self.saving.is_empty() {
             self.quit = true;

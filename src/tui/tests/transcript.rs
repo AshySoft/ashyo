@@ -1,4 +1,5 @@
 use super::*;
+use crate::tui::search::Search;
 use crate::tui::status::scanner;
 use crate::tui::theme;
 
@@ -40,7 +41,6 @@ fn side_panels_on_the_shadow_run_the_windows_height_beside_the_page_and_the_rows
 fn tall_composer() -> App {
     let (mut app, _events) = start();
     new_chat(&mut app);
-    app.focus = Focus::Composer;
     for _ in 0..15 {
         chord(&mut app, KeyCode::Enter, KeyModifiers::SHIFT);
     }
@@ -83,7 +83,6 @@ fn the_quit_question_takes_a_row_from_the_transcript_and_the_dock_is_capped_by_i
 fn composing(text: &str) -> App {
     let (mut app, _events) = start();
     new_chat(&mut app);
-    app.focus = Focus::Composer;
     type_text(&mut app, text);
     app
 }
@@ -237,17 +236,18 @@ fn a_drags_release_copies_it_unwrapped_and_takes_the_band_down() {
 }
 
 #[test]
-fn a_click_on_the_transcript_copies_nothing_and_focuses_it() {
+fn a_click_on_the_transcript_copies_nothing_and_leaves_the_keys_with_the_composer() {
     let (mut app, first) = fox();
     click(&mut app, 9, first);
-    assert_eq!((app.output.is_empty(), app.focus), (true, Focus::Transcript));
+    type_text(&mut app, "x");
+    assert_eq!((app.output.is_empty(), composer(&app)), (true, "x"));
 }
 
 #[test]
 fn a_question_opened_mid_drag_still_lets_it_copy() {
     let (mut app, first) = fox();
     hold(&mut app, (7, first), (12, first));
-    press(&mut app, &[KeyCode::Delete]);
+    button(&mut app, Glyph::Delete, 0);
     mouse(&mut app, MouseEventKind::Up(MouseButton::Left), 12, first);
     assert_eq!((app.confirmation().is_some(), app.output.pop()), (true, Some(clipboard::copy("quick "))));
 }
@@ -288,17 +288,15 @@ fn the_composers_selection_waits_behind_a_box_whose_ctrl_c_copies_nothing() {
 }
 
 #[test]
-fn ctrl_c_copies_the_composers_selection_only_while_the_composer_has_focus() {
+fn ctrl_c_copies_the_composers_selection_only_while_the_composer_has_the_keys() {
     let (mut app, _events) = start();
     chat_of(&mut app, &[Player("the message")]);
-    app.focus = Focus::Composer;
     type_text(&mut app, "draft");
     chord(&mut app, KeyCode::Left, KeyModifiers::SHIFT);
-    to_transcript(&mut app);
-    press(&mut app, &[KeyCode::Char('e')]);
+    button(&mut app, Glyph::Edit, 0);
     ctrl(&mut app, 'c');
     assert!(app.output.is_empty(), "nothing while a message is edited in place");
-    chord(&mut app, KeyCode::Down, KeyModifiers::CONTROL);
+    press(&mut app, &[KeyCode::Esc]);
     ctrl(&mut app, 'c');
     assert_eq!(app.output.pop(), Some(clipboard::copy("t")), "the composer's once it has focus again");
 }
@@ -447,7 +445,6 @@ fn a_copy_shows_on_the_status_line_alone_with_no_chat_until_the_loop_wakes_three
 fn five_turns() -> (App, String) {
     let mut app = five();
     let base = status(&mut app);
-    to_transcript(&mut app);
     (app, base)
 }
 
@@ -461,50 +458,36 @@ fn the_status_line_counts_a_searchs_matches_and_the_current_one() {
     assert_eq!(status(&mut app), format!("{base} · 2/5"));
 }
 
-fn ranged() -> (App, String) {
+fn copied_search() -> (App, String) {
     let (mut app, base) = five_turns();
     find(&mut app, "message");
     press(&mut app, &[KeyCode::Char('n')]);
-    chord(&mut app, KeyCode::Up, KeyModifiers::SHIFT);
-    chord(&mut app, KeyCode::Down, KeyModifiers::SHIFT);
-    (app, base)
-}
-
-#[test]
-fn the_status_line_counts_a_range_of_one() {
-    let (mut app, base) = ranged();
-    assert!(status(&mut app).starts_with(&format!("{base} · 1 selected · ")));
-}
-
-fn copied_range() -> (App, String) {
-    let (mut app, base) = ranged();
-    chord(&mut app, KeyCode::Up, KeyModifiers::SHIFT);
     app.copy_out("copied");
     (app, base)
 }
 
 #[test]
-fn the_status_lines_range_matches_and_copy_read_in_the_text_color() {
-    let (mut app, base) = copied_range();
+fn the_status_lines_matches_and_copy_read_in_the_text_color() {
+    let (mut app, base) = copied_search();
     let buffer = draw(&mut app, 120, 24);
     let line = row(&buffer, 22);
-    assert_eq!(line, format!("{base} · 2 selected · 2/5 · copied"));
-    assert_eq!(["2 selected", "2/5", "copied"].map(|text| fg_at(&buffer, column_of(&line, text), 22)), [P.text; 3]);
+    assert_eq!(line, format!("{base} · 2/5 · copied"));
+    assert_eq!(["2/5", "copied"].map(|text| fg_at(&buffer, column_of(&line, text), 22)), [P.text; 2]);
 }
 
 #[test]
-fn a_blank_search_counts_nothing_on_the_status_line() {
-    let (mut app, base) = copied_range();
-    find(&mut app, "");
-    assert_eq!(status(&mut app), format!("{base} · 2 selected · copied"));
+fn esc_takes_the_searchs_count_off_the_status_line() {
+    let (mut app, base) = copied_search();
+    press(&mut app, &[KeyCode::Esc]);
+    assert_eq!(status(&mut app), format!("{base} · copied"));
 }
 
 #[test]
 fn a_newer_flash_replaces_the_older_for_its_own_three_seconds() {
-    let (mut app, base) = copied_range();
-    find(&mut app, "");
+    let (mut app, base) = five_turns();
+    app.copy_out("copied");
     advance(2000);
-    press(&mut app, &[KeyCode::Delete, KeyCode::Tab, KeyCode::Enter]);
+    command(&mut app, "/delete 1-2");
     settle(&mut app);
     let deleted = format!("{base} · deleted 2 messages");
     assert_eq!(status(&mut app), deleted);
@@ -579,9 +562,9 @@ fn a_click_and_the_wheel_keep_a_report_and_a_key_dismisses_it_doing_its_work() {
     let (mut app, _) = reported();
     click(&mut app, 5, 2);
     mouse(&mut app, MouseEventKind::ScrollUp, 5, 2);
-    assert_eq!((app.notice.clone(), app.focus), (Some(failed("unknown command /nope")), Focus::Transcript));
-    chord(&mut app, KeyCode::Down, KeyModifiers::CONTROL);
-    assert_eq!((app.notice.clone(), app.focus), (None, Focus::Composer));
+    assert_eq!(app.notice, Some(failed("unknown command /nope")));
+    press(&mut app, &[KeyCode::Char('x')]);
+    assert_eq!((app.notice.clone(), composer(&app)), (None, "/nopex"));
 }
 
 #[test]
@@ -613,17 +596,15 @@ fn a_long_report_keeps_one_row_cut_with_an_ellipsis() {
 }
 
 #[test]
-fn ctrl_v_pastes_the_tools_clipboard_into_the_composer_focusing_it() {
+fn ctrl_v_pastes_the_tools_clipboard_into_the_composer() {
     let (mut app, _events) = start();
     new_chat(&mut app);
-    to_transcript(&mut app);
     app.read_clipboard = Arc::new(|| Ok("from the tool".to_owned()));
     paste_clipboard(&mut app);
-    assert_eq!((composer(&app), app.focus), ("from the tool", Focus::Composer));
+    assert_eq!(composer(&app), "from the tool");
 }
 
 fn searching(app: &mut App) {
-    to_transcript(app);
     ctrl(app, 'f');
 }
 
@@ -748,7 +729,6 @@ fn a_terminals_clipboard_answer_reads_unpadded_and_only_as_its_own() {
 fn the_search_prompt_takes_the_terminals_paste() {
     let (mut app, _events) = start();
     new_chat(&mut app);
-    to_transcript(&mut app);
     ctrl(&mut app, 'f');
     app.handle_input(Event::Paste("tea".to_owned()));
     assert_eq!(app.search.as_ref().unwrap().text(), "tea");
@@ -1131,253 +1111,41 @@ fn thirty() -> (App, String) {
     (app, id)
 }
 
-fn marked_thirty() -> (App, String) {
-    let (mut app, id) = thirty();
-    to_transcript(&mut app);
-    draw(&mut app, 80, 24);
-    (app, id)
-}
-
-fn block_starts(app: &App) -> Vec<usize> {
-    let blocks = &shown_transcript(app).blocks;
-    (0..blocks.len()).map(|at| blocks.start(at)).collect()
-}
-
-fn mark_place(app: &App) -> (Option<usize>, usize) {
-    (shown_chat(app).marked(), shown_transcript(app).top)
-}
-
 #[test]
-fn no_message_is_marked_without_the_transcripts_focus() {
+fn while_editing_page_up_scrolls_and_the_typed_text_goes_to_the_edit() {
     let (mut app, _) = thirty();
-    let buffer = draw(&mut app, 80, 24);
-    assert!((0..app.layout.transcript).all(|y| buffer[(0, y)].symbol() != "┃"));
-}
-
-#[test]
-fn the_focused_transcript_marks_the_newest_messages_card_rows_in_the_accent() {
-    let (mut app, _) = marked_thirty();
-    let buffer = draw(&mut app, 80, 24);
-    let newest = row_of(&buffer, "message 29");
-    let marks = [newest - 1, newest].map(|y| (buffer[(0, y)].symbol().to_owned(), fg_at(&buffer, 0, y)));
-    assert_eq!(marks, [("┃".to_owned(), P.accent), ("┃".to_owned(), P.accent)]);
-    assert_eq!(
-        (row(&buffer, newest - 2), shown_chat(&app).marked()),
-        (String::new(), Some(29)),
-        "a blank between cards"
-    );
-}
-
-#[test]
-fn up_marks_the_message_above_and_the_window_follows() {
-    let (mut app, _) = marked_thirty();
-    let last = shown_transcript(&app).blocks.total() - usize::from(app.layout.transcript);
-    press(&mut app, &[KeyCode::Up]);
-    assert_eq!(mark_place(&app), (Some(28), block_starts(&app)[28].min(last)));
-}
-
-#[test]
-fn a_mark_on_the_last_message_stays_put_as_one_is_appended() {
-    let (mut app, id) = marked_thirty();
-    app.handle_event(turn_event!(Append, &id, add_player_turn(&app, &id, "message 30")));
-    assert_eq!(shown_chat(&app).marked(), Some(29));
-}
-
-#[test]
-fn leaving_the_transcript_clears_the_mark_and_ctrl_home_from_the_composer_scrolls() {
-    let (mut app, _) = marked_thirty();
-    chord(&mut app, KeyCode::Down, KeyModifiers::CONTROL);
-    assert_eq!(shown_chat(&app).marked(), None);
-    chord(&mut app, KeyCode::Home, KeyModifiers::CONTROL);
-    assert_eq!((app.focus, shown_transcript(&app).top), (Focus::Composer, 0));
-}
-
-fn near_the_top() -> App {
-    let (mut app, _) = marked_thirty();
-    chord(&mut app, KeyCode::Down, KeyModifiers::CONTROL);
-    chord(&mut app, KeyCode::Home, KeyModifiers::CONTROL);
-    to_transcript(&mut app);
-    press(&mut app, &[KeyCode::Down, KeyCode::Down]);
-    app
-}
-
-#[test]
-fn entering_the_transcript_marks_the_last_message_and_one_in_the_window_leaves_it_still() {
-    let (mut app, _) = marked_thirty();
-    chord(&mut app, KeyCode::Down, KeyModifiers::CONTROL);
-    chord(&mut app, KeyCode::Home, KeyModifiers::CONTROL);
-    to_transcript(&mut app);
-    assert_eq!(shown_chat(&app).marked(), Some(29));
-    press(&mut app, &[KeyCode::Down, KeyCode::Down]);
-    assert_eq!(mark_place(&app), (Some(2), 0));
-}
-
-#[test]
-fn end_and_home_scroll_without_moving_the_mark() {
-    let mut app = near_the_top();
-    for (code, pinned) in [(KeyCode::End, true), (KeyCode::Home, false)] {
-        press(&mut app, &[code]);
-        draw(&mut app, 80, 24);
-        let place = (shown_transcript(&app).pinned, shown_transcript(&app).top == 0, shown_chat(&app).marked());
-        assert_eq!(place, (pinned, !pinned, Some(2)), "{code:?}");
-    }
-}
-
-#[test]
-fn a_mark_one_past_the_bottom_lands_a_quarter_down_the_window() {
-    let mut app = near_the_top();
-    press(&mut app, &[KeyCode::Down; 3]);
-    assert_eq!(mark_place(&app), (Some(5), 0), "still while each is wholly in it");
-    press(&mut app, &[KeyCode::Down]);
-    let visible = usize::from(app.layout.transcript);
-    assert_eq!(mark_place(&app), (Some(6), block_starts(&app)[6] - visible / 4));
-}
-
-#[test]
-fn a_click_marks_its_message_and_ends_a_range() {
-    let (mut app, _events) = start();
-    chat_with_turns(&mut app, 30);
-    let at = |app: &mut App, text: &str| row_of(&draw(app, 80, 24), text);
-    let y = at(&mut app, "message 27");
-    click(&mut app, 6, y);
-    let chat = shown_chat(&app);
-    assert_eq!((app.focus, chat.anchor, chat.marked()), (Focus::Transcript, None, Some(27)), "click marks its message");
-    chord(&mut app, KeyCode::Up, KeyModifiers::SHIFT);
-    let y = at(&mut app, "message 29");
-    click(&mut app, 6, y);
-    let chat = shown_chat(&app);
-    assert_eq!((chat.anchor, chat.marked()), (None, Some(29)), "a click ends a range on the one message");
-}
-
-fn range_place(app: &App) -> (Option<(usize, usize)>, usize) {
-    (shown_chat(app).selection(), shown_transcript(app).top)
-}
-
-fn first_row(app: &App, turn: usize) -> usize {
-    shown_transcript(app).blocks.start(shown_chat(app).block_at(&shown_transcript(app).blocks, turn).unwrap())
-}
-
-fn ranged_thirty() -> App {
-    let (mut app, _) = marked_thirty();
-    chord(&mut app, KeyCode::Up, KeyModifiers::SHIFT);
-    app
-}
-
-#[test]
-fn shift_up_anchors_a_range_at_the_mark_each_message_in_it_drawn_marked() {
-    let mut app = ranged_thirty();
-    let buffer = draw(&mut app, 80, 24);
-    let barred = |text: &str| buffer[(0, row_of(&buffer, text))].symbol() == "┃";
-    let bars = ["Player · #28", "message 27", "Player · #29", "message 28", "Player · #30", "message 29"].map(barred);
-    assert_eq!(bars, [false, false, true, true, true, true]);
-}
-
-#[test]
-fn up_extends_a_range_scrolling_only_as_far_as_the_marks_message() {
-    let mut app = ranged_thirty();
-    let top = shown_transcript(&app).top;
-    press(&mut app, &[KeyCode::Up; 3]);
-    assert_eq!(range_place(&app), (Some((25, 29)), top), "still while the mark is in the window");
-    press(&mut app, &[KeyCode::Up; 5]);
-    assert_eq!(range_place(&app), (Some((20, 29)), first_row(&app, 20)));
-}
-
-fn ranged_from_twenty() -> App {
-    let mut app = ranged_thirty();
-    press(&mut app, &[KeyCode::Up; 8]);
-    app
-}
-
-#[test]
-fn page_up_and_down_extend_a_range_a_windows_height_of_rows() {
-    let mut app = ranged_from_twenty();
-    press(&mut app, &[KeyCode::PageUp]);
-    assert_eq!(range_place(&app), (Some((14, 29)), first_row(&app, 14)));
-    press(&mut app, &[KeyCode::PageDown]);
-    let bottom = first_row(&app, 20) + 2 - usize::from(app.layout.transcript);
-    assert_eq!(range_place(&app), (Some((20, 29)), bottom), "scrolling the mark's last row to the bottom");
-    press(&mut app, &[KeyCode::Down]);
-    assert_eq!(shown_chat(&app).selection(), Some((21, 29)), "down extends it by one");
-}
-
-#[test]
-fn home_extends_a_range_to_the_first_message() {
-    let mut app = ranged_from_twenty();
-    press(&mut app, &[KeyCode::Home]);
-    assert_eq!(range_place(&app), (Some((0, 29)), 0));
-}
-
-fn back_on_the_anchor() -> App {
-    let mut app = ranged_from_twenty();
-    press(&mut app, &[KeyCode::Home, KeyCode::End]);
-    app
-}
-
-#[test]
-fn end_moves_a_range_back_onto_its_anchor_a_range_of_one() {
-    let app = back_on_the_anchor();
-    let bottom = first_row(&app, 29) + 2 - usize::from(app.layout.transcript);
-    assert_eq!(range_place(&app), (Some((29, 29)), bottom));
-}
-
-#[test]
-fn a_range_of_one_acts_as_the_mark_and_while_editing_page_up_only_scrolls() {
-    let mut app = back_on_the_anchor();
-    press(&mut app, &[KeyCode::Char('e')]);
-    assert!(shown_chat(&app).edit.is_some());
+    button(&mut app, Glyph::Edit, 29);
     draw(&mut app, 80, 24);
     let top = shown_transcript(&app).top - usize::from(app.layout.visible());
     press(&mut app, &[KeyCode::PageUp]);
-    assert_eq!(range_place(&app), (Some((29, 29)), top));
+    assert_eq!(shown_transcript(&app).top, top);
     type_text(&mut app, "!");
     assert!(rows(&draw(&mut app, 80, 24)).iter().any(|row| row.contains("message 29!")));
 }
 
 #[test]
-fn esc_ends_a_range() {
-    let mut app = ranged_thirty();
-    press(&mut app, &[KeyCode::Esc]);
-    assert!(shown_chat(&app).anchor.is_none());
-}
-
-#[test]
-fn a_range_started_off_screen_anchors_where_down_starts_and_leaving_the_transcript_ends_it() {
-    let (mut app, _) = marked_thirty();
-    press(&mut app, &[KeyCode::Home]);
-    chord(&mut app, KeyCode::Down, KeyModifiers::SHIFT);
-    assert_eq!(range_place(&app), (Some((0, 1)), 0));
-    chord(&mut app, KeyCode::Down, KeyModifiers::CONTROL);
-    to_transcript(&mut app);
-    let chat = shown_chat(&app);
-    assert_eq!((chat.anchor, chat.marked()), (None, Some(29)));
-}
-
-#[test]
-fn a_transcript_empty_on_entry_marks_nothing_for_delete_until_down_sets_a_mark() {
-    let (mut app, _events) = start();
-    let id = new_chat(&mut app);
-    to_transcript(&mut app);
-    app.handle_event(turn_event!(Append, &id, add_player_turn(&app, &id, "Hello.")));
+fn a_move_leaves_the_window_where_it_was_with_an_edit_open_elsewhere() {
+    let (mut app, _) = thirty();
+    button(&mut app, Glyph::Edit, 29);
     draw(&mut app, 80, 24);
-    press(&mut app, &[KeyCode::Delete]);
-    assert!(app.confirmation().is_none() && shown_chat(&app).marked().is_none());
-    press(&mut app, &[KeyCode::Down]);
-    assert_eq!(shown_chat(&app).marked(), Some(0));
+    command(&mut app, "/move 10 11");
+    chord(&mut app, KeyCode::Home, KeyModifiers::CONTROL);
+    settle(&mut app);
+    draw(&mut app, 80, 24);
+    assert_eq!(shown_transcript(&app).top, 0);
 }
 
-fn asked_for_two() -> App {
+fn asked_for_one() -> App {
     let mut app = five();
     draw(&mut app, 80, 24);
-    mark(&mut app, 1);
-    chord(&mut app, KeyCode::Down, KeyModifiers::SHIFT);
-    press(&mut app, &[KeyCode::Home, KeyCode::Delete]);
+    button(&mut app, Glyph::Delete, 1);
     app
 }
 
 #[test]
-fn delete_on_a_range_asks_once_for_all_its_messages_through_a_refresh() {
-    let mut app = asked_for_two();
-    asks_delete(&mut app, "Delete 2 messages?", None);
+fn the_delete_button_asks_through_a_refresh_and_keep_closes_the_question() {
+    let mut app = asked_for_one();
+    asks_delete(&mut app, "Delete?", None);
     app.refresh();
     assert!(app.confirmation().is_some());
     press(&mut app, &[KeyCode::Enter]);
@@ -1385,64 +1153,25 @@ fn delete_on_a_range_asks_once_for_all_its_messages_through_a_refresh() {
 }
 
 #[test]
-fn a_deleted_range_leaves_the_mark_on_the_first_message_left() {
-    let mut app = asked_for_two();
+fn a_delete_answered_yes_deletes_its_message() {
+    let mut app = asked_for_one();
     press(&mut app, &[KeyCode::Tab, KeyCode::Enter]);
     settle(&mut app);
-    let (chat, kept) = (shown_chat(&app), ["message 2", "message 3", "message 4"].map(String::from));
-    assert_eq!(
-        (transcript(&app), chat.anchor, chat.marked(), app.focus),
-        (kept.to_vec(), None, Some(0), Focus::Transcript)
-    );
+    assert_eq!(transcript(&app), ["message 0", "message 2", "message 3", "message 4"].map(String::from));
 }
 
 #[test]
 fn a_reply_starting_closes_a_delete_question() {
-    let mut app = asked_for_two();
+    let mut app = asked_for_one();
     set_live(&mut app, Generate::Send(String::new()));
     app.refresh();
     assert!(app.confirmation().is_none());
-}
-
-#[test]
-fn off_screen_the_mark_jumps_from_the_turn_at_the_windows_top() {
-    use super::chat::Key;
-    let (mut app, _events) = start();
-    chat_with_turns(&mut app, 30);
-    set_live(&mut app, Generate::Send(String::new()));
-    if let Some(live) = &mut shown_chat_mut(&mut app).live {
-        (live.content, live.received) = ("word ".repeat(400), true);
-    }
-    to_transcript(&mut app);
-    draw(&mut app, 80, 24);
-    let blocks = &shown_transcript(&app).blocks;
-    let turn = |k| blocks.start(shown_chat(&app).block_at(blocks, k).unwrap());
-    let live = blocks.start(blocks.position(&Key::Live).unwrap());
-    let cases = [
-        (0, turn(20) + 1, -1, 20),
-        (0, turn(20) + 1, 1, 21),
-        (0, turn(20), -1, 19),
-        (0, turn(20), 1, 21),
-        (5, turn(6) - 1, -1, 5),
-        (29, turn(5) + 1, -1, 5),
-        (29, turn(5), 1, 6),
-        (0, live, -1, 29),
-        (0, live + 1, 1, 29),
-    ];
-    for (marked, top, delta, next) in cases {
-        mark(&mut app, marked);
-        let (session, look, visible) = app.session().expect("a chat is shown");
-        session.place_window(top, &look, visible);
-        press(&mut app, &[if delta < 0 { KeyCode::Up } else { KeyCode::Down }]);
-        assert_eq!(shown_chat(&app).marked(), Some(next), "{marked} at {top}, {delta}");
-    }
 }
 
 fn search_opened() -> (App, String) {
     let (mut app, _events) = start();
     chat_with_turns(&mut app, 30);
     let hidden = row(&draw(&mut app, 80, 23), 0);
-    to_transcript(&mut app);
     ctrl(&mut app, 'f');
     (app, hidden)
 }
@@ -1451,8 +1180,6 @@ fn search_opened() -> (App, String) {
 fn ctrl_f_opens_the_search_line_over_the_transcripts_top_row() {
     let (mut app, _events) = start();
     chat_with_turns(&mut app, 30);
-    to_transcript(&mut app);
-    press(&mut app, &[KeyCode::Home]);
     ctrl(&mut app, 'f');
     assert_eq!(row(&draw(&mut app, 80, 24), 0), "   🔍");
     type_text(&mut app, "MESSAGE 1");
@@ -1463,30 +1190,25 @@ fn ctrl_f_opens_the_search_line_over_the_transcripts_top_row() {
 }
 
 #[test]
-fn ctrl_f_from_the_composer_opens_the_search_on_the_transcript_keeping_the_draft() {
+fn the_search_line_takes_the_typed_keys_keeping_the_composers_draft() {
     let mut app = three_messages();
-    app.focus = Focus::Composer;
     type_text(&mut app, "draft");
     ctrl(&mut app, 'f');
-    assert_eq!((app.focus, app.search.is_some(), composer(&app)), (Focus::Transcript, true, "draft"));
+    type_text(&mut app, "x");
+    assert_eq!((app.search.as_ref().map(Search::text), composer(&app)), (Some("x"), "draft"));
 }
 
 #[test]
 fn ctrl_f_opens_no_search_while_a_message_is_edited_in_place() {
     let mut app = three_messages();
-    to_transcript(&mut app);
-    press(&mut app, &[KeyCode::Char('e')]);
+    button(&mut app, Glyph::Edit, 2);
     ctrl(&mut app, 'f');
     assert!(app.search.is_none() && shown_chat(&app).edit.is_some());
 }
 
 #[test]
-fn a_click_on_the_search_line_leaves_the_mark_and_a_drag_onto_it_stops_below_it() {
+fn a_drag_onto_the_search_line_stops_below_it() {
     let (mut app, hidden) = search_opened();
-    let marked = shown_chat(&app).marked();
-    mouse(&mut app, MouseEventKind::Down(MouseButton::Left), 10, 0);
-    assert_eq!(shown_chat(&app).marked(), marked);
-    mouse(&mut app, MouseEventKind::Up(MouseButton::Left), 10, 0);
     let copied = drag_copy(&mut app, (10, 3), (4, 0));
     assert!(!copied.contains(hidden.trim()), "{copied:?}, {hidden:?}");
 }
@@ -1517,10 +1239,10 @@ fn searched_message_1() -> (App, Vec<usize>) {
 }
 
 #[test]
-fn enter_searches_in_any_case_closing_the_line_on_the_first_match() {
+fn enter_searches_in_any_case_on_the_first_match_keeping_the_line() {
     let (app, found) = searched_message_1();
-    assert!(app.search.is_none());
-    assert_eq!((found.len(), shown_transcript(&app).top), (11, found[0]), "message 1 and message 10 to 19");
+    assert!(app.search.is_some());
+    assert_eq!((found.len(), shown_transcript(&app).top), (11, found[0] - 1), "message 1 and message 10 to 19");
 }
 
 #[test]
@@ -1570,29 +1292,109 @@ fn a_focus_change_keeps_the_kept_window() {
 fn n_and_shift_n_step_through_the_matches_wrapping() {
     let (mut app, found) = searched_message_1();
     press(&mut app, &[KeyCode::Char('n')]);
-    assert_eq!((shown_transcript(&app).current, shown_transcript(&app).top), (1, found[1]));
+    assert_eq!((shown_transcript(&app).current, shown_transcript(&app).top), (1, found[1] - 1));
     press(&mut app, &[KeyCode::Char('N'), KeyCode::Char('N')]);
-    let top = found[10].min(shown_transcript(&app).blocks.total() - 20);
+    let top = (found[10] - 1).min(shown_transcript(&app).blocks.total() - 20);
     assert_eq!((shown_transcript(&app).current, shown_transcript(&app).top), (10, top));
 }
 
 #[test]
-fn esc_closes_the_search_line_leaving_the_search_standing() {
+fn the_run_searchs_line_keeps_its_query_without_a_cursor() {
     let (mut app, _) = searched_message_1();
-    ctrl(&mut app, 'f');
-    type_text(&mut app, "zebra");
-    press(&mut app, &[KeyCode::Esc]);
-    assert!(app.search.is_none() && shown_transcript(&app).query == "MESSAGE 1");
+    let buffer = draw(&mut app, 80, 24);
+    let underlined = (0..80).any(|x| buffer[(x, 0)].modifier.contains(Modifier::UNDERLINED));
+    assert_eq!((row(&buffer, 0), underlined), ("   🔍 MESSAGE 1".to_owned(), false));
 }
 
 #[test]
-fn a_search_for_nothing_clears_every_highlight() {
+fn once_the_search_runs_typed_keys_and_enter_do_nothing() {
     let (mut app, _) = searched_message_1();
-    ctrl(&mut app, 'f');
-    press(&mut app, &[KeyCode::Enter]);
+    type_text(&mut app, "x");
+    press(&mut app, &[KeyCode::Enter, KeyCode::Backspace]);
+    let search = app.search.as_ref().map(Search::text);
+    assert_eq!((search, composer(&app), shown_transcript(&app).current), (Some("MESSAGE 1"), "", 0));
+}
+
+#[test]
+fn esc_ends_a_run_search_clearing_every_highlight_and_the_keys_go_back_to_the_composer() {
+    let (mut app, _) = searched_message_1();
+    press(&mut app, &[KeyCode::Esc]);
     let buffer = draw(&mut app, 80, 24);
-    assert!(shown_transcript(&app).matches.is_empty());
+    assert!(app.search.is_none() && shown_transcript(&app).matches.is_empty());
     assert!((0..20).all(|y| (0..80).all(|x| ![P.accent, P.search].contains(&buffer[(x, y)].bg))));
+    type_text(&mut app, "x");
+    assert_eq!(composer(&app), "x");
+}
+
+#[test]
+fn ctrl_x_during_a_search_cuts_nothing_from_the_composer() {
+    let mut app = three_messages();
+    type_text(&mut app, "hi");
+    chord(&mut app, KeyCode::Left, KeyModifiers::SHIFT);
+    ctrl(&mut app, 'f');
+    ctrl(&mut app, 'x');
+    assert_eq!((composer(&app), app.output.is_empty()), ("hi", true));
+}
+
+#[test]
+fn the_delete_question_takes_the_keys_from_the_command_list() {
+    let mut app = three_messages();
+    type_text(&mut app, "/");
+    button(&mut app, Glyph::Delete, 0);
+    press(&mut app, &[KeyCode::Esc]);
+    assert_eq!((app.confirmation().is_none(), app.dock.is_none(), composer(&app)), (true, true, "/"));
+}
+
+#[test]
+fn a_click_in_the_composer_during_a_search_does_nothing() {
+    let mut app = three_messages();
+    type_text(&mut app, "hello");
+    ctrl(&mut app, 'f');
+    draw(&mut app, 80, 24);
+    let (x, y) = (app.transcript_left(), app.layout.text_top());
+    click(&mut app, x, y);
+    assert_eq!(editor(&app).cursor(), 5);
+}
+
+#[test]
+fn a_paste_once_the_search_runs_goes_nowhere() {
+    let (mut app, _) = searched_message_1();
+    app.handle_input(Event::Paste("x".to_owned()));
+    assert_eq!((app.search.as_ref().map(Search::text), composer(&app)), (Some("MESSAGE 1"), ""));
+}
+
+#[test]
+fn a_box_opening_over_a_run_search_ends_it_clearing_its_highlights() {
+    let (mut app, _) = searched_message_1();
+    app.perform(Action::OpenLogs);
+    assert_eq!((app.search.is_none(), shown_transcript(&app).matches.len()), (true, 0));
+}
+
+#[test]
+fn a_chat_shown_again_with_an_edit_open_gives_the_keys_to_the_composer() {
+    let (mut app, _events) = start();
+    let first = chat_of(&mut app, &[Player("Hi.")]);
+    button(&mut app, Glyph::Edit, 0);
+    new_chat(&mut app);
+    open_chat(&mut app, &first);
+    type_text(&mut app, "x");
+    assert_eq!((composer(&app), shown_chat(&app).edit.is_some()), ("x", true));
+}
+
+#[test]
+fn esc_before_the_search_runs_closes_the_line() {
+    let (mut app, _) = search_opened();
+    type_text(&mut app, "zebra");
+    press(&mut app, &[KeyCode::Esc]);
+    assert_eq!((app.search.is_none(), shown_transcript(&app).query.as_str()), (true, ""));
+}
+
+#[test]
+fn enter_on_an_empty_query_does_nothing() {
+    let (mut app, _) = search_opened();
+    press(&mut app, &[KeyCode::Enter]);
+    type_text(&mut app, "a");
+    assert_eq!((app.search.as_ref().map(Search::text), shown_transcript(&app).query.as_str()), (Some("a"), ""));
 }
 
 const RUN: &str = "Run:\r\n~~~sh\nls\n~~~";
@@ -1619,8 +1421,7 @@ fn copy_copies_a_reply_without_its_reasoning_and_a_message_as_stored() {
 #[test]
 fn copy_copies_a_range_as_a_plain_transcript_with_the_hidden_message_and_never_the_text_arriving() {
     let (mut app, reply) = run_done();
-    mark(&mut app, 0);
-    press(&mut app, &[KeyCode::Char('h')]);
+    button(&mut app, Glyph::Hide, 0);
     let id = shown_chat(&app).id.clone();
     set_live(&mut app, Generate::Swipe(reply.id));
     app.handle_event(delta(&id, "Again."));
@@ -1653,29 +1454,18 @@ fn copy_refuses_a_number_the_chat_lacks_and_an_empty_chat() {
 fn deleting_swipes() -> App {
     let (mut app, _events) = start();
     chat_with_swipes(&mut app);
-    to_transcript(&mut app);
-    press(&mut app, &[KeyCode::Delete]);
+    button(&mut app, Glyph::Delete, 0);
     app
 }
 
 #[test]
-fn the_delete_key_asks_and_the_question_takes_no_paste_or_click() {
+fn the_delete_question_takes_no_paste_or_click() {
     let mut app = deleting_swipes();
-    asks_delete(&mut app, "Delete?", None);
     draw(&mut app, 80, 30);
     let (top, composer_y) = (shown_transcript(&app).top, app.layout.text_top());
     app.handle_input(Event::Paste("pasted".to_owned()));
     click(&mut app, 10, composer_y);
-    assert_eq!((composer(&app), shown_transcript(&app).top, app.focus), ("", top, Focus::Transcript));
-}
-
-#[test]
-fn the_delete_key_asks_nothing_while_a_reply_generates() {
-    let mut app = deleting_swipes();
-    press(&mut app, &[KeyCode::Esc]);
-    set_live(&mut app, Generate::Send(String::new()));
-    press(&mut app, &[KeyCode::Delete]);
-    assert!(app.confirmation().is_none());
+    assert_eq!((composer(&app), shown_transcript(&app).top), ("", top));
 }
 
 #[test]
@@ -1697,65 +1487,37 @@ fn order(app: &App) -> String {
     transcript(app).iter().map(|said| said.replace("message ", "")).collect()
 }
 
-fn four_marked() -> (App, Vec<Uuid>) {
+fn four() -> (App, Vec<Uuid>) {
     let (mut app, _events) = start();
     chat_with_turns(&mut app, 4);
     let originals = shown_chat(&app).turns.iter().map(|turn| turn.id).collect();
-    mark(&mut app, 0);
     (app, originals)
 }
 
 #[test]
-fn minus_on_the_first_message_moves_nothing() {
-    let (mut app, _) = four_marked();
-    press(&mut app, &[KeyCode::Char('-')]);
-    assert!(app.pending.is_empty());
-}
-
-#[test]
-fn plus_moves_the_marked_message_down_once_its_answer_lands_the_mark_along() {
-    let (mut app, originals) = four_marked();
-    press(&mut app, &[KeyCode::Char('+')]);
+fn the_down_button_moves_its_message_down_once_its_answer_lands() {
+    let (mut app, originals) = four();
+    button(&mut app, Glyph::Down, 0);
     assert_eq!(order(&app), "0123", "busy until the answer lands");
-    press(&mut app, &[KeyCode::Char('+')]);
+    button(&mut app, Glyph::Down, 0);
     settle(&mut app);
-    assert_eq!((order(&app), shown_chat(&app).marked()), ("1023".to_owned(), Some(1)));
+    assert_eq!(order(&app), "1023");
     assert!(shown_chat(&app).turns.iter().all(|turn| originals.contains(&turn.id)), "every turn keeps its id");
 }
 
-fn moved_range() -> App {
-    let (mut app, _) = four_marked();
-    press(&mut app, &[KeyCode::Char('+')]);
-    settle(&mut app);
-    draw(&mut app, 80, 24);
-    chord(&mut app, KeyCode::Down, KeyModifiers::SHIFT);
-    press(&mut app, &[KeyCode::Char('+')]);
-    settle(&mut app);
-    app
-}
-
 #[test]
-fn plus_moves_a_range_keeping_it_and_nothing_moves_below_the_last() {
-    let mut app = moved_range();
-    assert_eq!((order(&app), shown_chat(&app).selection()), ("1302".to_owned(), Some((2, 3))));
-    press(&mut app, &[KeyCode::Char('+')]);
-    assert!(app.pending.is_empty());
-}
-
-#[test]
-fn minus_moves_a_range_back_up() {
-    let mut app = moved_range();
-    press(&mut app, &[KeyCode::Char('-')]);
+fn the_up_button_moves_its_message_up_one_place() {
+    let (mut app, _) = four();
+    button(&mut app, Glyph::Up, 2);
     settle(&mut app);
-    assert_eq!((order(&app), shown_chat(&app).selection()), ("1023".to_owned(), Some((1, 2))));
+    assert_eq!(order(&app), "0213");
 }
 
 #[test]
 fn nothing_moves_while_a_reply_generates() {
-    let (mut app, _) = four_marked();
-    press(&mut app, &[KeyCode::Down]);
+    let (mut app, _) = four();
     set_live(&mut app, Generate::Send(String::new()));
-    press(&mut app, &[KeyCode::Char('-')]);
+    button(&mut app, Glyph::Up, 1);
     assert!(app.pending.is_empty());
 }
 
@@ -1766,13 +1528,12 @@ fn hidden_turns(app: &App) -> Vec<bool> {
 fn first_hidden() -> App {
     let (mut app, _events) = start();
     chat_with_turns(&mut app, 3);
-    mark(&mut app, 0);
-    press(&mut app, &[KeyCode::Char('h')]);
+    button(&mut app, Glyph::Hide, 0);
     app
 }
 
 #[test]
-fn h_hides_the_marked_message_tagging_it_in_the_warning_color_and_dimming_its_text_alone() {
+fn the_hide_button_hides_its_message_tagging_it_in_the_warning_color_and_dimming_its_text_alone() {
     let mut app = first_hidden();
     assert_eq!(hidden_turns(&app), [true, false, false]);
     let buffer = draw(&mut app, 80, 24);
@@ -1784,84 +1545,46 @@ fn h_hides_the_marked_message_tagging_it_in_the_warning_color_and_dimming_its_te
 }
 
 #[test]
-fn h_on_a_range_unhides_it_whole_while_any_is_hidden_and_hides_it_whole_while_none_is() {
+fn the_hide_button_on_a_hidden_message_unhides_it() {
     let mut app = first_hidden();
-    draw(&mut app, 80, 24);
-    chord(&mut app, KeyCode::Down, KeyModifiers::SHIFT);
-    press(&mut app, &[KeyCode::Char('h')]);
+    button(&mut app, Glyph::Hide, 0);
     assert_eq!(hidden_turns(&app), [false; 3]);
     assert_hides(&mut app, "· hidden");
-    press(&mut app, &[KeyCode::Char('h')]);
-    assert_eq!(hidden_turns(&app), [true, true, false]);
 }
 
 #[test]
-fn h_hides_nothing_while_a_reply_generates() {
-    let mut app = first_hidden();
-    set_live(&mut app, Generate::Send(String::new()));
-    press(&mut app, &[KeyCode::Char('h')]);
-    assert_eq!(hidden_turns(&app), [true, false, false]);
-}
-
-#[test]
-fn i_opens_the_itemization_of_one_generated_message_even_while_a_reply_generates() {
+fn the_itemize_button_opens_a_generated_messages_itemization_even_while_a_reply_generates() {
     let (mut app, _events) = start();
     chat_of(&mut app, &[Player("first"), Model("Answer.", "")]);
-    draw(&mut app, 80, 24);
-    to_transcript(&mut app);
-    chord(&mut app, KeyCode::Up, KeyModifiers::SHIFT);
-    press(&mut app, &[KeyCode::Char('i')]);
-    assert!(app.boxes.is_empty(), "nothing on a range of two");
-    press(&mut app, &[KeyCode::Esc]);
-    mark(&mut app, 0);
-    press(&mut app, &[KeyCode::Char('i')]);
+    button(&mut app, Glyph::Itemize, 0);
     assert!(app.boxes.is_empty(), "nothing on a typed message");
-    mark(&mut app, 1);
     let reply = turn_id(&app, "Answer.");
     set_live(&mut app, Generate::Swipe(reply));
-    press(&mut app, &[KeyCode::Char('i')]);
+    button(&mut app, Glyph::Itemize, 1);
     assert!(matches!(app.boxes.last(), Some(Surface::Itemization(_))), "on the reply being written");
-}
-
-#[test]
-fn e_does_nothing_on_a_range_of_two_or_while_a_reply_generates() {
-    let (mut app, _events) = start();
-    chat_of(&mut app, &[Player("first"), Player("second")]);
-    draw(&mut app, 80, 24);
-    to_transcript(&mut app);
-    chord(&mut app, KeyCode::Up, KeyModifiers::SHIFT);
-    press(&mut app, &[KeyCode::Char('e')]);
-    assert!(shown_chat(&app).edit.is_none(), "nothing on a range of two");
-    press(&mut app, &[KeyCode::Esc]);
-    set_live(&mut app, Generate::Send(String::new()));
-    press(&mut app, &[KeyCode::Char('e')]);
-    assert!(shown_chat(&app).edit.is_none(), "nothing while a reply generates");
 }
 
 #[test]
 fn a_message_popup_opens_under_its_header_in_the_shadow() {
     let (mut app, _events) = start();
     chat_of(&mut app, &[Model("Answer.", "")]);
-    to_transcript(&mut app);
-    mark(&mut app, 0);
-    press(&mut app, &[KeyCode::Delete]);
+    button(&mut app, Glyph::Delete, 0);
     let buffer = draw(&mut app, 80, 24);
     let header = row_of(&buffer, "#1 ");
     assert_eq!((buffer[(3, header + 1)].bg, buffer[(5, header + 3)].bg), (P.shadow, P.accent));
 }
 
-fn thirty_marked() -> App {
+fn thirty_shown() -> App {
     let (mut app, _events) = start();
     chat_with_turns(&mut app, 30);
-    to_transcript(&mut app);
     app
 }
 
 #[test]
 fn a_message_popup_near_the_bottom_flips_above_and_draws_nothing_past_the_transcript() {
-    let mut app = thirty_marked();
+    let mut app = thirty_shown();
     let closed = draw(&mut app, 80, 24);
-    press(&mut app, &[KeyCode::Delete]);
+    button(&mut app, Glyph::Delete, 29);
     let buffer = draw(&mut app, 80, 24);
     let header = row_of(&buffer, "Player · #30");
     let edges = (buffer[(3, header - 5)].bg, buffer[(3, header - 1)].bg, row(&buffer, header));
@@ -1871,14 +1594,13 @@ fn a_message_popup_near_the_bottom_flips_above_and_draws_nothing_past_the_transc
 }
 
 fn header_scrolled_off() -> App {
-    let mut app = thirty_marked();
+    let mut app = thirty_shown();
     draw(&mut app, 80, 24);
-    mark(&mut app, 1);
     let (session, look, visible) = app.session().expect("a chat is shown");
     let blocks = &session.transcript.blocks;
     let start = blocks.start(session.chat.block_at(blocks, 1).unwrap());
     session.place_window(start + 1, &look, visible);
-    press(&mut app, &[KeyCode::Delete]);
+    button(&mut app, Glyph::Delete, 1);
     app
 }
 
@@ -1886,18 +1608,18 @@ fn header_scrolled_off() -> App {
 fn a_message_popup_opens_on_the_first_visible_row_with_its_header_scrolled_off_and_the_wheel_does_nothing() {
     let mut app = header_scrolled_off();
     let buffer = draw(&mut app, 80, 24);
-    assert_eq!((row(&buffer, 0), buffer[(3, 1)].bg), ("┃  message 1".to_owned(), P.shadow));
+    assert_eq!((row(&buffer, 0), buffer[(3, 1)].bg), ("   message 1".to_owned(), P.shadow));
     let top = shown_transcript(&app).top;
     mouse(&mut app, MouseEventKind::ScrollDown, 10, 10);
     assert_eq!(shown_transcript(&app).top, top);
 }
 
 #[test]
-fn a_message_popup_scrolls_the_window_to_the_mark() {
+fn a_message_popup_scrolls_the_window_to_its_message() {
     let mut app = header_scrolled_off();
     press(&mut app, &[KeyCode::Esc]);
     mouse(&mut app, MouseEventKind::ScrollDown, 10, 10);
-    press(&mut app, &[KeyCode::Delete]);
+    button(&mut app, Glyph::Delete, 1);
     let buffer = draw(&mut app, 80, 24);
     assert!(row(&buffer, 0).contains("Player · #2") && buffer[(3, 1)].bg == P.shadow);
 }
@@ -1905,8 +1627,7 @@ fn a_message_popup_scrolls_the_window_to_the_mark() {
 fn editing_first() -> App {
     let (mut app, _events) = start();
     chat_of(&mut app, &[Player("first"), Model("Answer.", "")]);
-    mark(&mut app, 0);
-    press(&mut app, &[KeyCode::Char('e')]);
+    button(&mut app, Glyph::Edit, 0);
     type_text(&mut app, " edited");
     app
 }
@@ -1950,18 +1671,18 @@ fn ctrl_x_cuts_the_edit_fields_selection_and_ctrl_v_pastes_into_it() {
     assert_eq!((app.output.pop(), edit_text(&app)), (Some(clipboard::copy("edited")), "first "));
     app.read_clipboard = Arc::new(|| Ok("again".to_owned()));
     paste_clipboard(&mut app);
-    assert_eq!((edit_text(&app), composer(&app), app.focus), ("first again", "", Focus::Transcript));
+    assert_eq!((edit_text(&app), composer(&app), app.edit_focused()), ("first again", "", true));
 }
 
 #[test]
 fn an_edit_in_the_card_takes_delete_and_saves_nothing_while_typed() {
     let mut app = editing_first();
-    assert_shows(&mut app, "┃  editing (enter: save, esc: cancel)");
+    assert_shows(&mut app, "   editing (enter: save, esc: cancel)");
     press(&mut app, &[KeyCode::Delete]);
     assert!(app.confirmation().is_none());
     chord(&mut app, KeyCode::Enter, KeyModifiers::SHIFT);
     type_text(&mut app, "line");
-    assert_shows(&mut app, "┃  line");
+    assert_shows(&mut app, "   line");
     assert_eq!(transcript(&app), ["first", "Answer."]);
 }
 
@@ -1984,14 +1705,24 @@ fn enter_saves_the_edit_patching_the_transcript_and_marking_the_header_edited() 
 }
 
 #[test]
+fn enter_and_esc_in_an_edit_hand_the_keys_back_to_the_composer() {
+    for key in [KeyCode::Enter, KeyCode::Esc] {
+        let mut app = editing_first();
+        press(&mut app, &[key]);
+        type_text(&mut app, "x");
+        assert_eq!((composer(&app), shown_chat(&app).edit.is_none()), ("x", true), "{key:?}");
+    }
+}
+
+#[test]
 fn the_edit_field_wraps_at_the_page_width() {
     let mut app = edited_first();
-    press(&mut app, &[KeyCode::Char('e')]);
+    button(&mut app, Glyph::Edit, 0);
     replace(&mut app, "The quick brown fox jumps over the lazy dog");
     let buffer = draw(&mut app, 40, 24);
     let y = row_of(&buffer, "The quick");
     let rows: Vec<String> = (y..y + 3).map(|y| row(&buffer, y)).collect();
-    assert_eq!(rows, ["┃  The quick brown fox jumps over the", "┃  lazy dog", "┃  editing (enter: save, esc: cancel)"]);
+    assert_eq!(rows, ["   The quick brown fox jumps over the", "   lazy dog", "   editing (enter: save, esc: cancel)"]);
 }
 
 #[test]
@@ -2008,7 +1739,7 @@ fn the_edit_fields_cursor_after_a_full_row_sits_in_the_right_space_and_nothing_e
 #[test]
 fn esc_puts_the_edited_text_back() {
     let mut app = edited_first();
-    press(&mut app, &[KeyCode::Char('e')]);
+    button(&mut app, Glyph::Edit, 0);
     replace(&mut app, "The quick brown fox");
     press(&mut app, &[KeyCode::Esc]);
     assert!(shown_chat(&app).edit.is_none());
@@ -2031,7 +1762,6 @@ fn the_arrows_swipe_the_tail_turn_with_no_text_typed() {
     press(&mut app, &[KeyCode::Right]);
     assert_shows(&mut app, "‹ 1/2 ›");
     app.composer_mut().unwrap().take();
-    to_transcript(&mut app);
     press(&mut app, &[KeyCode::Right, KeyCode::Right]);
     assert_shows(&mut app, "‹ 2/2 ›");
     assert_refused(&mut app, "past the last it generates");
@@ -2042,23 +1772,6 @@ fn the_arrows_swipe_the_tail_turn_with_no_text_typed() {
 }
 
 #[test]
-fn the_transcript_arrows_swipe_only_with_the_last_message_alone_marked() {
-    let (mut app, _events) = start();
-    chat_of(&mut app, &[Player("Hi."), Model("Hello.", "")]);
-    mark(&mut app, 0);
-    assert_shows(&mut app, "‹ 1/1 ›");
-    press(&mut app, &[KeyCode::Right]);
-    assert_eq!(failure(&mut app), None, "an earlier message marked");
-    let chat = shown_chat_mut(&mut app);
-    (chat.anchor, chat.mark) = (Some(0), Some(1));
-    press(&mut app, &[KeyCode::Right]);
-    assert_eq!(failure(&mut app), None, "a range that ends at the last message");
-    shown_chat_mut(&mut app).anchor = Some(1);
-    press(&mut app, &[KeyCode::Right]);
-    assert_refused(&mut app, "a range of the last message alone generates past its last swipe");
-}
-
-#[test]
 fn the_arrows_and_the_counter_leave_a_message_sent_as_the_narrator() {
     let (mut app, _events) = start();
     chat_of(&mut app, &[Player("Hi.")]);
@@ -2066,10 +1779,7 @@ fn the_arrows_and_the_counter_leave_a_message_sent_as_the_narrator() {
     assert_eq!(transcript(&app), ["Hi.", "Hello."]);
     assert_hides(&mut app, "‹");
     press(&mut app, &[KeyCode::Right]);
-    assert_eq!(failure(&mut app), None, "the composer's arrows");
-    to_transcript(&mut app);
-    press(&mut app, &[KeyCode::Right]);
-    assert_eq!(failure(&mut app), None, "the transcript's arrows");
+    assert_eq!(failure(&mut app), None);
 }
 
 fn five() -> App {
@@ -2162,38 +1872,42 @@ fn ruled() -> (App, Buffer, u16) {
     app.runtime.flush();
     app.runtime.close_chat(&id).unwrap();
     open_chat(&mut app, &id);
-    wait_until(&mut app, |app| shown_chat(app).context_marker(&app.ui) == Some(3) && shown_chat(app).loading.is_none());
-    to_transcript(&mut app);
-    draw(&mut app, 80, 24);
-    press(&mut app, &[KeyCode::Char('c')]);
+    wait_until(&mut app, |app| shown_chat(app).marker == Some(named) && shown_chat(app).loading.is_none());
+    top_at(&mut app, 3);
     let buffer = draw(&mut app, 80, 24);
     let y = row_of(&buffer, "‐");
     (app, buffer, y)
 }
 
 #[test]
-fn c_marks_the_message_under_the_history_rule_a_quarter_down_the_window() {
-    let (app, buffer, y) = ruled();
-    assert_eq!(shown_chat(&app).marked(), Some(3));
+fn the_history_rule_sits_in_the_warning_color_over_the_oldest_message_the_prompt_kept() {
+    let (_, buffer, y) = ruled();
     let rule = format!("   {}", "‐".repeat(74));
-    assert_eq!((y, row(&buffer, y), fg_at(&buffer, 3, y)), (4, rule, P.warning));
-    assert_eq!(row(&buffer, y + 2), format!("{:<66}⎘ ✎ ↑ ↓ ◉ ×", "┃  Player · #4"), "the marked message under it");
+    assert_eq!(
+        (row(&buffer, y), fg_at(&buffer, 3, y), row(&buffer, y + 2)),
+        (rule, P.warning, "   Player · #4".to_owned())
+    );
 }
 
 #[test]
-fn the_history_rule_is_never_marked_nor_copied() {
-    let (mut app, buffer, y) = ruled();
-    assert_eq!((buffer[(0, y)].symbol(), buffer[(0, y + 2)].symbol()), (" ", "┃"));
+fn the_history_rule_is_never_copied() {
+    let (mut app, _, y) = ruled();
     assert_eq!(drag_copy(&mut app, (2, y), (20, y + 3)), "message 3");
 }
 
 #[test]
-fn with_the_marker_off_c_does_nothing_and_no_rule_is_drawn() {
+fn the_delete_question_on_the_message_under_the_rule_opens_under_its_header() {
+    let (mut app, ..) = ruled();
+    button(&mut app, Glyph::Delete, 3);
+    let buffer = draw(&mut app, 80, 24);
+    let header = row_of(&buffer, "Player · #4");
+    assert_eq!(buffer[(3, header + 1)].bg, P.shadow);
+}
+
+#[test]
+fn with_the_marker_off_no_rule_is_drawn() {
     let (mut app, ..) = ruled();
     app.ui.show_context_marker = false;
-    mark(&mut app, 10);
-    press(&mut app, &[KeyCode::Char('c')]);
-    assert_eq!(shown_chat(&app).marked(), Some(10));
     assert_hides(&mut app, "‐");
 }
 
@@ -2210,12 +1924,9 @@ fn stopping_a_generation_returns_before_the_backend_answers_its_abort() {
     connect(&mut app);
     app.perform(Action::Generate(Generate::Send("Hi".to_owned())));
     while requests.arrived().path != "/api/extra/generate/stream" {}
-    to_transcript(&mut app);
     ctrl(&mut app, 'q');
     while requests.arrived().path != "/api/extra/abort" {}
     assert_eq!(take_report(&mut app), None, "the stop was taken");
-    draw(&mut app, 80, 24);
-    press(&mut app, &[KeyCode::Up]);
     draw(&mut app, 80, 24);
     gate.open();
 }
@@ -2553,10 +2264,10 @@ fn a_send_ends_the_walk_and_leads_it() {
 }
 
 #[test]
-fn up_walks_the_history_only_with_the_composer_focused() {
+fn up_in_a_message_edit_walks_no_history() {
     let mut app = sent_three();
-    draw(&mut app, 80, 24);
-    to_transcript(&mut app);
+    command(&mut app, "/send Hello.");
+    button(&mut app, Glyph::Edit, 0);
     press(&mut app, &[KeyCode::Up]);
     assert_eq!(composer(&app), "");
 }
@@ -2646,7 +2357,6 @@ fn the_send_command_adds_a_message_under_its_role_its_argument_spanning_lines() 
     chat_of(&mut app, &[]);
     command(&mut app, "/send   Hello.  ");
     command(&mut app, "/send from=narrator Hi.");
-    app.focus = Focus::Composer;
     app.handle_input(Event::Paste("/send from=system\nNight\nfalls.".to_owned()));
     press(&mut app, &[KeyCode::Enter]);
     assert_eq!(refused(&mut app), None);
@@ -2691,7 +2401,7 @@ fn thought_chat(app: &mut App) -> String {
 }
 
 #[test]
-fn alt_v_flips_verbose_mode_from_either_pane_and_saves_it() {
+fn alt_v_flips_verbose_mode_from_the_composer_or_an_edit_and_saves_it() {
     let (mut app, _events) = start();
     thought_chat(&mut app);
     let flipped = |app: &App| {
@@ -2700,9 +2410,9 @@ fn alt_v_flips_verbose_mode_from_either_pane_and_saves_it() {
     };
     alt(&mut app, 'v');
     assert_eq!(flipped(&app), (3, Some("verbose on".to_owned()), true), "from the composer");
-    to_transcript(&mut app);
+    button(&mut app, Glyph::Edit, 0);
     alt(&mut app, 'v');
-    assert_eq!(flipped(&app), (0, Some("verbose off".to_owned()), false), "and from the transcript");
+    assert_eq!(flipped(&app), (0, Some("verbose off".to_owned()), false), "and from an edit");
 }
 
 fn opened_reasonings(app: &App) -> usize {
@@ -2762,8 +2472,7 @@ fn alt_v_sets_every_reply_back_to_verbose_mode() {
 fn opening_a_reply_by_hand_brings_its_reasoning_into_a_standing_search_without_moving_the_view() {
     let (mut app, _events) = start();
     thought_chat(&mut app);
-    to_transcript(&mut app);
-    find(&mut app, "Thought 1");
+    find(&mut app, "Thought 2");
     let (closed, top) = (shown_transcript(&app).matches.len(), shown_transcript(&app).top);
     click_thought(&mut app, "▶");
     assert_eq!((closed, shown_transcript(&app).matches.len(), shown_transcript(&app).top), (0, 1, top));
@@ -2773,7 +2482,6 @@ fn opening_a_reply_by_hand_brings_its_reasoning_into_a_standing_search_without_m
 fn opening_a_reply_by_hand_keeps_the_current_match_under_its_new_number() {
     let (mut app, _events) = start();
     thought_chat(&mut app);
-    to_transcript(&mut app);
     find(&mut app, ".");
     press(&mut app, &[KeyCode::Char('n'), KeyCode::Char('n')]);
     let view = shown_transcript(&app);
@@ -2789,7 +2497,6 @@ fn closing_the_reasoning_that_holds_the_current_match_makes_the_next_match_curre
     thought_chat(&mut app);
     click_thought(&mut app, "▶");
     click_thought(&mut app, "▶");
-    to_transcript(&mut app);
     find(&mut app, "t");
     press(&mut app, &[KeyCode::Char('n')]);
     let x = app.transcript_left();
@@ -2836,8 +2543,7 @@ fn act_on(app: &mut App, number: &str, glyph: &str) {
 #[test]
 fn no_header_shows_its_actions_while_a_message_is_edited_in_place() {
     let mut app = three_messages();
-    to_transcript(&mut app);
-    press(&mut app, &[KeyCode::Char('e')]);
+    button(&mut app, Glyph::Edit, 2);
     let y = row_of(&draw(&mut app, 80, 24), "Hello.");
     hover(&mut app, y);
     draw(&mut app, 80, 24);
@@ -2845,19 +2551,27 @@ fn no_header_shows_its_actions_while_a_message_is_edited_in_place() {
 }
 
 #[test]
-fn the_marked_and_the_hovered_messages_headers_end_in_their_actions() {
+fn only_the_hovered_messages_header_ends_in_its_actions() {
     let mut app = three_messages();
-    to_transcript(&mut app);
     let y = row_of(&draw(&mut app, 80, 24), "Hello.");
     hover(&mut app, y);
-    let acted = ["#1", "#2", "#3"].map(|number| header_with(&mut app, number).ends_with("⎘ ✎ ↑ ↓ ◉ ×"));
-    assert_eq!(acted, [true, false, true]);
+    let acted = ["#1", "#2", "#3"].map(|number| header_with(&mut app, number).ends_with("⎘ ⓘ ✎ ↑ ↓ ◉ ×"));
+    assert_eq!(acted, [true, false, false]);
 }
 
 #[test]
-fn a_pointer_jump_from_one_headers_glyph_to_the_same_glyph_on_another_wakes_a_frame() {
+fn no_header_shows_its_actions_during_search_mode() {
     let mut app = three_messages();
-    to_transcript(&mut app);
+    ctrl(&mut app, 'f');
+    let y = row_of(&draw(&mut app, 80, 24), "Hello.");
+    hover(&mut app, y);
+    draw(&mut app, 80, 24);
+    assert!(app.acts.is_empty());
+}
+
+#[test]
+fn a_pointer_jump_from_one_headers_glyph_to_another_header_wakes_a_frame() {
+    let mut app = three_messages();
     let first = row_of(&draw(&mut app, 80, 24), "#1");
     hover(&mut app, first);
     let buffer = draw(&mut app, 80, 24);
@@ -2871,7 +2585,7 @@ fn a_click_on_the_hide_glyph_hides_that_message_and_hollows_its_glyph() {
     let mut app = three_messages();
     act_on(&mut app, "#2", "◉");
     assert_eq!(
-        (hidden_turns(&app), header_with(&mut app, "#2").ends_with("⎘ ✎ ↑ ↓ ○ ×")),
+        (hidden_turns(&app), header_with(&mut app, "#2").ends_with("⎘ ⓘ ✎ ↑ ↓ ○ ×")),
         (vec![false, true, false], true)
     );
 }
@@ -2888,7 +2602,8 @@ fn a_click_on_the_down_glyph_moves_that_message_down_one_place() {
 fn a_click_on_the_delete_glyph_asks_to_delete_that_message() {
     let mut app = three_messages();
     act_on(&mut app, "#2", "×");
-    assert_eq!((shown_chat(&app).mark, shown_session(&app).confirmation.is_some()), (Some(1), true));
+    let asked = shown_session(&app).confirmation.as_ref().map(|asked| asked.turn);
+    assert_eq!(asked, Some(shown_chat(&app).turns[1].id));
 }
 
 #[test]
@@ -2896,6 +2611,25 @@ fn a_click_on_the_copy_glyph_copies_that_message() {
     let mut app = three_messages();
     act_on(&mut app, "#2", "⎘");
     assert_eq!(app.output.last(), Some(&clipboard::copy("Answer.")));
+}
+
+#[test]
+fn a_click_on_the_itemize_glyph_opens_that_replys_itemization() {
+    let mut app = three_messages();
+    act_on(&mut app, "#2", "ⓘ");
+    assert!(matches!(app.boxes.last(), Some(Surface::Itemization(_))));
+}
+
+#[test]
+fn the_itemize_glyph_is_dim_on_a_typed_message_and_muted_on_a_reply() {
+    let mut app = three_messages();
+    let color = |app: &mut App, number: &str| {
+        let y = row_of(&draw(app, 80, 24), number);
+        hover(app, y);
+        let buffer = draw(app, 80, 24);
+        fg_at(&buffer, column_of(&row(&buffer, y), "ⓘ"), y)
+    };
+    assert_eq!([color(&mut app, "#1"), color(&mut app, "#2")], [P.dim, P.muted]);
 }
 
 #[test]
@@ -2909,20 +2643,19 @@ fn a_click_on_the_edit_glyph_opens_that_messages_edit() {
 #[test]
 fn the_first_messages_up_and_the_last_messages_down_are_dim_and_take_no_click() {
     let mut app = three_messages();
-    to_transcript(&mut app);
-    let y = row_of(&draw(&mut app, 80, 24), "#1");
-    hover(&mut app, y);
-    let buffer = draw(&mut app, 80, 24);
-    let at = |number: &str, glyph: &str| {
-        let y = row_of(&buffer, number);
-        (column_of(&row(&buffer, y), glyph), y)
+    let lit = |app: &mut App, number: &str, glyph: &str| {
+        let y = row_of(&draw(app, 80, 24), number);
+        hover(app, y);
+        let buffer = draw(app, 80, 24);
+        let x = column_of(&row(&buffer, y), glyph);
+        (fg_at(&buffer, x, y), x, y)
     };
-    let dim = [at("#1", "↑"), at("#3", "↓")].map(|(x, y)| fg_at(&buffer, x, y));
-    let (x, _) = at("#1", "↑");
+    let (last, ..) = lit(&mut app, "#3", "↓");
+    let (first, x, y) = lit(&mut app, "#1", "↑");
     click(&mut app, x, y);
     settle(&mut app);
     let kept = transcript(&app) == ["Hello.", "Answer.", "More."];
-    assert_eq!((dim, kept), ([P.dim; 2], true));
+    assert_eq!(([first, last], kept), ([P.dim; 2], true));
 }
 
 #[test]
@@ -2939,10 +2672,10 @@ fn a_glyph_under_the_pointer_lights_in_the_text_color() {
 #[test]
 fn a_header_leaving_no_free_column_before_the_actions_shows_none() {
     let mut app = three_messages();
-    to_transcript(&mut app);
-    let acted = [49, 50].map(|width| {
-        let line = row(&draw(&mut app, width, 24), row_of(&draw(&mut app, width, 24), "#3"));
-        line.ends_with("⎘ ✎ ↑ ↓ ◉ ×")
+    let acted = [51, 52].map(|width| {
+        let y = row_of(&draw(&mut app, width, 24), "#3");
+        hover(&mut app, y);
+        row(&draw(&mut app, width, 24), y).ends_with("⎘ ⓘ ✎ ↑ ↓ ◉ ×")
     });
     assert_eq!(acted, [false, true]);
 }
@@ -2992,8 +2725,7 @@ fn a_reply_ends_on_its_upright_thought_line_unless_text_or_an_edit_field_follows
         (rows[at - 1..at + 3].join("|"), all_rows(app)[at].line.style, laid == rows.len())
     };
     assert_eq!(around(&app), ("|▶ Thought||Player · #2".to_owned(), Style::new().fg(P.muted), true), "no text");
-    mark(&mut app, 0);
-    press(&mut app, &[KeyCode::Char('e')]);
+    button(&mut app, Glyph::Edit, 0);
     assert_eq!(around(&app), ("|▶ Thought|| ".to_owned(), Style::new().fg(P.muted), true), "an edit field");
 }
 
@@ -3037,7 +2769,6 @@ fn a_search_matches_message_content_never_its_card() {
     open_chat(&mut app, &id);
     app.perform(Action::SetTurnsHidden(vec![figured.id], true));
     draw(&mut app, 80, 24);
-    to_transcript(&mut app);
     let time = super::format::time(queued());
     let card = ["Narrator", &time, "hidden", "#12 ", "Thought"];
     let drawn = |app: &App| {
@@ -3061,8 +2792,7 @@ fn a_search_matches_message_content_never_its_card() {
 fn verbose_mode_searches_each_replys_reasoning_ahead_of_its_text_even_blank_or_edited() {
     let (mut app, _events) = start();
     chat_of(&mut app, &[Model("A needle.", "A needle."), Model("", "A needle."), Model("A needle.", "A needle.")]);
-    mark(&mut app, 2);
-    press(&mut app, &[KeyCode::Char('e')]);
+    button(&mut app, Glyph::Edit, 2);
     let place = |turn: &Uuid| shown_chat(&app).place(*turn).unwrap();
     let found = listed(&shown_chat(&app).found("needle", 1, true));
     let bodies: Vec<_> = found.iter().map(|(turn, _, line, _)| (place(turn), *line)).collect();
@@ -3083,15 +2813,12 @@ fn needle_chat(app: &mut App) -> String {
 
 fn needle_near_the_end(app: &mut App) -> String {
     let id = needle_chat(app);
-    to_transcript(app);
     find(app, "needle");
     id
 }
 
 fn composer_grown_to_five_rows(app: &mut App) {
-    app.focus = Focus::Composer;
     app.handle_input(Event::Paste("1\n2\n3\n4\n5".to_owned()));
-    to_transcript(app);
 }
 
 #[test]
@@ -3101,18 +2828,6 @@ fn enter_in_the_search_line_places_the_first_match_under_the_composer_as_it_stan
     needle_chat(&mut app);
     composer_grown_to_five_rows(&mut app);
     find(&mut app, "needle");
-    first_match_on_top(&mut app);
-}
-
-#[test]
-fn n_places_the_next_match_under_the_composer_as_it_stands() {
-    let (mut app, _events) = start();
-    app.ui.verbose = true;
-    needle_near_the_end(&mut app);
-    press(&mut app, &[KeyCode::Char('N')]);
-    draw(&mut app, 80, 24);
-    composer_grown_to_five_rows(&mut app);
-    press(&mut app, &[KeyCode::Char('n')]);
     first_match_on_top(&mut app);
 }
 
@@ -3131,30 +2846,17 @@ fn first_match_on_top(app: &mut App) {
     let buffer = draw(app, 80, 24);
     let view = shown_transcript(app);
     assert_eq!((view.matches.len(), view.current, app.layout.body), (3, 0, 5), "the reasoning joins, first");
-    assert_eq!(row_of(&buffer, "A needle."), 0, "on top of the shorter window:\n{}", rows(&buffer).join("\n"));
+    assert_eq!(row_of(&buffer, "A needle."), 1, "under the search line:\n{}", rows(&buffer).join("\n"));
 }
 
 #[test]
 fn alt_v_searches_again_at_once_and_jumps_to_the_first_match_under_the_composer_as_it_stands() {
     let (mut app, _events) = start();
-    needle_near_the_end(&mut app);
-    press(&mut app, &[KeyCode::Char('n')]);
-    app.focus = Focus::Composer;
-    app.handle_input(Event::Paste("1\n2\n3\n4\n5".to_owned()));
-    alt(&mut app, 'v');
-    first_match_on_top(&mut app);
-}
-
-#[test]
-fn a_chat_parked_through_a_verbose_mode_change_searches_again_when_shown_under_its_own_draft() {
-    let (mut app, _events) = start();
-    let id = needle_near_the_end(&mut app);
-    press(&mut app, &[KeyCode::Char('n')]);
+    needle_chat(&mut app);
     composer_grown_to_five_rows(&mut app);
-    new_chat(&mut app);
-    draw(&mut app, 80, 24);
-    app.perform(Action::Set(Target::Ui("verbose"), json!(true)));
-    open_chat(&mut app, &id);
+    find(&mut app, "needle");
+    press(&mut app, &[KeyCode::Char('n')]);
+    alt(&mut app, 'v');
     first_match_on_top(&mut app);
 }
 
@@ -3225,7 +2927,7 @@ fn a_search_finds_every_match_a_full_rendering_holds() {
 }
 
 #[test]
-fn a_match_or_mark_over_an_estimated_tail_stays_in_the_window() {
+fn a_match_over_an_estimated_tail_stays_in_the_window() {
     let (mut app, _events) = start();
     let id = app.runtime.create_chat();
     for n in 0..8 {
@@ -3235,22 +2937,12 @@ fn a_match_or_mark_over_an_estimated_tail_stays_in_the_window() {
     add_player_turn(&app, &id, &"祇園精舎の鐘の声、諸行無常の響きあり。".repeat(45));
     open_chat(&mut app, &id);
     draw(&mut app, 80, 24);
-    to_transcript(&mut app);
-    press(&mut app, &[KeyCode::Home]);
+    chord(&mut app, KeyCode::Home, KeyModifiers::CONTROL);
     draw(&mut app, 100, 24);
     find(&mut app, "名前");
     let buffer = draw(&mut app, 100, 24);
-    assert!(row(&buffer, 0).contains("名前"), "the match's row at the top:\n{}", rows(&buffer).join("\n"));
-    mark(&mut app, 0);
-    press(&mut app, &[KeyCode::Home]);
-    app.ui.show_message_indices = false;
-    draw(&mut app, 100, 24);
-    app.ui.show_message_indices = true;
-    draw(&mut app, 100, 24);
-    press(&mut app, &[KeyCode::Down; 8]);
-    let buffer = draw(&mut app, 100, 24);
-    let shown = (0..app.layout.transcript).any(|y| row(&buffer, y).contains("Player · #9"));
-    assert!(shown, "the mark's header in the window:\n{}", rows(&buffer).join("\n"));
+    let current = (1..app.layout.transcript).any(|y| (0..100).any(|x| buffer[(x, y)].bg == P.accent));
+    assert!(current, "the current match under the search line:\n{}", rows(&buffer).join("\n"));
 }
 
 fn message_of(app: &App, said: &str) -> Uuid {
@@ -3270,7 +2962,6 @@ fn deleted_needle() -> (App, Uuid) {
     }
     open_chat(&mut app, &id);
     draw(&mut app, 80, 24);
-    to_transcript(&mut app);
     find(&mut app, "needle");
     let deleted = message_of(&app, "needle 2");
     app.transcript_mut().expect("a chat is shown").current = 4;
@@ -3322,12 +3013,11 @@ fn n_steps_to_each_match_on_one_line_and_brings_its_row_into_view() {
     let (mut app, _events) = start();
     reply_chat(&mut app, &format!("A needle opens it, {}and a needle closes it.", "word ".repeat(400)));
     draw(&mut app, 80, 24);
-    to_transcript(&mut app);
     find(&mut app, "needle");
     press(&mut app, &[KeyCode::Char('n')]);
     let buffer = draw(&mut app, 80, 24);
     assert!(row(&buffer, 22).contains("2/2"), "both matches counted, the second current: {:?}", row(&buffer, 22));
-    let closing = (0..20).find(|&y| row(&buffer, y).contains("needle") && !row(&buffer, y).contains("opens"));
+    let closing = (1..20).find(|&y| row(&buffer, y).contains("needle") && !row(&buffer, y).contains("opens"));
     let y = closing.unwrap_or_else(|| panic!("the second match's row in the window:\n{}", rows(&buffer).join("\n")));
     let x = column_of(&row(&buffer, y), "needle");
     assert_eq!((buffer[(x, y)].bg, buffer[(x, y)].fg), (P.accent, P.on_accent), "the second match is current");
@@ -3346,7 +3036,6 @@ fn a_swipe_leaves_its_matches_on_the_alternate_it_hid() {
     swiped.unwrap();
     open_chat(&mut app, &id);
     draw(&mut app, 80, 24);
-    to_transcript(&mut app);
     find(&mut app, "needle");
     assert_eq!(shown_transcript(&app).matches.len(), 1);
     app.perform(Action::CycleTurn(reply, ashyo::runtime::Direction::Left));
@@ -3364,7 +3053,6 @@ fn n_finds_matches_an_edit_added_after_an_empty_search() {
     let (mut app, _events) = start();
     chat_with_turns(&mut app, 30);
     draw(&mut app, 80, 24);
-    to_transcript(&mut app);
     find(&mut app, "needle");
     assert!(shown_transcript(&app).matches.is_empty());
     let turn = shown_chat(&app).turns[3].clone();
@@ -3376,7 +3064,7 @@ fn n_finds_matches_an_edit_added_after_an_empty_search() {
         [(turn.id, message, (false, 0), 0)],
         "the edit's match is found"
     );
-    assert_eq!(row(&draw(&mut app, 80, 24), 0), "   A needle.", "and stepped to");
+    assert_eq!(row(&draw(&mut app, 80, 24), 1), "   A needle.", "and stepped to, under the search line");
 }
 
 #[test]
@@ -3389,16 +3077,12 @@ fn a_match_straddling_a_wrap_is_highlighted_on_both_rows() {
     add_player_turn(&app, &id, "```rust\nlet code = \"hides a needle\";\n```");
     open_chat(&mut app, &id);
     draw(&mut app, 80, 24);
-    to_transcript(&mut app);
     find(&mut app, "hides a needle");
     let buffer = draw(&mut app, 80, 24);
     for (n, look) in [(0, (P.accent, P.on_accent)), (1, (P.search, P.search_text))] {
         let y = row_of(&buffer, &format!("Turn {n} goes on,"));
         let line = row(&buffer, y);
-        assert!(
-            line.ends_with("hides") && row(&buffer, y + 1).trim_start_matches(['┃', ' ']).starts_with("a needle."),
-            "{line:?}"
-        );
+        assert!(line.ends_with("hides") && row(&buffer, y + 1).trim_start().starts_with("a needle."), "{line:?}");
         let hides = column_of(&line, "hides");
         let a = column_of(&row(&buffer, y + 1), "a needle");
         for (x, y) in [(hides, y), (hides + 4, y), (a, y + 1), (a + 7, y + 1)] {
@@ -3416,7 +3100,6 @@ fn every_match_in_a_cut_line_highlights_its_ellipsis() {
     let (mut app, _events) = start();
     reply_chat(&mut app, "```\nlet said = \"a code line far too wide, its needle cut needle\";\n```");
     draw(&mut app, 40, 30);
-    to_transcript(&mut app);
     find(&mut app, "needle");
     let buffer = draw(&mut app, 40, 30);
     let y = row_of(&buffer, "let said");
@@ -3487,26 +3170,22 @@ fn turns_arriving_above_while_parked_keep_the_view_laid_out_as_from_scratch() {
     let fresh = chat::Chat::open(&app.runtime, id.clone()).unwrap().blocks(&app.look());
     let heights = |blocks: &chat::Blocks| (0..9).map(|at| blocks.height(at)).collect::<Vec<_>>();
     assert_eq!(heights(&shown_transcript(&app).blocks), heights(&fresh));
-    to_transcript(&mut app);
-    press(&mut app, &[KeyCode::Home]);
+    chord(&mut app, KeyCode::Home, KeyModifiers::CONTROL);
     assert!(top_row(&mut app).contains("#1 "), "the first message above it");
 }
 
 #[test]
-fn a_delete_among_arrived_turns_keeps_the_mark_on_its_message() {
+fn a_delete_among_arrived_turns_leaves_the_rest_in_place() {
     let (mut app, id) = arrived_parked();
-    to_transcript(&mut app);
     partial(&mut app, &id);
-    mark(&mut app, 0);
     app.handle_event(StreamEvent::Loaded { chat_id: id.clone() });
     wait_until(&mut app, |app| shown_chat(app).turns.len() == 12);
     app.perform(Action::DeleteTurns(vec![turn_id(&app, "message 2\n")]));
     settle(&mut app);
     draw(&mut app, 80, 24);
-    press(&mut app, &[KeyCode::Home]);
+    chord(&mut app, KeyCode::Home, KeyModifiers::CONTROL);
     let shown = screen(&mut app);
     assert!(shown.contains("message 3") && !shown.contains("message 2 "));
-    assert_eq!(shown_chat(&app).marked(), Some(8));
 }
 
 #[test]
@@ -3558,9 +3237,10 @@ fn a_chat_still_loading_takes_no_message_or_command_keeping_the_text() {
 #[test]
 fn a_chat_still_loading_takes_no_search_edit_itemization_or_hide() {
     let (mut app, _) = loading();
-    to_transcript(&mut app);
     ctrl(&mut app, 'f');
-    press(&mut app, &[KeyCode::Char('e'), KeyCode::Char('i'), KeyCode::Char('h')]);
+    button(&mut app, Glyph::Edit, 0);
+    button(&mut app, Glyph::Itemize, 1);
+    button(&mut app, Glyph::Hide, 0);
     assert!(app.boxes.is_empty() && app.search.is_none() && shown_chat(&app).edit.is_none());
     assert!(shown_chat(&app).turns.iter().all(|turn| !turn.hidden));
 }
@@ -3614,7 +3294,6 @@ fn the_search_line_closes_with_the_chat_it_searches_and_what_shows_next_takes_th
             chat_of(&mut app, &[Player("Parked here")]);
         }
         let id = chat_of(&mut app, &[Player("Hello there.")]);
-        to_transcript(&mut app);
         ctrl(&mut app, 'f');
         type_text(&mut app, "tea");
         let error = Error::NotLoaded { chat: "Hello".to_owned(), source: Box::new(Error::ChatNotLoaded) };
@@ -3629,7 +3308,6 @@ fn the_search_line_closes_with_the_chat_it_searches_and_what_shows_next_takes_th
 fn renumbered() -> (App, mpsc::Sender<StreamEvent>, String) {
     let (mut app, events) = start();
     let id = long_chat(&mut app, 200);
-    to_transcript(&mut app);
     draw(&mut app, 80, 24);
     app.perform(Action::DeleteTurns(vec![turn_id(&app, "Turn 0 ")]));
     settle(&mut app);
@@ -3637,23 +3315,21 @@ fn renumbered() -> (App, mpsc::Sender<StreamEvent>, String) {
 }
 
 #[test]
-fn a_delete_renumbers_the_window_and_keeps_the_mark_on_the_newest() {
+fn a_delete_renumbers_the_window() {
     let (mut app, ..) = renumbered();
     let buffer = draw(&mut app, 80, 24);
     let y = row_of(&buffer, "Turn 199 opens");
     assert!(row(&buffer, y - 4).contains("Narrator · #199"), "{}", row(&buffer, y - 4));
-    assert_eq!(buffer[(0, y)].symbol(), "┃");
 }
 
 #[test]
-fn a_move_renumbers_the_window_and_the_mark_goes_with_it() {
+fn a_move_renumbers_the_window() {
     let (mut app, ..) = renumbered();
     app.perform(Action::MoveTurns(vec![turn_id(&app, "Turn 199 ")], 197));
     settle(&mut app);
     let buffer = draw(&mut app, 80, 24);
     let (moved, passed) = (row_of(&buffer, "Turn 199 opens"), row_of(&buffer, "Turn 198 opens"));
-    assert!(moved < passed && row(&buffer, moved - 4).contains("#198 ") && row(&buffer, passed - 4).contains("#199 "));
-    assert!(buffer[(0, moved)].symbol() == "┃" && buffer[(0, passed)].symbol() != "┃");
+    assert!(moved < passed && row(&buffer, passed - 4).contains("Narrator · #199"));
 }
 
 #[test]
@@ -3677,7 +3353,6 @@ fn every_change_leaves_the_layout_a_whole_layout_would() {
         }
     }
     open_chat(&mut app, &id);
-    to_transcript(&mut app);
     draw(&mut app, 80, 24);
     let step = |app: &mut App, why: &str, change: &dyn Fn(&mut App)| {
         change(app);
@@ -3782,7 +3457,7 @@ fn held_window() -> App {
     add_long_turns(&app, &id, 0..200);
     open_chat(&mut app, &id);
     draw(&mut app, 80, 24);
-    mark_at_top(&mut app, 101);
+    top_at(&mut app, 101);
     app
 }
 
@@ -3823,13 +3498,13 @@ fn anchored() -> (App, mpsc::Sender<StreamEvent>, String) {
     }
     open_chat(&mut app, &id);
     draw(&mut app, 80, 24);
-    mark_at_top(&mut app, 30);
+    top_at(&mut app, 30);
     (app, events, id)
 }
 
 fn anchor_top(app: &mut App) -> (u16, String) {
     let buffer = draw(app, 80, 24);
-    let opens = row(&buffer, row_of(&buffer, "opens")).trim_start_matches(['┃', ' ']).to_owned();
+    let opens = row(&buffer, row_of(&buffer, "opens")).trim_start().to_owned();
     (row_of(&buffer, "Narrator"), opens)
 }
 
@@ -3849,7 +3524,7 @@ fn a_moved_turn_carries_the_window_and_deleted_the_next_surviving_card_takes_its
 fn deleting_the_last_card_on_top_puts_the_previous_one_there() {
     let (mut app, ..) = anchored();
     let last = shown_chat(&app).turns.len() - 1;
-    mark_at_top(&mut app, last);
+    top_at(&mut app, last);
     let buffer = draw(&mut app, 80, 24);
     assert_eq!((row_of(&buffer, "Narrator"), row_of(&buffer, "Taller 0.")), (0, 1));
     app.perform(Action::DeleteTurns(vec![turn_id(&app, "Taller 0.")]));
@@ -3861,7 +3536,7 @@ fn deleting_the_last_card_on_top_puts_the_previous_one_there() {
 #[test]
 fn a_pinned_window_holds_as_the_tail_grows() {
     let (mut app, events, id) = anchored();
-    press(&mut app, &[KeyCode::End]);
+    chord(&mut app, KeyCode::End, KeyModifiers::CONTROL);
     draw(&mut app, 80, 24);
     let added = add_model_turn(&app, &id, &tall("Newest"), "");
     events.send(turn_event!(Append, &id, added)).unwrap();
@@ -3872,7 +3547,7 @@ fn a_pinned_window_holds_as_the_tail_grows() {
 
 #[test]
 fn a_wheel_turn_in_the_frame_of_end_scrolls_up_from_the_end() {
-    let end = Event::Key(key(KeyCode::End));
+    let end = Event::Key(KeyEvent::new(KeyCode::End, KeyModifiers::CONTROL));
     let inputs = |_| vec![end.clone(), turn(MouseEventKind::ScrollUp, 5, 5)];
     let [apart, within] = apart_and_within_a_frame(|| anchored().0, (80, 24), inputs);
     assert_eq!(within, apart);
@@ -3889,8 +3564,7 @@ fn a_page_up_in_the_frame_of_a_resize_pages_by_the_new_height() {
 fn the_row_total_settles_as_estimates_become_rows_shown() {
     let (mut app, _events) = start();
     fenced_chat(&mut app, 100);
-    to_transcript(&mut app);
-    press(&mut app, &[KeyCode::Home]);
+    chord(&mut app, KeyCode::Home, KeyModifiers::CONTROL);
     let mut buffer = draw(&mut app, 80, 24);
     assert_eq!(
         shown_transcript(&app).blocks.total(),

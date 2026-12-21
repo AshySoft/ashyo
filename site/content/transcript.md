@@ -1,6 +1,6 @@
 +++
 title = "Transcript"
-description = "The transcript is the conversation itself: your messages, the model's replies and any system messages, in order. It renders markdown, folds the model's reasoning out of the way, and lets you mark messages to edit, move, copy, hide or delete them. This page is about reading and working with messages; for swiping see [Swiping](@/swipes.md)."
+description = "The transcript is the conversation itself: your messages, the model's replies and any system messages, in order. It renders markdown, folds the model's reasoning out of the way, and gives each message buttons to copy, itemize, edit, move, hide or delete it. This page is about reading and working with messages; for swiping see [Swiping](@/swipes.md)."
 weight = 4
 
 [extra]
@@ -12,36 +12,18 @@ group = "Chatting"
 The transcript stays pinned to the bottom while new text arrives, so a streaming reply is always in view. Scroll up and it unpins; scroll back to the bottom and it pins again.
 
 - The **mouse wheel** scrolls three rows per notch with the pointer over the transcript.
-- <kbd>PageUp</kbd> and <kbd>PageDown</kbd> scroll by a screen, from the transcript, the composer or a message you are editing. With a range selected they extend it by a screen instead.
-- <kbd>Ctrl+Home</kbd> and <kbd>Ctrl+End</kbd>, with the composer focused, jump to the top and the bottom.
-- <kbd>Home</kbd> and <kbd>End</kbd>, with the transcript focused, scroll to either end as well.
+- <kbd>PageUp</kbd> and <kbd>PageDown</kbd> scroll by a screen, from the composer or a message you are editing.
+- <kbd>Ctrl+Home</kbd> and <kbd>Ctrl+End</kbd>, from the composer, jump to the top and the bottom.
 
-The view follows what you are working on: a mark moved off screen is placed a quarter of the way down, a message taller than the screen shows from its top, and an edit cursor, a moved message or the message a delete question is open for are kept in view.
+The view follows the cursor of a message you are editing, and keeps the message a delete question is open for in view.
 
-## Marking messages {#mark}
+## Message buttons {#buttons}
 
-Most things you do to a message start by marking it. Press <kbd>Ctrl+↑</kbd> to move focus into the transcript, then <kbd>↑</kbd> and <kbd>↓</kbd> to step the mark from message to message. An accent-colored `┃` runs down the left gutter beside the marked message while the transcript has focus. Clicking a message marks it too. When you switch to a chat with the transcript focused, the last message is marked.
+Point the mouse at a message and its header ends in a row of buttons: ⎘ to [copy](#copying) it, ⓘ to open its [prompt itemization](@/context.md#itemization), ✎ to [edit](#inline-editing) it, ↑ and ↓ to [move](#moving) it one place, ◉ to [hide](#hiding) it, shown as ○ on a hidden message to unhide it, and × to [delete](#deleting) it. The button under the pointer lights up. ⓘ is dimmed on a message you typed, ↑ on the first message and ↓ on the last, since there is nothing for them to do there. A header too long to leave room for the buttons goes without them, and no header shows them while you edit a message in place or search the transcript.
 
-To act on several messages at once, hold <kbd>Shift</kbd> with <kbd>↑</kbd> or <kbd>↓</kbd> to select a **range**; once a range exists, plain <kbd>↑</kbd> and <kbd>↓</kbd> extend it, and <kbd>Home</kbd> and <kbd>End</kbd> extend it to the first or last message. The status bar shows "N selected". <kbd>Esc</kbd> clears the range and leaves the mark where it is.
+A click on a button leaves the keys with the composer, apart from ✎, which hands them to the edit. While the chat is busy, ⎘ and ⓘ still work and the other buttons do nothing, and while a fork is opening, every button but ⎘ is refused. Until a long chat's older turns have [loaded](@/chats.md#loading), ⓘ does nothing.
 
-| Key | With the transcript focused |
-|---|---|
-| <kbd>↑</kbd> / <kbd>↓</kbd> | Move the mark, or extend a range. |
-| <kbd>Shift+↑</kbd> / <kbd>Shift+↓</kbd> | Start a range from the mark. |
-| <kbd>Home</kbd> / <kbd>End</kbd> | Scroll to either end, or extend a range to it. |
-| <kbd>PageUp</kbd> / <kbd>PageDown</kbd> | Scroll by a screen, or extend a range by a screen. |
-| <kbd>e</kbd> | Edit the marked message in place, unless a range of several messages is selected or the chat is busy. See [Editing a message](#inline-editing). |
-| <kbd>i</kbd> | Open the marked reply's [prompt itemization](@/context.md#itemization), even while a reply generates. On a message you typed, or a range of several messages, it does nothing. |
-| <kbd>Delete</kbd> | Ask to delete the marked message or range, unless the chat is busy. See [Deleting messages](#deleting). |
-| <kbd>-</kbd> / <kbd>+</kbd> | Move the marked message or range one place up or down, unless the chat is busy. See [Moving messages](#moving). |
-| <kbd>h</kbd> | Hide the marked message or range, or unhide it, unless the chat is busy. See [Hiding messages](#hiding). |
-| <kbd>←</kbd> / <kbd>→</kbd> | Swipe the last reply while nothing is generating, when it is the only message marked. See [Swiping](@/swipes.md#swipes). |
-| <kbd>Ctrl+F</kbd> | Open the [search](#search), from the composer too. |
-| <kbd>n</kbd> / <kbd>N</kbd> | Jump to the next or previous search match, wrapping around. |
-| <kbd>c</kbd> | Jump to where the last prompt's history began. See [the context marker](#message-cards). |
-| <kbd>Esc</kbd> | Clear the range; the mark stays. |
-
-Search, <kbd>n</kbd>, <kbd>N</kbd>, <kbd>c</kbd> and <kbd>i</kbd> wait until a long chat's older turns have loaded; see [Opening long chats](@/chats.md#loading). Other <kbd>Ctrl</kbd> and <kbd>Alt</kbd> combinations are ignored in the transcript, apart from the [global keys](@/composer.md#focus).
+To work on several messages at once, use the commands in the composer, which take [message numbers](@/composer.md#message-numbers): `/copy`, `/delete`, `/move`, `/hide` and `/unhide`.
 
 ## Message cards {#message-cards}
 
@@ -60,12 +42,10 @@ Seraphina · #12 · 2026-10-17 10:42am · 128t · edited
 
 The provider and model that wrote a reply, and how long it took to generate, are listed in its [itemization](@/context.md#overview).
 
-The marked message's header, and the header of the message under the mouse pointer, end in a row of buttons: ⎘ to [copy](#copying) it, ✎ to [edit](#inline-editing) it, ↑ and ↓ to [move](#moving) it one place, ◉ to [hide](#hiding) it, shown as ○ on a hidden message to unhide it, and × to [delete](#deleting) it. A click on one does exactly what its key does on that message, so deleting still asks first. While the chat is busy, ⎘ still copies and the other buttons do nothing. The button under the pointer lights up. ↑ is dimmed on the first message and ↓ on the last, since there is nowhere to move, and a header too long to leave room for the buttons goes without them. While you edit a message in place, no header shows its buttons.
-
 A few more things you will see in the transcript:
 
 - When the last reply is a message you can swipe, a counter such as "‹ 2/3 ›" sits under its text after a blank line and shows which of its turn's messages is showing, or "‹ 1/1 ›" while the turn holds only that one. See [Swiping](@/swipes.md#swipes).
-- A row of hyphens across the page in the warning color marks where the model's view of the history began on the last generation; everything above it was not sent. Press <kbd>c</kbd> to jump to it. **Show context marker** (on) controls it, and [Context and budget](@/context.md) explains why the model sees less than you do.
+- A row of hyphens across the page in the warning color marks where the model's view of the history began on the last generation; everything above it was not sent. **Show context marker** (on) controls it, and [Context and budget](@/context.md) explains why the model sees less than you do.
 - An empty chat reads "No messages yet."
 - Code blocks and tables are never wrapped. A line too wide for the page is cut with "…" at the page's edge, in the centered [reading page](@/screen.md#reading-format) as on a narrow window. Code blocks have a filled background across the page's full width.
 
@@ -77,7 +57,7 @@ Models that think before they answer send that thinking separately, and Ashyo ke
 
 To open or fold a single reply's reasoning, click its "Thought" line, which lights up while the mouse pointer is over it. The line stays where it is and the reasoning opens below it. A reply you open or fold this way stays so until you flip Verbose mode, which sets every reply back to match it, or until you close the chat. A "Thinking…" line still streaming does not respond to a click.
 
-Press <kbd>Alt+V</kbd> from the composer or the transcript to flip Verbose mode, and the status bar says "verbose on" or "verbose off" for three seconds. The flip is saved as the **Verbose mode** row on the Appearance tab, so the next start keeps it.
+Press <kbd>Alt+V</kbd> from the composer, a message you are editing or a search to flip Verbose mode, and the status bar says "verbose on" or "verbose off" for three seconds. The flip is saved as the **Verbose mode** row on the Appearance tab, so the next start keeps it.
 
 ## Streaming {#streaming}
 
@@ -89,19 +69,19 @@ Press <kbd>Ctrl+Q</kbd> to stop, from anywhere in Ashyo, a box included. Once th
 
 ## Editing a message {#inline-editing}
 
-[Mark](#mark) a message and press <kbd>e</kbd>, and its text is swapped for an editor right where it sits, with the hint "editing (enter: save, esc: cancel)". It edits like the [composer](@/composer.md#editing), with the same keys for typing, moving, selecting, deleting and undo, and a click in it places the cursor and a drag selects. Its undo history starts empty each time you open it. <kbd>Ctrl+C</kbd> and <kbd>Ctrl+X</kbd> copy and cut its selection, and a paste, with <kbd>Ctrl+V</kbd> or your terminal's own paste, goes into it. <kbd>PageUp</kbd> and <kbd>PageDown</kbd> scroll the transcript around it. <kbd>Enter</kbd> saves and <kbd>Esc</kbd> cancels. On a range of several messages, or while the chat is busy, <kbd>e</kbd> does nothing.
+Click ✎ in a message's [header](#buttons), and its text is swapped for an editor right where it sits, with the hint "editing (enter: save, esc: cancel)". The editor takes your keys. It edits like the [composer](@/composer.md#editing), with the same keys for typing, moving, selecting, deleting and undo, and a click in it places the cursor and a drag selects. Its undo history starts empty each time you open it. <kbd>Ctrl+C</kbd> and <kbd>Ctrl+X</kbd> copy and cut its selection, and a paste, with <kbd>Ctrl+V</kbd> or your terminal's own paste, goes into it. <kbd>PageUp</kbd> and <kbd>PageDown</kbd> scroll the transcript around it. <kbd>Enter</kbd> saves and <kbd>Esc</kbd> cancels, and either way the keys go back to the composer. A click in the composer lets you type there while the edit stays open, and a click in the edit goes back to it. While the chat is busy, ✎ does nothing.
 
 An edit changes the message in place, and the text it had is gone. Editing a reply changes only its text, and its reasoning stays as the model wrote it. On save, the context template's [formatting](@/prompt.md#formatting) applies, and the header shows the edit time with "edited". If you quit with an edit open, the [quit question](@/screen.md#notice-line) says so.
 
 ## Deleting messages {#deleting}
 
-[Mark](#mark) a message, or select a range, and press <kbd>Delete</kbd>. Ashyo asks "Delete?", or "Delete N messages?" for a range, with **Keep** and **Delete**, defaulting to Keep; <kbd>Esc</kbd> closes the question. Deleting removes the messages for good, a reply together with every message of its turn, and the status bar shows "deleted N messages" for three seconds. The messages after them are numbered again from where the deleted ones were.
+Click × in a message's [header](#buttons). Ashyo asks "Delete?" with **Keep** and **Delete**, defaulting to Keep, and <kbd>Esc</kbd> closes the question. Deleting removes messages for good, a reply together with every message of its turn, and the status bar shows "deleted N messages" for three seconds. The messages after them are numbered again from where the deleted ones were.
 
-While the chat is busy, <kbd>Delete</kbd> does nothing. `/delete` in the composer deletes by [message number](@/composer.md#message-numbers) and waits for the chat to be free instead.
+While the chat is busy, × does nothing. `/delete` in the composer deletes by [message number](@/composer.md#message-numbers), several at once and without asking, and waits for the chat to be free instead.
 
 ## Moving messages {#moving}
 
-[Mark](#mark) a message, or select a range, and press <kbd>-</kbd> to move it up one place or <kbd>+</kbd> to move it down one place. It swaps places with its neighbor, and the mark or range goes with it, the view following the marked message. <kbd>-</kbd> does nothing when the selection starts at the first message, <kbd>+</kbd> when it ends at the last, and both do nothing while the chat is busy.
+Click ↑ in a message's [header](#buttons) to move it up one place, or ↓ to move it down one place. It swaps places with its neighbor. ↑ does nothing on the first message, ↓ on the last, and both do nothing while the chat is busy.
 
 To move messages farther, or several that are not next to each other, use `/move` in the composer with their [numbers](@/composer.md#message-numbers) and a position. The first of them lands at the position and the rest follow it in their order: `/move 5-7 2` puts messages 5, 6 and 7 at 2, 3 and 4, and `/move 5-7 6` puts them at 6, 7 and 8, with message 8 moving up to 5. A position that would carry the last of them past the end of the chat is refused with "usage: /move &lt;n,n-m> &lt;position>", and while the chat is busy `/move` waits in the composer.
 
@@ -109,17 +89,19 @@ A move reorders the chat in place, each message taking its swipes along, and not
 
 ## Hiding messages {#hiding}
 
-A hidden message stays in the transcript, keeps its number and is labeled "hidden", but is left out of the prompt, so the model never sees it. Its text is drawn dimmed so you can tell it apart at a glance, and so is the waiting text of a swipe, while its header and its reasoning keep their usual colors. [Mark](#mark) a message and press <kbd>h</kbd> to hide it, and press <kbd>h</kbd> again to unhide it. On a range, <kbd>h</kbd> unhides every message in it while any of them is hidden, and hides them all otherwise.
+A hidden message stays in the transcript, keeps its number and is labeled "hidden", but is left out of the prompt, so the model never sees it. Its text is drawn dimmed so you can tell it apart at a glance, and so is the waiting text of a swipe, while its header and its reasoning keep their usual colors. Click ◉ in a message's [header](#buttons) to hide it, and ○ to unhide it.
 
-While the chat is busy, <kbd>h</kbd> does nothing. `/hide` and `/unhide` in the composer hide and unhide by [message number](@/composer.md#message-numbers) and wait for the chat to be free instead.
+While the chat is busy, ◉ and ○ do nothing. `/hide` and `/unhide` in the composer hide and unhide by [message number](@/composer.md#message-numbers) and wait for the chat to be free instead.
 
 ## Searching the transcript {#search}
 
-Press <kbd>Ctrl+F</kbd> from the transcript or the composer. Focus moves to the transcript, and a "🔍 query" line appears over the top row of the transcript as you type; the status bar stays as it was. <kbd>Enter</kbd> runs the search and <kbd>Esc</kbd> cancels it. Your terminal's own paste goes into the field. The field has no undo.
+Press <kbd>Ctrl+F</kbd> in the composer. A "🔍 query" line appears over the top row of the transcript and takes your typing, and the status bar stays as it was. Your terminal's own paste goes into the field, and the field has no undo. <kbd>Enter</kbd> runs the search, and does nothing while the field is empty.
 
-The search ignores case, including accented and non-Latin letters, and looks at the text as it is shown rather than the raw markdown. The current match is bold in the accent color and the others are drawn in the search colors; the status bar reads "3/17", or "no matches". <kbd>n</kbd> and <kbd>N</kbd> step to the next and previous match, one at a time even when a line holds several, wrapping around and scrolling the match into view; if the chat has changed since you searched, they search again first. A reply being swiped is skipped, as are blank text and the text of a message you are editing, and highlights stop at the "…" of a cut line.
+Once the search runs, the line keeps showing your query: <kbd>n</kbd> and <kbd>N</kbd> step through the matches, and every other key does nothing apart from <kbd>Esc</kbd>, <kbd>Ctrl+Q</kbd> and <kbd>Alt+V</kbd>. <kbd>Esc</kbd>, before or after the search runs, closes the line, clears every highlight and gives the keys back to the composer, and until then a click in the composer does nothing. <kbd>Ctrl+F</kbd> does nothing while you edit a message in place, or until a long chat's older turns have [loaded](@/chats.md#loading).
 
-The search also covers the [reasoning](#reasoning) of each reply whose reasoning is shown, by Verbose mode or by a click on its "Thought" line, and the matches in a reply's reasoning come before the matches in its text. Folded reasoning is never searched, and the "Thought" line itself never matches. Opening or folding one reply's reasoning while a search stands updates its matches and leaves the view where it is. The match you were on stays current, and the counter on the status bar renumbers it. If you fold the reasoning that holds it, the next match after that reasoning becomes current, or the first match in the transcript if none follows. If you flip Verbose mode while a search stands, with <kbd>Alt+V</kbd> or the **Verbose mode** row on the Appearance tab, the search runs again at once and jumps to the first match in the transcript. A chat you had switched away from runs its search again the next time you show it, opening on its first match.
+The search ignores case, including accented and non-Latin letters, and looks at the text as it is shown rather than the raw markdown. The current match is bold in the accent color and the others are drawn in the search colors; the status bar reads "3/17", or "no matches". <kbd>n</kbd> and <kbd>N</kbd> step to the next and previous match, one at a time even when a line holds several, wrapping around and bringing the match into view on the row under the search line; if the chat has changed since you searched, they search again first. A reply being swiped is skipped, as are blank text and the text of a message you are editing, and highlights stop at the "…" of a cut line.
+
+The search also covers the [reasoning](#reasoning) of each reply whose reasoning is shown, by Verbose mode or by a click on its "Thought" line, and the matches in a reply's reasoning come before the matches in its text. Folded reasoning is never searched, and the "Thought" line itself never matches. Opening or folding one reply's reasoning during a search updates its matches and leaves the view where it is. The match you were on stays current, and the counter on the status bar renumbers it. If you fold the reasoning that holds it, the next match after that reasoning becomes current, or the first match in the transcript if none follows. If you flip Verbose mode with <kbd>Alt+V</kbd> during a search, the search runs again at once and jumps to the first match in the transcript.
 
 ## Copying from the transcript {#copying}
 

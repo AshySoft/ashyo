@@ -8,9 +8,9 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Widget};
 use uuid::Uuid;
 
-use super::app::{Act, App, Focus, Report, Selection};
+use super::app::{Act, App, Report, Selection};
 use super::board::Board;
-use super::chat::Key;
+use super::chat::{Blocks, Key};
 use super::commands::{COMMANDS, argument_hint};
 use super::completion::LIMIT;
 use super::editor::Grid;
@@ -20,6 +20,7 @@ use super::session::Session;
 use super::status;
 use super::surface::Surface;
 use super::theme::{self, P, bold, fg, highlight};
+use super::transcript::Drawn;
 
 pub const MIN_WIDTH: u16 = 24;
 pub const MIN_HEIGHT: u16 = 12;
@@ -35,7 +36,7 @@ fn draw_acts(
     buffer: &mut Buffer,
     (x, y): (u16, u16),
     hidden: bool,
-    (first, last): (bool, bool),
+    (first, last, itemizes): (bool, bool, bool),
     pointer: Option<Position>,
 ) -> Vec<(Rect, Act)> {
     let mut acts = Vec::new();
@@ -43,6 +44,7 @@ fn draw_acts(
         let cell = Rect::new(x + n, y, 1, 1);
         let glyph = match act {
             Act::Copy => "⎘",
+            Act::Itemize => "ⓘ",
             Act::Edit => "✎",
             Act::Up => "↑",
             Act::Down => "↓",
@@ -50,7 +52,7 @@ fn draw_acts(
             Act::Hide => "◉",
             Act::Delete => "×",
         };
-        let dead = (act == Act::Up && first) || (act == Act::Down && last);
+        let dead = (act == Act::Up && first) || (act == Act::Down && last) || (act == Act::Itemize && !itemizes);
         let color = match pointer {
             _ if dead => P.dim,
             Some(at) if cell.contains(at) => P.text,
@@ -313,14 +315,14 @@ impl App {
 
     fn render_search(&mut self, buffer: &mut Buffer) {
         let Some((taken, line)) = self.search_line() else {
-            self.search = None;
-            return;
+            return self.end_search();
         };
+        let ran = self.search_ran();
         let Some(search) = &mut self.search else {
             return;
         };
         cover(buffer, taken, P.base);
-        search.line(buffer, line);
+        search.line(buffer, line, !ran);
     }
 
     fn render_resize(&self, buffer: &mut Buffer) {
@@ -349,7 +351,7 @@ impl App {
         (self.acts, self.cards) = (Vec::new(), Vec::new());
         self.editing = Grid::default();
         let pointer = self.pointer.filter(|_| self.boxes.is_empty() && self.confirmation().is_none());
-        let focused = self.focus == Focus::Transcript;
+        let searching = self.search.is_some();
         let (left, text) = (self.transcript_left(), self.transcript_width() as u16);
         let Some((session, look, visible)) = self.session() else {
             let waiting = match (self.saving.first(), self.opening.last()) {
@@ -372,15 +374,23 @@ impl App {
         if follow {
             session.follow(&look, visible);
         }
+        let asked = session.confirmation.as_ref().map(|asked| asked.turn);
         let mut shown = session.window(&look, visible, scheme);
-        if session.confirmation.is_some() && !shown.iter().any(|(_, row, _)| row.marked) {
-            session.show_marked(&look, visible);
+        let at_asked = |shown: &[Drawn], blocks: &Blocks| {
+            let mut rows = shown
+                .iter()
+                .enumerate()
+                .filter(|(_, ((block, _), ..))| asked.is_some_and(|turn| blocks.list()[*block].key == Key::Turn(turn)));
+            let cut = rows.clone().next().filter(|(_, ((_, row), ..))| *row > 0);
+            rows.find(|(_, (_, row, _))| row.header).or(cut).map(|(y, _)| y)
+        };
+        if let Some(turn) = asked.filter(|_| at_asked(&shown, &session.transcript.blocks).is_none()) {
+            session.show_turn(turn, &look, visible);
             shown = session.window(&look, visible, scheme);
         }
         let bounds = session.selection_bounds().filter(|_| session.selection.on);
         let (mut thoughts, mut editing) = (Vec::new(), Grid { columns: usize::from(text), ..Grid::default() });
         let (mut acts, mut cards) = (Vec::new(), Vec::<(Rect, Uuid)>::new());
-        let single = session.chat.selection().is_some_and(|(first, last)| first == last);
         let over = pointer.filter(|at| (left..left + text).contains(&at.x));
         let hovered = over.and_then(|at| shown.get(usize::from(at.y))).map(|((block, _), ..)| *block);
         for (i, (spot, row, lit)) in shown.iter().enumerate() {
@@ -391,19 +401,15 @@ impl App {
                     _ => cards.push((Rect::new(left, y, text, 1), turn)),
                 }
                 let at = session.chat.place(turn);
-                let shows =
-                    session.chat.edit.is_none() && (hovered == Some(spot.0) || (focused && row.marked && single));
+                let shows = !searching && session.chat.edit.is_none() && hovered == Some(spot.0);
                 if let Some(at) =
                     at.filter(|_| shows && row.header && row.line.width() + ACTS_WIDTH < usize::from(text))
                 {
-                    let ends = (at == 0, at + 1 == session.chat.turns.len());
+                    let ends = (at == 0, at + 1 == session.chat.turns.len(), session.chat.itemizes(at));
                     let x = left + text - ACTS_WIDTH as u16;
                     let drawn = draw_acts(buffer, (x, y), session.chat.turns[at].hidden, ends, pointer);
                     acts.extend(drawn.into_iter().map(|(cell, act)| (cell, act, turn)));
                 }
-            }
-            if focused && row.marked {
-                buffer[(left - TRANSCRIPT_GUTTER, y)].set_symbol("┃").set_style(fg(P.accent));
             }
             buffer.set_line(left, y, &row.line, text + u16::from(row.field.is_some()));
             if let Some(field_row) = row.field {
@@ -442,8 +448,8 @@ impl App {
                 }
             }
         }
+        let anchor = at_asked(&shown, &session.transcript.blocks);
         (self.thoughts, self.editing, self.acts, self.cards) = (thoughts, editing, acts, cards);
-        let anchor = shown.iter().position(|(_, row, _)| row.marked);
         let asked = self.shown.as_mut().and_then(|session| session.confirmation.as_mut());
         if let (Some(asked), Some(y)) = (asked, anchor) {
             asked.popup.draw(buffer, Rect::new(0, 0, self.size.0, self.layout.visible()), (left, y as u16), P.shadow);
@@ -461,7 +467,7 @@ impl App {
         let top = self.layout.text_top();
         let body = usize::from(self.layout.body);
         let (left, text) = (self.transcript_left(), self.transcript_width() as u16);
-        let (aside, focused) = (self.aside(), self.focus == Focus::Composer);
+        let (aside, focused) = (self.aside(), !self.edit_focused() && self.search.is_none());
         let Some(Session { composer, composer_offset, .. }) = &mut self.shown else {
             return;
         };

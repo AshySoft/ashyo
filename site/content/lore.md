@@ -224,7 +224,7 @@ Every field of a lore entry, in the groups the editor shows them.
 
 ## Seeing why an entry did or did not fire {#debugging}
 
-Lore is the part of a prompt most likely to surprise you, so every reply keeps a record of what its lore did. Mark the reply in the transcript and press <kbd>i</kbd>. The [itemization](@/context.md#itemization) shows each lore entry that made it into the prompt with the reason it fired, and lists the entries that were skipped with the reason they were not.
+Lore is the part of a prompt most likely to surprise you, so every reply keeps a record of what its lore did. Click ⓘ in the reply's header in the transcript. The [itemization](@/context.md#itemization) shows each lore entry that made it into the prompt with the reason it fired, and lists the entries that were skipped with the reason they were not.
 
 A fired entry is labeled with its trigger: **Constant**, **Decorator @@activate**, or **Matched "key"** followed by where the match was found when that was another entry's content during recursion or a message reached by a widened scan, and by the secondary clause that applied. A sticky entry reads **Sticky, N more messages**. An entry that won its group says how: most keys, prioritized, weighted pick, kept by group, or sticky. One that passed its roll shows "rolled X of Y%".
 

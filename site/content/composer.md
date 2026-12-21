@@ -139,19 +139,19 @@ With **Show message indices** on (the default), every message header shows its n
 
 ## Focus and global keys {#focus}
 
-Keys always go to the part of the screen that has focus: the composer or the transcript. <kbd>Ctrl+↑</kbd> moves focus up into the transcript and <kbd>Ctrl+↓</kbd> back down to the composer; a click does the same. Leaving the transcript clears its mark, and entering it with <kbd>Ctrl+↑</kbd> marks the last message. Leaving the composer closes the completion dock. A few keys work the same from either place:
+Your keys go to the composer, apart from three times. While you [edit a message](@/transcript.md#inline-editing) in place, they go to the edit, until <kbd>Enter</kbd> or <kbd>Esc</kbd> ends it or you click the composer. While you [search the transcript](@/transcript.md#search), they go to the search until <kbd>Esc</kbd> ends it. While a [delete question](@/transcript.md#deleting) is open, they go to it until you answer it. A click in the transcript, or a drag that copies from it, leaves your keys where they were. Opening an edit, a delete question or a search closes the completion dock. A few keys work the same wherever your keys go:
 
 <kbd>Ctrl+Q</kbd>
-: Stops the shown chat's reply while one is generating. When the shown chat has no reply generating, it quits as `/quit` does, so pressing it twice during a reply stops the reply and then asks whether to quit. It works anywhere in Ashyo: the composer, the transcript, its search and every box and popup. Only the quit question itself ignores it. With a box open, the question shows on the last row of the box's footer.
+: Stops the shown chat's reply while one is generating. When the shown chat has no reply generating, it quits as `/quit` does, so pressing it twice during a reply stops the reply and then asks whether to quit. It works anywhere in Ashyo: the composer, a message you are editing, the transcript search and every box and popup. Only the quit question itself ignores it. With a box open, the question shows on the last row of the box's footer.
 
 <kbd>Alt+V</kbd>
-: Flips **Verbose mode**, which unfolds or folds every reply's [reasoning](@/transcript.md#reasoning), and saves it. It works from the composer, the transcript, its search and a delete question, and does nothing while a box or the quit question is open.
+: Flips **Verbose mode**, which unfolds or folds every reply's [reasoning](@/transcript.md#reasoning), and saves it. It works from the composer, a message you are editing, the transcript search and a delete question, and does nothing while a box or the quit question is open.
 
 <kbd>Esc</kbd>
-: Does one thing in each place: in the transcript it clears the selected range, and in the composer, pressed twice within 300 ms, it puts the text aside in the [input history](#history). It leaves a selection in the composer alone, which clears when you move the cursor or type.
+: Pressed twice within 300 ms in the composer, it puts the text aside in the [input history](#history). It leaves a selection in the composer alone, which clears when you move the cursor or type. In a message you are editing it cancels the edit, and in the transcript search it ends the search.
 
 <kbd>Ctrl+F</kbd>
-: Opens the [transcript search](@/transcript.md#search) and moves focus to the transcript, so <kbd>n</kbd> and <kbd>N</kbd> step through the matches once it runs. It does nothing while you edit a message in place.
+: Opens the [transcript search](@/transcript.md#search) from the composer, so <kbd>n</kbd> and <kbd>N</kbd> step through the matches once it runs, until <kbd>Esc</kbd> ends it. It does nothing while you edit a message in place.
 
 <kbd>Alt+C</kbd>
 : Opens the [chat picker](@/chats.md#picker).
@@ -166,16 +166,16 @@ Keys always go to the part of the screen that has focus: the composer or the tra
 : Opens the [log viewer](@/files.md#log-viewer), as `/log` does.
 
 <kbd>Alt+M</kbd>
-: Opens the [model dialog](#model-dock) when the composer has focus, leaving what you have typed in place.
+: Opens the [model dialog](#model-dock) from the composer, leaving what you have typed in place.
 
 <kbd>Alt+N</kbd>
-: Starts a [new chat](@/chats.md#open-chats) when the composer has focus, as `/new` does. What you have typed stays with the chat you were in, unless that chat is new with nothing sent in it yet, in which case the chat and your text are discarded.
+: Starts a [new chat](@/chats.md#open-chats) from the composer, as `/new` does. What you have typed stays with the chat you were in, unless that chat is new with nothing sent in it yet, in which case the chat and your text are discarded.
 
 <kbd>Alt+W</kbd>
 : Closes the shown chat, as `/close` does, and shows the next open one or the [chat picker](@/chats.md#picker).
 
 <kbd>PageUp</kbd> / <kbd>PageDown</kbd>
-: Scroll the transcript by a screen, or extend a range selected in it by a screen. They never scroll the composer, which scrolls only to keep the cursor's row in view.
+: Scroll the transcript by a screen. They never scroll the composer, which scrolls only to keep the cursor's row in view.
 
 <kbd>Ctrl+Home</kbd> / <kbd>Ctrl+End</kbd>
 : From the composer, jump the transcript to its top or bottom.

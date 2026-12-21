@@ -32,11 +32,9 @@ fn inspecting(path: &str) -> (App, Generate) {
     app.refresh();
     command(&mut app, "/inspect");
     let generate = if path == "send" {
-        app.focus = Focus::Composer;
         submit(&mut app, "Hi");
         Generate::Send("Hi".to_owned())
     } else {
-        mark(&mut app, 1);
         press(&mut app, &[KeyCode::Right]);
         Generate::Swipe(tail.id)
     };
@@ -87,8 +85,7 @@ fn enter_sends_the_prompt_the_preview_froze() {
 fn an_unrecorded_itemization_shows_nothing_and_has_no_views() {
     let (mut app, _events) = start();
     reply_chat(&mut app, "Answer.");
-    mark(&mut app, 0);
-    press(&mut app, &[KeyCode::Char('i')]);
+    button(&mut app, Glyph::Itemize, 0);
     assert_eq!(box_title(&mut app), "Prompt itemization");
     assert_shows(&mut app, "Nothing to show for this message.");
     press(&mut app, &[KeyCode::Tab]);

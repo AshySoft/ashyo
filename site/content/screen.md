@@ -12,11 +12,11 @@ group = "Chatting"
 From top to bottom, the window holds these rows. Only the transcript, the composer, the status bar and the blank row under it are always there; the rest appear when they have something to say.
 
 ```
-┃  Player · #1 · 2026-10-17 10:42am                                ┐
-┃  Hello there.                                                    │
-┃                                                                  │ transcript
-┃  Seraphina · #2 · 2026-10-17 10:42am                             │
-┃  "Welcome, traveler," she says, lowering her hood.               ┘
+   Player · #1 · 2026-10-17 10:42am                                ┐
+   Hello there.                                                    │
+                                                                   │ transcript
+   Seraphina · #2 · 2026-10-17 10:42am                             │
+   "Welcome, traveler," she says, lowering her hood.               ┘
    no message #9; the chat has 2 messages                          notice line
    model       Open the model picker…                              completion dock, while typing a command
                                                                    ┐
@@ -26,18 +26,18 @@ From top to bottom, the window holds these rows. Only the transcript, the compos
                                                                    blank row
 ```
 
-- **Transcript.** The conversation. It keeps at least six rows however much the other parts grow, as long as the window has room for them. A window too short for that shows fewer. A three-column gutter on its left holds the focus bar in its outer column, and each message's header and text start right after the gutter. See [Transcript](@/transcript.md).
+- **Transcript.** The conversation. It keeps at least six rows however much the other parts grow, as long as the window has room for them. A window too short for that shows fewer. A three-column gutter sits on its left, and each message's header and text start right after it. See [Transcript](@/transcript.md).
 - **Quit question.** One row in the warning color, docked above the notice line when you ask to quit.
 - **Notice line.** One row for refusals, failures, notices and progress messages. While a box is open, what you do in the box reports in the box's own footer instead, and with no chat shown every report goes there.
 - **Composer.** Where you type, on a band of the scheme's [shadow color](#themes) under one blank row, sitting right on the status bar. The band has a shaded row above your text and another below it. It grows as you write, up to 12 rows of text or a quarter of the window's rows, whichever is fewer, so a 24-row window shows at most 6 rows of text and an 80-row window 12, then scrolls. A box opened over it leaves it at the height your draft gives it. Each open chat has its own composer. See [Composer and commands](@/composer.md).
-- **Completion dock.** Opens right above the composer while you type a command, in the same shadow color as the composer's band, so the two read as one panel. It covers the blank row above the composer first, then the notice line, then the bottom of the transcript, as far as the transcript's top row if it must, while the composer and the status bar stay put. The transcript keeps its rows and its scroll position underneath, so none of its text moves when the dock opens or closes, and the mouse never reaches what the dock covers. A transcript search line closes when the dock covers every row of the transcript. The dock closes when focus leaves the composer or a box opens.
+- **Completion dock.** Opens right above the composer while you type a command, in the same shadow color as the composer's band, so the two read as one panel. It covers the blank row above the composer first, then the notice line, then the bottom of the transcript, as far as the transcript's top row if it must, while the composer and the status bar stay put. The transcript keeps its rows and its scroll position underneath, so none of its text moves when the dock opens or closes, and the mouse never reaches what the dock covers. The dock closes when you open a message's edit, a delete question or a search, or when a box opens.
 - **Status bar.** The row above the window's last row, which always stays blank. It reaches exactly as far as the composer's band on each side. See [below](#status-bar).
 
 On a wide window, every row under the transcript, from the quit question down to the status bar, narrows to the centered [reading page](#reading-format), with side panels filling the window on either side.
 
 The transcript, the composer, the completion dock and the lists in boxes scroll with their keys and the mouse wheel when they hold more rows than they can show. A list in a box or a popup keeps its full width whether it scrolls or not.
 
-Focus is either on the transcript or on the composer. Press <kbd>Ctrl+↑</kbd> or <kbd>Ctrl+↓</kbd> to move it, or click the part you want. The composer shows its cursor while it has focus, and an accent bar runs down the transcript's gutter beside the marked message while the transcript has it.
+Your keys go to the composer, to a message you are editing in place, or to the transcript search while it is open; see [Focus and global keys](@/composer.md#focus). The composer shows its cursor while it takes your keys.
 
 Ashyo sets the window title to `ashyo`. It needs a window of at least 24 columns by 12 rows; below that it shows a centered red "Terminal too small" notice saying what it needs, and holds every key until you resize. With no chat shown there is no transcript, notice line or composer, and the [chat picker](@/chats.md#picker) stays up over the screen. While a chat is being saved on the way out, or opened from the picker, the transcript's place reads "Saving *name*…" or "Opening *name*…".
 
@@ -54,7 +54,7 @@ The status bar tells you where you are and how full the model's context is. Read
 
 - The **chat name** in a dim gray. A chat you have not named shows its file name without the `.db` ending.
 - "inspect" in the warning color when the [prompt inspector](@/context.md#inspector) is on for this chat.
-- "N selected" while a [range](@/transcript.md#mark) of messages is selected, and "3/17" or "no matches" while a [search](@/transcript.md#search) is active.
+- "3/17" or "no matches" while a [search](@/transcript.md#search) has run.
 - Short confirmations that stay for three seconds: "copied", "deleted N messages", "saved preset", and "verbose on" or "verbose off" when you flip [Verbose mode](@/transcript.md#reasoning). When no chat is shown, these appear alone.
 
 On the right, in the same dim gray as the chat name, is the chat's **model**, then " · " and the **context usage** as "used (pct%)": the tokens the last prompt used, shortened to forms like `12.3K` and `1.25M`, and their share of the budget that prompt had to fit in, rounded down to a whole percent. It is the same share the bar in the reply's [itemization](@/context.md#itemization) shows. What counts as used, and what the budget is, is explained in [Context and budget](@/context.md#budget). The model's name lights up when the mouse pointer is over it, and clicking it opens the [model dialog](@/composer.md#model-dock).
@@ -79,7 +79,7 @@ After the scanner come "interrupt" in bold and "ctrl+q" in the dim gray, then " 
 
 When the window is too narrow for the whole bar, the right side goes first, all of it at once. If the left side still does not fit, the pieces after the chat name, or after the scanner and its time while a reply is generating, go one at a time, starting with the nearest.
 
-While you type a transcript search, a "🔍 query" line appears over the transcript's top row, and the status bar itself is unchanged. It shows up as soon as you press <kbd>Ctrl+F</kbd>, even while empty, and stays until <kbd>Enter</kbd> or <kbd>Esc</kbd>. A box that opens on its own while you type, such as the chat picker when the shown chat fails to load, closes the search line as <kbd>Esc</kbd> would, dropping what you typed, and takes your keys from then on. A transcript search closes the same way when its chat closes on its own while another chat is open, and the chat shown next takes your keys.
+While you search the transcript, a "🔍 query" line covers the transcript's top row, and the status bar itself is unchanged. It shows up as soon as you press <kbd>Ctrl+F</kbd>, even while empty, and stays until <kbd>Esc</kbd>. A box that opens on its own during a search, such as the chat picker when the shown chat fails to load, ends the search as <kbd>Esc</kbd> would, dropping what you typed, and takes your keys from then on. A search ends the same way when its chat closes on its own while another chat is open, and the chat shown next takes your keys.
 
 ## Notice and quit lines {#notice-line}
 
@@ -134,11 +134,11 @@ Each scheme also has a shadow color, one step lighter than a dark scheme's backg
 
 ## Reading width {#reading-format}
 
-On a wide window the transcript sits in a centered page 150 columns wide, so long lines stay easy to read. A message's header and its text both start at the page's left edge. When the window is too narrow to hold that page beside its margins, the transcript uses the full width instead. The page has three columns of space on each side. The focus bar sits in the outermost column on the left, and the rest of those columns stay empty, apart from one case: while you are [editing a message](@/transcript.md#inline-editing), the cursor at the end of a full row sits in the first column on the right.
+On a wide window the transcript sits in a centered page 150 columns wide, so long lines stay easy to read. A message's header and its text both start at the page's left edge. When the window is too narrow to hold that page beside its margins, the transcript uses the full width instead. The page has three columns of space on each side. Those columns stay empty, apart from one case: while you are [editing a message](@/transcript.md#inline-editing), the cursor at the end of a full row sits in the first column on the right.
 
 The "No messages yet." of an empty chat lines up with the page's text. A code block or table wider than the page stays inside it and is cut with "…" at the page's edge; see [Message cards](@/transcript.md#message-cards).
 
-While the page is centered, the space on each side of it is a side panel in the scheme's [shadow color](#themes), running from the top of the window to the bottom. Three columns of plain background separate the page's text from each panel: on the left they hold the focus bar, and on the right they stay empty but for that editing cursor. A side with no room past those three columns has no panel. The panels are empty and ignore the mouse: a click or a wheel turn over them does nothing unless it lands on a box drawn there.
+While the page is centered, the space on each side of it is a side panel in the scheme's [shadow color](#themes), running from the top of the window to the bottom. Three columns of plain background separate the page's text from each panel, and they stay empty but for that editing cursor on the right. A side with no room past those three columns has no panel. The panels are empty and ignore the mouse: a click or a wheel turn over them does nothing unless it lands on a box drawn there.
 
 The rows under the transcript line up with the page: the quit question, the notice line, the composer, the completion dock and the status bar. The composer's band reaches one column past the page on each side, with your text in the page's own columns, and the dock's shadow, the fill of its highlighted row and the status bar reach exactly as far. Boxes still center on the whole window and draw over the panels.
 
@@ -147,7 +147,7 @@ The rows under the transcript line up with the page: the quit question, the noti
 Ashyo listens for mouse presses, drags and pointer movement when your terminal reports them. You never need the mouse, but it is handy.
 
 - **Wheel.** Scrolls three rows per notch. While a box is open, the wheel scrolls the box with the pointer over it and does nothing elsewhere. Otherwise it scrolls whatever is under the pointer: the completion dock, the composer or the transcript. In the composer, scrolling drags the cursor along with the view. Over the quit question, the notice line or the blank row above the composer while the completion dock does not cover them, the status bar, the blank row under it and the "🔍 query" line of a transcript search, it does nothing.
-- **Click.** Gives focus to the part you clicked and clears any selection. In the transcript a click marks the message under the pointer and starts a selection, except that a click on a reply's "Thought" line opens or folds its [reasoning](@/transcript.md#reasoning), and a click on one of a header's [buttons](@/transcript.md#message-cards) acts on its message; in the composer, and in any other text you can type in, such as a message you are editing, a search line or a field in a box, it places the cursor. In a list inside a box, a click highlights the row under the pointer, as [Boxes](#boxes) explains. Clicking a tab in a tab strip switches to it. Clicking the model's name on the [status bar](#status-bar) opens the model dialog. A click on the completion dock does nothing, and while a box is open, a click outside the box closes it, as [Boxes](#boxes) explains.
+- **Click.** Clears any selection. In the composer, and in any other text you can type in, such as a message you are editing, a search line or a field in a box, it places the cursor and gives that text your keys, except that a click in the composer does nothing while you search the transcript. In the transcript a click starts a selection and leaves your keys where they were, except that a click on a reply's "Thought" line opens or folds its [reasoning](@/transcript.md#reasoning), and a click on one of a header's [buttons](@/transcript.md#buttons) acts on its message. In a list inside a box, a click highlights the row under the pointer, as [Boxes](#boxes) explains. Clicking a tab in a tab strip switches to it. Clicking the model's name on the [status bar](#status-bar) opens the model dialog. A click on the completion dock does nothing, and while a box is open, a click outside the box closes it, as [Boxes](#boxes) explains.
 - **Drag.** Selects text. In the transcript the view scrolls on when you drag past the bottom, and releasing the button copies the selection; see [Copying from the transcript](@/transcript.md#copying). In the composer, or any other text you can type in, a drag selects for <kbd>Ctrl+C</kbd> or <kbd>Ctrl+X</kbd>.
 
 The mouse is ignored while a popup menu is open, except that a click outside a box closes the box with its popup. Over the [side panels](#reading-format) of a wide window, a click or a wheel turn does nothing unless it lands on a box drawn there. Resizing the window drops any mouse selection.
@@ -161,7 +161,7 @@ Copying goes out through your terminal itself (the OSC 52 escape), so it reaches
 
 In the text editor, the log viewer and the Prompt as sent tab, <kbd>Esc</kbd> clears a selection. A selection in the composer clears when you move the cursor or type, and a drag in the transcript clears itself when you let go.
 
-Pasting works two ways. Your terminal's own paste shortcut (usually <kbd>Ctrl+Shift+V</kbd> or a middle click) is understood everywhere: into a search field, where newlines become spaces, into the topmost box, into a message you are editing in place, or otherwise into the composer, which takes focus to receive it. It is ignored while the quit question or a popup menu is open.
+Pasting works two ways. Your terminal's own paste shortcut (usually <kbd>Ctrl+Shift+V</kbd> or a middle click) is understood everywhere: into a search field, where newlines become spaces, into the topmost box, into a message you are editing in place while it has your keys, or otherwise into the composer. It is ignored while the quit question or a popup menu is open, and once a transcript search has run.
 
 <kbd>Ctrl+V</kbd> instead asks the system clipboard directly, and only where you write real text: the composer, a message you are editing in place, the full-screen text editor, and a value you edit in place in Settings or the Library, such as an API key. It tries `pbpaste`, `wl-paste`, `xclip`, `xsel` and `termux-clipboard-get` in turn, then falls back to asking the terminal for its clipboard. The screen stays live while the program runs, so you can keep typing, and the text lands when it arrives. If by then you have moved somewhere <kbd>Ctrl+V</kbd> does not paste into, such as a search line or the quit question, the text is dropped, and a program that failed does not lead Ashyo to ask the terminal either. A program that has not answered within 2 seconds is stopped, which happens when the application holding the clipboard never replies. Quitting while one runs waits for it to answer or be stopped. When no clipboard program works, the reason goes to the [log](@/files.md#log-level) as a warning, either "No clipboard tool is installed.", a note that the program gave no clipboard within 2 seconds and was stopped, or the program's own error, with nothing on screen, and if the terminal ignores the request too, nothing is pasted.
 

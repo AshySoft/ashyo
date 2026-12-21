@@ -30,7 +30,7 @@ use ratatui::style::{Color, Modifier, Style};
 use serde_json::{Map, Value, json};
 use uuid::Uuid;
 
-use super::app::{Action, App, Command, Failure, Focus, Generate, ListModels, Live, Report, Transcript, Until};
+use super::app::{Act as Glyph, Action, App, Command, Failure, Generate, ListModels, Live, Report, Transcript, Until};
 use super::board::{
     ACCOUNT_DELETION, ADD_ACCOUNT, Act, Board, Content, DELETE_ENTRY, List, Mode as BoardMode, NAME_REQUIRED,
     NOTHING_TO_ADD,
@@ -314,12 +314,15 @@ fn clear(app: &mut App) {
     press(app, &[KeyCode::Backspace]);
 }
 
-fn to_transcript(app: &mut App) {
-    chord(app, KeyCode::Up, KeyModifiers::CONTROL);
+fn button(app: &mut App, glyph: Glyph, index: usize) {
+    let turn = shown_chat(app).turns[index].id;
+    app.click_act(glyph, turn);
 }
 
 fn command(app: &mut App, text: &str) {
-    app.focus = Focus::Composer;
+    if let Some(edit) = app.chat_mut().and_then(|chat| chat.edit.as_mut()) {
+        edit.focused = false;
+    }
     replace(app, text);
     press(app, &[KeyCode::Enter]);
 }
@@ -820,13 +823,7 @@ fn fg_at(buffer: &Buffer, x: u16, y: u16) -> Color {
     buffer[(x, y)].fg
 }
 
-fn mark(app: &mut App, index: usize) {
-    app.set_focus(Focus::Transcript);
-    shown_chat_mut(app).mark = Some(index);
-}
-
-fn mark_at_top(app: &mut App, index: usize) {
-    mark(app, index);
+fn top_at(app: &mut App, index: usize) {
     let (session, look, visible) = app.session().expect("a chat is shown");
     session.lay_out(&look, visible);
     let blocks = &session.transcript.blocks;
@@ -1204,7 +1201,6 @@ const MEASURED: &str = "Reading prose centers at its measure on any screen wide 
 fn measured_chat(app: &mut App) {
     app.ui.show_message_timestamps = false;
     chat_of(app, &[Player("Hello."), Player(MEASURED)]);
-    to_transcript(app);
 }
 
 fn base_of(buffer: &Buffer) -> Color {
@@ -1259,6 +1255,9 @@ fn fenced_chat(app: &mut App, count: usize) {
 }
 
 fn find(app: &mut App, query: &str) {
+    if app.search.is_some() {
+        press(app, &[KeyCode::Esc]);
+    }
     ctrl(app, 'f');
     submit(app, query);
 }

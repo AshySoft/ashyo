@@ -9,14 +9,13 @@ group = "Chatting"
 
 ## Anywhere in the chat screen {#global}
 
-These work whether the composer or the transcript has focus, as long as no box is open. Explained in [Focus and global keys](@/composer.md#focus).
+These work from the composer, and most of them from a message you are editing, as long as no box is open. Explained in [Focus and global keys](@/composer.md#focus).
 
 | Key | Does |
 |---|---|
-| <kbd>Ctrl+↑</kbd> / <kbd>Ctrl+↓</kbd> | Move focus to the transcript or the composer. |
 | <kbd>Ctrl+Q</kbd> | Stop the shown chat's reply, or quit as `/quit` does when it has none generating. Unlike the other keys here, it also works from the transcript search and inside any box or popup. |
 | <kbd>Alt+V</kbd> | Flip [Verbose mode](@/transcript.md#reasoning) and save it, also from the transcript search or a delete question. |
-| <kbd>Ctrl+F</kbd> | [Search the transcript](@/transcript.md#search), moving focus to it. |
+| <kbd>Ctrl+F</kbd> | [Search the transcript](@/transcript.md#search), from the composer only. |
 | <kbd>Alt+C</kbd> | Open the chat picker. |
 | <kbd>Ctrl+S</kbd> | Open [Settings](@/settings.md). |
 | <kbd>Alt+L</kbd> | Open the [Library](@/library.md). |
@@ -24,9 +23,9 @@ These work whether the composer or the transcript has focus, as long as no box i
 | <kbd>Alt+M</kbd> | Open the model dialog, from the composer only. |
 | <kbd>Alt+N</kbd> | Start a new chat, from the composer only. |
 | <kbd>Alt+W</kbd> | Close the shown chat, as `/close` does. |
-| <kbd>PageUp</kbd> / <kbd>PageDown</kbd> | Scroll the transcript by a screen, or extend a transcript range by a screen. They never scroll the composer. |
+| <kbd>PageUp</kbd> / <kbd>PageDown</kbd> | Scroll the transcript by a screen. They never scroll the composer. |
 | <kbd>Ctrl+Home</kbd> / <kbd>Ctrl+End</kbd> | From the composer, jump the transcript to its top or bottom. |
-| <kbd>Ctrl+V</kbd> | Paste from the system clipboard into the composer. |
+| <kbd>Ctrl+V</kbd> | Paste from the system clipboard into the composer, or into a message you are editing. |
 | <kbd>y</kbd>, <kbd>n</kbd>, <kbd>Esc</kbd> | Answer the quit question: quit, or keep working. |
 
 ## Composer {#composer}
@@ -78,24 +77,14 @@ Opened with <kbd>Alt+M</kbd>, `/model` or a click on the model's name in the sta
 
 ## Transcript {#transcript}
 
-With the transcript focused. Explained in [Marking messages](@/transcript.md#mark).
+The transcript takes no keys of its own. You act on a message with the buttons in its header, and on several messages with commands in the composer. Explained in [Message buttons](@/transcript.md#buttons).
 
-| Key | Does |
+| Mouse | Does |
 |---|---|
-| <kbd>↑</kbd> / <kbd>↓</kbd> | Move the mark from message to message, or extend a range. |
-| <kbd>Shift+↑</kbd> / <kbd>Shift+↓</kbd> | Select a range from the mark. |
-| <kbd>Home</kbd> / <kbd>End</kbd> | Scroll to either end, or extend a range to it. |
-| <kbd>PageUp</kbd> / <kbd>PageDown</kbd> | Scroll by a screen, or extend a range by a screen. |
-| <kbd>e</kbd> | Edit the marked message in place. |
-| <kbd>i</kbd> | Open the marked reply's prompt itemization. |
-| <kbd>Delete</kbd> | Ask to delete the marked message or range. |
-| <kbd>-</kbd> / <kbd>+</kbd> | Move the marked message or range up or down one place. |
-| <kbd>h</kbd> | Hide or unhide the marked message or range. |
-| <kbd>←</kbd> / <kbd>→</kbd> | Swipe the last reply while idle, when it alone is marked. |
-| <kbd>n</kbd> / <kbd>N</kbd> | Next or previous search match. |
-| <kbd>c</kbd> | Jump to the context marker, where the last prompt's history began. |
-| <kbd>Esc</kbd> | Clear the range; the mark stays. |
-| mouse drag, release | Select text and copy it on release. |
+| pointer over a message | Show the buttons in its header. |
+| click on a header button | Copy, itemize, edit, move, hide or delete that message. |
+| click on a "Thought" line | Open or fold that reply's reasoning. |
+| drag, release | Select text and copy it on release. |
 
 ### Popups {#popups}
 
@@ -122,9 +111,10 @@ The transcript search and the filter line that appears over a list when you type
 
 | Key | Does |
 |---|---|
-| printable characters | Type into the field; in a list, start filtering. |
+| printable characters | Type into the field, until a transcript search runs; in a list, start filtering. |
 | <kbd>Enter</kbd> | Run the search. |
-| <kbd>Esc</kbd> | Cancel the search, or clear the filter. |
+| <kbd>n</kbd> / <kbd>N</kbd> | Once a transcript search runs, step to the next or previous match. |
+| <kbd>Esc</kbd> | End the transcript search, clearing its highlights, or clear the filter. |
 | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>PageUp</kbd> <kbd>PageDown</kbd> | Always go to the list behind a filter, not the field. |
 
 Filter fields have no undo, so <kbd>Ctrl+Z</kbd> and <kbd>Ctrl+R</kbd> do nothing in them. Your terminal's own paste works in all of them.

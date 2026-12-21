@@ -363,7 +363,6 @@ fn the_wheel_scrolls_the_transcript_unpinning_it_and_the_window_holds() {
 #[test]
 fn the_wheel_does_nothing_over_the_search_line_the_notice_line_the_blank_rows_or_the_status_bar() {
     let (mut app, _) = scrolled_transcript();
-    to_transcript(&mut app);
     ctrl(&mut app, 'f');
     app.set_notice(Some(Report::Notice("noted".to_owned())));
     draw(&mut app, 80, 24);
@@ -418,10 +417,9 @@ fn a_side_panel_ignores_a_click_and_a_wheel_turn_and_a_click_in_the_composer_cou
         mouse(&mut app, MouseEventKind::ScrollUp, x, 5);
         click(&mut app, x, 5);
     }
-    assert_eq!((shown_transcript(&app).top, app.focus), (bottom, Focus::Composer), "the panels, to their edges");
+    assert_eq!(shown_transcript(&app).top, bottom, "the panels, to their edges");
     mouse(&mut app, MouseEventKind::ScrollUp, 2, 5);
-    click(&mut app, 157, 5);
-    assert_eq!((shown_transcript(&app).top, app.focus), (bottom - 3, Focus::Transcript), "the spaces beside the page");
+    assert_eq!(shown_transcript(&app).top, bottom - 3, "the spaces beside the page");
     click(&mut app, 6, composer_y);
     assert_eq!(editor(&app).cursor(), 1, "a click a column into the page");
 }
@@ -446,7 +444,7 @@ fn the_command_list_covers_the_transcript_moving_none_of_its_text_and_its_rows_t
     let kept = (held, text(&buffer), shown_transcript(&app).pinned, open);
     assert_eq!(kept, ((false, true), shown.clone(), true, Some((3, 3))), "no click, drag, search line or wheel");
     assert_eq!(row(&buffer, layout.visible()), "  »chat      Open the chat picker", "drawn over the transcript");
-    to_transcript(&mut app);
+    press(&mut app, &[KeyCode::Esc]);
     assert_eq!((app.dock.is_none(), text(&draw(&mut app, 80, 24))), (true, shown), "the list closes, the text stays");
 }
 
@@ -456,40 +454,30 @@ fn two_turns() -> App {
     app
 }
 
-#[test]
-fn ctrl_up_and_down_move_the_focus_and_stop_at_the_ends() {
-    let mut app = two_turns();
-    chord(&mut app, KeyCode::Down, KeyModifiers::CONTROL);
-    assert_eq!(app.focus, Focus::Composer, "nothing past the bottom");
-    to_transcript(&mut app);
-    to_transcript(&mut app);
-    assert_eq!(app.focus, Focus::Transcript, "nothing past the top");
+fn editing_the_first(app: &mut App) {
+    button(app, Glyph::Edit, 0);
+    draw(app, 80, 24);
 }
 
 #[test]
-fn the_delete_question_takes_ctrl_down() {
+fn a_click_in_the_composer_takes_the_keys_from_an_edit_and_one_in_the_edit_gives_them_back() {
     let mut app = two_turns();
-    to_transcript(&mut app);
-    press(&mut app, &[KeyCode::Delete]);
-    chord(&mut app, KeyCode::Down, KeyModifiers::CONTROL);
-    press(&mut app, &[KeyCode::Esc]);
-    assert_eq!((app.focus, app.confirmation().is_some()), (Focus::Transcript, false));
+    editing_the_first(&mut app);
+    let composer = app.layout.composer_top() + 1;
+    click(&mut app, 10, composer);
+    let composing = !app.edit_focused() && shown_chat(&app).edit.is_some();
+    click_in(&mut app, "message 0", 0);
+    assert_eq!((composing, app.edit_focused()), (true, true));
 }
 
 #[test]
-fn a_click_focuses_the_composer_or_the_transcript_and_the_status_row_nothing() {
+fn a_click_on_the_transcript_or_the_status_rows_leaves_the_keys_with_the_edit() {
     let mut app = two_turns();
-    draw(&mut app, 80, 24);
-    let top = app.layout.composer_top();
-    for (x, y, focus, why) in [
-        (10, top + 1, Focus::Composer, "the composer"),
-        (10, 2, Focus::Transcript, "the transcript"),
-        (10, 22, Focus::Transcript, "the status row focuses nothing"),
-        (10, 23, Focus::Transcript, "nor the blank row under it"),
-    ] {
-        click(&mut app, x, y);
-        assert_eq!(app.focus, focus, "{why}");
+    editing_the_first(&mut app);
+    for y in [app.layout.transcript - 1, 22, 23] {
+        click(&mut app, 10, y);
     }
+    assert!(app.edit_focused());
 }
 
 fn docked() -> App {
@@ -695,13 +683,13 @@ fn n_to_the_quit_question_keeps_the_generation() {
 }
 
 #[test]
-fn esc_to_the_quit_question_keeps_working_with_the_focus_where_it_was() {
+fn esc_to_the_quit_question_keeps_working_with_the_keys_where_they_were() {
     let (mut app, _events) = start();
     chat_with_turns(&mut app, 1);
-    to_transcript(&mut app);
+    button(&mut app, Glyph::Edit, 0);
     ctrl(&mut app, 'q');
     press(&mut app, &[KeyCode::Esc]);
-    assert_eq!((app.quit_prompt, app.focus), (false, Focus::Transcript));
+    assert_eq!((app.quit_prompt, app.edit_focused()), (false, true));
 }
 
 #[test]
@@ -715,8 +703,7 @@ fn ctrl_q_closes_the_command_list() {
 fn an_open_message_edit_asks_before_a_quit_and_y_quits() {
     let (mut app, _events) = start();
     reply_chat(&mut app, "Answer.");
-    mark(&mut app, 0);
-    press(&mut app, &[KeyCode::Char('e')]);
+    button(&mut app, Glyph::Edit, 0);
     command(&mut app, "/quit");
     let question = |app: &mut App| row(&draw(app, 80, 24), app.layout.prompt_top()).trim_start().to_owned();
     assert_eq!(question(&mut app), "A message edit is open. Quit anyway? [y/N]");
@@ -801,7 +788,6 @@ fn ctrl_q_stops_the_shown_reply_from_a_box_or_the_search_but_not_under_the_quit_
     ctrl(&mut app, 'q');
     assert_eq!(take_report(&mut app), None, "so does the quit question");
     press(&mut app, &[KeyCode::Esc]);
-    to_transcript(&mut app);
     ctrl(&mut app, 'f');
     ctrl(&mut app, 'q');
     assert_refused(&mut app, "the search lets it reach the runtime, which refuses since nothing streams there");
@@ -825,7 +811,6 @@ fn ctrl_q_in_a_box_asks_on_a_footer_row_in_the_warning_color_and_n_takes_it_away
 fn a_paste_into_the_search_line_under_the_quit_question_goes_nowhere() {
     let (mut app, _events) = start();
     new_chat(&mut app);
-    to_transcript(&mut app);
     ctrl(&mut app, 'f');
     ctrl(&mut app, 'q');
     app.handle_input(Event::Paste("x".to_owned()));
@@ -859,11 +844,11 @@ fn the_quit_question_names_a_generation_in_a_chat_behind_the_shown_one() {
 fn alt_v_flips_verbose_mode_over_the_search_line_and_a_delete_question() {
     let (mut app, _events) = start();
     chat_with_turns(&mut app, 1);
-    to_transcript(&mut app);
     ctrl(&mut app, 'f');
     alt(&mut app, 'v');
     assert!(app.ui.verbose && app.search.as_ref().is_some_and(|search| search.text().is_empty()), "the search line");
-    press(&mut app, &[KeyCode::Esc, KeyCode::Delete]);
+    press(&mut app, &[KeyCode::Esc]);
+    button(&mut app, Glyph::Delete, 0);
     alt(&mut app, 'v');
     assert!(!app.ui.verbose && app.confirmation().is_some(), "and the question stay open");
 }
@@ -1146,7 +1131,6 @@ fn drafts() -> Drafts {
     app.runtime.flush();
     let first = staging::begun_chat(&app.runtime);
     open_chat(&mut app, &first);
-    app.focus = Focus::Composer;
     type_text(&mut app, "Loose");
     Drafts { app, on_disk, first }
 }
@@ -1237,8 +1221,7 @@ struct Hours {
 fn idle_chats() -> Hours {
     let (mut app, _events) = start();
     let editing = reply_chat(&mut app, "Answer.");
-    mark(&mut app, 0);
-    press(&mut app, &[KeyCode::Char('e')]);
+    button(&mut app, Glyph::Edit, 0);
     let replying = begun(&mut app);
     set_live(&mut app, Generate::Send(String::new()));
     let idle = begun(&mut app);

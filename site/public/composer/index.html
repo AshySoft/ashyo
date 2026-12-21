@@ -170,16 +170,16 @@
 <h2 id="message-numbers"><a class="zola-anchor" href="#message-numbers" aria-label="Anchor link for: message-numbers">Message numbers</a></h2>
 <p>With <strong>Show message indices</strong> on (the default), every message header shows its number after the speaker's name, counting the chat's messages from 1. <code>/copy</code>, <code>/delete</code>, <code>/hide</code>, <code>/unhide</code> and <code>/move</code> take these numbers, and <code>/fork</code> takes a single one. A list may hold single numbers and ranges separated by commas, and a range may run backwards, so <code>3,7-9,12-10</code> means messages 3, 7, 8, 9, 10, 11 and 12. Duplicates are merged. A number in a list past the end is refused with "no message #N; the chat has K messages". While a long chat is still loading, the numbers already account for the messages not loaded yet.</p>
 <h2 id="focus"><a class="zola-anchor" href="#focus" aria-label="Anchor link for: focus">Focus and global keys</a></h2>
-<p>Keys always go to the part of the screen that has focus: the composer or the transcript. <kbd>Ctrl+↑</kbd> moves focus up into the transcript and <kbd>Ctrl+↓</kbd> back down to the composer; a click does the same. Leaving the transcript clears its mark, and entering it with <kbd>Ctrl+↑</kbd> marks the last message. Leaving the composer closes the completion dock. A few keys work the same from either place:</p>
+<p>Your keys go to the composer, apart from three times. While you <a href="https://ashysoft.github.io/ashyo/transcript/#inline-editing">edit a message</a> in place, they go to the edit, until <kbd>Enter</kbd> or <kbd>Esc</kbd> ends it or you click the composer. While you <a href="https://ashysoft.github.io/ashyo/transcript/#search">search the transcript</a>, they go to the search until <kbd>Esc</kbd> ends it. While a <a href="https://ashysoft.github.io/ashyo/transcript/#deleting">delete question</a> is open, they go to it until you answer it. A click in the transcript, or a drag that copies from it, leaves your keys where they were. Opening an edit, a delete question or a search closes the completion dock. A few keys work the same wherever your keys go:</p>
 <dl>
 <dt><kbd>Ctrl+Q</kbd></dt>
-<dd>Stops the shown chat's reply while one is generating. When the shown chat has no reply generating, it quits as <code>/quit</code> does, so pressing it twice during a reply stops the reply and then asks whether to quit. It works anywhere in Ashyo: the composer, the transcript, its search and every box and popup. Only the quit question itself ignores it. With a box open, the question shows on the last row of the box's footer.</dd>
+<dd>Stops the shown chat's reply while one is generating. When the shown chat has no reply generating, it quits as <code>/quit</code> does, so pressing it twice during a reply stops the reply and then asks whether to quit. It works anywhere in Ashyo: the composer, a message you are editing, the transcript search and every box and popup. Only the quit question itself ignores it. With a box open, the question shows on the last row of the box's footer.</dd>
 <dt><kbd>Alt+V</kbd></dt>
-<dd>Flips <strong>Verbose mode</strong>, which unfolds or folds every reply's <a href="https://ashysoft.github.io/ashyo/transcript/#reasoning">reasoning</a>, and saves it. It works from the composer, the transcript, its search and a delete question, and does nothing while a box or the quit question is open.</dd>
+<dd>Flips <strong>Verbose mode</strong>, which unfolds or folds every reply's <a href="https://ashysoft.github.io/ashyo/transcript/#reasoning">reasoning</a>, and saves it. It works from the composer, a message you are editing, the transcript search and a delete question, and does nothing while a box or the quit question is open.</dd>
 <dt><kbd>Esc</kbd></dt>
-<dd>Does one thing in each place: in the transcript it clears the selected range, and in the composer, pressed twice within 300 ms, it puts the text aside in the <a href="https://ashysoft.github.io/ashyo/composer/#history">input history</a>. It leaves a selection in the composer alone, which clears when you move the cursor or type.</dd>
+<dd>Pressed twice within 300 ms in the composer, it puts the text aside in the <a href="https://ashysoft.github.io/ashyo/composer/#history">input history</a>. It leaves a selection in the composer alone, which clears when you move the cursor or type. In a message you are editing it cancels the edit, and in the transcript search it ends the search.</dd>
 <dt><kbd>Ctrl+F</kbd></dt>
-<dd>Opens the <a href="https://ashysoft.github.io/ashyo/transcript/#search">transcript search</a> and moves focus to the transcript, so <kbd>n</kbd> and <kbd>N</kbd> step through the matches once it runs. It does nothing while you edit a message in place.</dd>
+<dd>Opens the <a href="https://ashysoft.github.io/ashyo/transcript/#search">transcript search</a> from the composer, so <kbd>n</kbd> and <kbd>N</kbd> step through the matches once it runs, until <kbd>Esc</kbd> ends it. It does nothing while you edit a message in place.</dd>
 <dt><kbd>Alt+C</kbd></dt>
 <dd>Opens the <a href="https://ashysoft.github.io/ashyo/chats/#picker">chat picker</a>.</dd>
 <dt><kbd>Ctrl+S</kbd></dt>
@@ -189,13 +189,13 @@
 <dt><kbd>Ctrl+L</kbd></dt>
 <dd>Opens the <a href="https://ashysoft.github.io/ashyo/files/#log-viewer">log viewer</a>, as <code>/log</code> does.</dd>
 <dt><kbd>Alt+M</kbd></dt>
-<dd>Opens the <a href="https://ashysoft.github.io/ashyo/composer/#model-dock">model dialog</a> when the composer has focus, leaving what you have typed in place.</dd>
+<dd>Opens the <a href="https://ashysoft.github.io/ashyo/composer/#model-dock">model dialog</a> from the composer, leaving what you have typed in place.</dd>
 <dt><kbd>Alt+N</kbd></dt>
-<dd>Starts a <a href="https://ashysoft.github.io/ashyo/chats/#open-chats">new chat</a> when the composer has focus, as <code>/new</code> does. What you have typed stays with the chat you were in, unless that chat is new with nothing sent in it yet, in which case the chat and your text are discarded.</dd>
+<dd>Starts a <a href="https://ashysoft.github.io/ashyo/chats/#open-chats">new chat</a> from the composer, as <code>/new</code> does. What you have typed stays with the chat you were in, unless that chat is new with nothing sent in it yet, in which case the chat and your text are discarded.</dd>
 <dt><kbd>Alt+W</kbd></dt>
 <dd>Closes the shown chat, as <code>/close</code> does, and shows the next open one or the <a href="https://ashysoft.github.io/ashyo/chats/#picker">chat picker</a>.</dd>
 <dt><kbd>PageUp</kbd> / <kbd>PageDown</kbd></dt>
-<dd>Scroll the transcript by a screen, or extend a range selected in it by a screen. They never scroll the composer, which scrolls only to keep the cursor's row in view.</dd>
+<dd>Scroll the transcript by a screen. They never scroll the composer, which scrolls only to keep the cursor's row in view.</dd>
 <dt><kbd>Ctrl+Home</kbd> / <kbd>Ctrl+End</kbd></dt>
 <dd>From the composer, jump the transcript to its top or bottom.</dd>
 </dl>

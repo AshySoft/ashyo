@@ -624,7 +624,6 @@ fn hidden_text_is_neither_found_nor_dragged_while_copy_copies_it() {
     assert_eq!(dragged, "Hi.\nThere.\n\nBye.", "one newline between adjacent rows, two across a blank one");
     command(&mut app, "/copy");
     assert_eq!(app.output.pop(), Some(clipboard::copy(said)));
-    to_transcript(&mut app);
     find(&mut app, "secret");
     assert_eq!(shown_transcript(&app).matches.len(), 0);
 }
@@ -655,14 +654,13 @@ fn the_prose_centers_in_a_page_its_header_and_text_at_the_pages_edge() {
     measured_chat(&mut app);
     let buffer = draw(&mut app, 160, 40);
     let header = row_of(&buffer, "Player · #2");
-    let mut expected = vec![format!("{:<144}⎘ ✎ ↑ ↓ ◉ ×", "  ┃  Player · #2")];
-    expected.extend(wrap(MEASURED, 150).iter().map(|line| format!("  ┃  {line}")));
+    let mut expected = vec!["     Player · #2".to_owned()];
+    expected.extend(wrap(MEASURED, 150).iter().map(|line| format!("     {line}")));
     let shown: Vec<String> = (header..header + expected.len() as u16).map(|y| row(&buffer, y)).collect();
-    assert_eq!(shown, expected, "the page at (W − 150) / 2, the bar three cells left of it");
+    assert_eq!(shown, expected, "the page at (W − 150) / 2");
     let first = row_of(&buffer, "Reading");
     assert_eq!(drag_copy(&mut app, (5 + 8, first), (5 + 12, first)), "prose", "a drag selects centered text");
-    mark(&mut app, 0);
-    press(&mut app, &[KeyCode::Delete]);
+    button(&mut app, Glyph::Delete, 0);
     let buffer = draw(&mut app, 160, 40);
     let header = row_of(&buffer, "Player · #1");
     let shaded = [4, 5].map(|x| buffer[(x, header + 1)].bg == P.shadow);
